@@ -56,15 +56,13 @@ object MemeRenderer {
 
     fun renderForegroundOverlay(
         background: Bitmap,
-        masks: List<ForegroundMask>,
+        mask: ForegroundMask?,
         width: Int,
         height: Int
     ): Bitmap? {
-        if (background.isRecycled || width <= 0 || height <= 0) return null
+        if (background.isRecycled || width <= 0 || height <= 0 || mask == null || !mask.enabled) return null
 
-        val operations = masks
-            .filter { it.enabled }
-            .flatMap { it.operations }
+        val operations = mask.operations
         if (operations.isEmpty()) return null
 
         val fitRect = calculateImageFitRect(background.width, background.height, width, height)

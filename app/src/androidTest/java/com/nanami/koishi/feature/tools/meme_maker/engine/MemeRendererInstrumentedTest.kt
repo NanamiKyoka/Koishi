@@ -36,7 +36,7 @@ class MemeRendererInstrumentedTest {
             )
         )
 
-        val overlay = MemeRenderer.renderForegroundOverlay(background, listOf(mask), size, size)
+        val overlay = MemeRenderer.renderForegroundOverlay(background, mask, size, size)
         val output = MemeRenderer.render(
             background = background,
             stickers = listOf(placedSticker),
@@ -80,7 +80,7 @@ class MemeRendererInstrumentedTest {
         )
         val overlay = MemeRenderer.renderForegroundOverlay(
             background = background,
-            masks = listOf(ForegroundMask("erase-mask", listOf(coverAll, eraseCenter))),
+            mask = ForegroundMask("erase-mask", listOf(coverAll, eraseCenter)),
             width = size,
             height = size
         )

@@ -36,7 +36,7 @@ data class MemeMakerUiState(
     val downloadProgress: Float = 0f,
     val background: String? = null,
     val stickers: List<PlacedSticker> = emptyList(),
-    val foregroundMasks: List<ForegroundMask> = emptyList(),
+    val foregroundMask: ForegroundMask? = null,
     val foregroundOverlayBitmap: Bitmap? = null,
     val editMode: MemeEditMode = MemeEditMode.NORMAL,
     val maskTool: MemeMaskTool = MemeMaskTool.PAINT,

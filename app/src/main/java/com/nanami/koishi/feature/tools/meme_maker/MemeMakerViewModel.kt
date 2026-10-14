@@ -54,7 +54,7 @@ class MemeMakerViewModel(
 
     private var foregroundOverlayJob: Job? = null
 
-    private var foregroundEditBackup: List<ForegroundMask>? = null
+    private var foregroundEditBackup: ForegroundMask? = null
 
     init {
         refreshLibrary()
@@ -281,7 +281,7 @@ class MemeMakerViewModel(
             return
         }
 
-        foregroundEditBackup = state.foregroundMasks
+        foregroundEditBackup = state.foregroundMask
         _uiState.update {
             it.copy(
                 editMode = MemeEditMode.FOREGROUND,
@@ -295,37 +295,25 @@ class MemeMakerViewModel(
     private fun commitMaskOperation(operation: MaskOperation) {
         if (_uiState.value.editMode != MemeEditMode.FOREGROUND || operation.points.isEmpty()) return
 
-        val existing = _uiState.value.foregroundMasks
-        val updated = if (existing.isEmpty()) {
-            listOf(
-                ForegroundMask(
-                    id = java.util.UUID.randomUUID().toString(),
-                    operations = listOf(operation)
-                )
-            )
-        } else {
-            existing.mapIndexed { index, mask ->
-                if (index == existing.lastIndex) mask.copy(operations = mask.operations + operation) else mask
-            }
-        }
-
-        _uiState.update { it.copy(foregroundMasks = updated) }
+        val existing = _uiState.value.foregroundMask
+        val updated = (existing ?: ForegroundMask(id = java.util.UUID.randomUUID().toString()))
+            .copy(operations = existing?.operations.orEmpty() + operation)
+        _uiState.update { it.copy(foregroundMask = updated) }
         rebuildForegroundOverlay()
     }
 
     private fun undoMaskOperation() {
         if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
-        val updated = _uiState.value.foregroundMasks.mapNotNull { mask ->
-            val operations = mask.operations.dropLast(1)
-            if (operations.isEmpty()) null else mask.copy(operations = operations)
-        }
-        _uiState.update { it.copy(foregroundMasks = updated) }
+        val existing = _uiState.value.foregroundMask ?: return
+        val operations = existing.operations.dropLast(1)
+        val updated = if (operations.isEmpty()) null else existing.copy(operations = operations)
+        _uiState.update { it.copy(foregroundMask = updated) }
         rebuildForegroundOverlay()
     }
 
     private fun clearForegroundMask() {
         if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
-        _uiState.update { it.copy(foregroundMasks = emptyList()) }
+        _uiState.update { it.copy(foregroundMask = null) }
         replaceForegroundOverlay(null)
     }
 
@@ -337,9 +325,9 @@ class MemeMakerViewModel(
 
     private fun cancelForegroundEdit() {
         if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
-        val backup = foregroundEditBackup ?: emptyList()
+        val backup = foregroundEditBackup
         foregroundEditBackup = null
-        _uiState.update { it.copy(editMode = MemeEditMode.NORMAL, foregroundMasks = backup) }
+        _uiState.update { it.copy(editMode = MemeEditMode.NORMAL, foregroundMask = backup) }
         rebuildForegroundOverlay()
     }
 
@@ -347,8 +335,8 @@ class MemeMakerViewModel(
         foregroundOverlayJob?.cancel()
         val snapshot = _uiState.value
         val background = snapshot.backgroundBitmap?.takeIf { !it.isRecycled }
-        val masks = snapshot.foregroundMasks
-        if (background == null || masks.none { it.enabled && it.operations.isNotEmpty() }) {
+        val mask = snapshot.foregroundMask
+        if (background == null || mask == null || !mask.enabled || mask.operations.isEmpty()) {
             replaceForegroundOverlay(null)
             return
         }
@@ -357,14 +345,14 @@ class MemeMakerViewModel(
             val overlay = withContext(Dispatchers.Default) {
                 MemeRenderer.renderForegroundOverlay(
                     background = background,
-                    masks = masks,
+                    mask = mask,
                     width = snapshot.canvasWidth,
                     height = snapshot.canvasHeight
                 )
             }
             val current = _uiState.value
             val stillCurrent = current.backgroundBitmap === background &&
-                current.foregroundMasks == masks &&
+                current.foregroundMask == mask &&
                 current.canvasWidth == snapshot.canvasWidth &&
                 current.canvasHeight == snapshot.canvasHeight
             if (!stillCurrent) {
@@ -376,23 +364,19 @@ class MemeMakerViewModel(
     }
 
     private fun replaceForegroundOverlay(overlay: Bitmap?) {
-        val previous = _uiState.value.foregroundOverlayBitmap
         _uiState.update { it.copy(foregroundOverlayBitmap = overlay) }
-        if (previous !== overlay) previous?.takeIf { !it.isRecycled }?.recycle()
     }
 
     private fun clearForegroundState() {
-        val previous = _uiState.value.foregroundOverlayBitmap
         foregroundOverlayJob?.cancel()
         foregroundEditBackup = null
         _uiState.update {
             it.copy(
-                foregroundMasks = emptyList(),
+                foregroundMask = null,
                 foregroundOverlayBitmap = null,
                 editMode = MemeEditMode.NORMAL
             )
         }
-        previous?.takeIf { !it.isRecycled }?.recycle()
     }
 
     private fun addTextSticker() {
@@ -630,7 +614,7 @@ class MemeMakerViewModel(
             foregroundOverlay = background?.let { bitmap ->
                 MemeRenderer.renderForegroundOverlay(
                     background = bitmap,
-                    masks = snapshot.foregroundMasks,
+                    mask = snapshot.foregroundMask,
                     width = snapshot.canvasWidth,
                     height = snapshot.canvasHeight
                 )

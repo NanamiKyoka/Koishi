@@ -333,7 +333,7 @@ private fun MemeControlsPanel(
         ForegroundMaskPanel(
             tool = state.maskTool,
             brushSize = state.maskBrushSize,
-            hasMask = state.foregroundMasks.any { it.operations.isNotEmpty() },
+            hasMask = state.foregroundMask?.operations?.isNotEmpty() == true,
             onToolChanged = { onEvent(MemeMakerUiEvent.OnSetMaskTool(it)) },
             onBrushSizeChanged = { onEvent(MemeMakerUiEvent.OnSetMaskBrushSize(it)) },
             onUndo = { onEvent(MemeMakerUiEvent.OnUndoMaskOperation) },

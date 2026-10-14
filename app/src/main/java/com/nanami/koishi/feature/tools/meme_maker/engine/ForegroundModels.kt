@@ -23,6 +23,5 @@ sealed interface MaskOperation {
 data class ForegroundMask(
     val id: String,
     val operations: List<MaskOperation> = emptyList(),
-    val feather: Float = 0f,
     val enabled: Boolean = true
 )
