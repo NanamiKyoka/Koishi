@@ -1,6 +1,7 @@
 package com.nanami.koishi.feature.tools.meme_maker.components
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
@@ -50,7 +52,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.nanami.koishi.R
+import com.nanami.koishi.feature.tools.meme_maker.MemeEditMode
+import com.nanami.koishi.feature.tools.meme_maker.MemeMaskTool
+import com.nanami.koishi.feature.tools.meme_maker.engine.MaskOperation
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeTextFont
+import com.nanami.koishi.feature.tools.meme_maker.engine.NormalizedPoint
+import com.nanami.koishi.feature.tools.meme_maker.engine.calculateImageFitRect
 import com.nanami.koishi.feature.tools.meme_maker.engine.PlacedSticker
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerKind
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerTransform
@@ -71,13 +78,18 @@ import kotlin.math.sin
 @Composable
 fun StickerCanvas(
     background: Bitmap?,
+    foregroundOverlay: Bitmap?,
     stickers: List<PlacedSticker>,
     stickerBitmaps: Map<String, Bitmap>,
     canvasWidth: Int,
     canvasHeight: Int,
     selectedStickerId: String?,
+    editMode: MemeEditMode,
+    maskTool: MemeMaskTool,
+    maskBrushSize: Float,
     onSelectSticker: (String?) -> Unit,
     onTransformSticker: (String, StickerTransform) -> Unit,
+    onCommitMaskOperation: (MaskOperation) -> Unit,
     onRequestPreview: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -99,6 +111,15 @@ fun StickerCanvas(
         val drawWidth = canvasW * fitScale
         val drawHeight = canvasH * fitScale
         val shortSide = min(drawWidth, drawHeight)
+        val backgroundFit = background?.let {
+            calculateImageFitRect(
+                sourceWidth = it.width,
+                sourceHeight = it.height,
+                targetWidth = drawWidth.roundToInt(),
+                targetHeight = drawHeight.roundToInt()
+            )
+        }
+        val maskPreviewColor = MaterialTheme.colorScheme.primary
 
         val currentStickers by rememberUpdatedState(stickers)
         val bitmaps by rememberUpdatedState(stickerBitmaps)
@@ -108,6 +129,13 @@ fun StickerCanvas(
         val previewCallback by rememberUpdatedState(onRequestPreview)
 
         var gestureOverride by remember { mutableStateOf<GestureOverride?>(null) }
+        var draftMaskPoints by remember { mutableStateOf<List<NormalizedPoint>>(emptyList()) }
+
+        LaunchedEffect(editMode) {
+            if (editMode != MemeEditMode.FOREGROUND) {
+                draftMaskPoints = emptyList()
+            }
+        }
 
         LaunchedEffect(stickers, gestureOverride) {
             val pending = gestureOverride ?: return@LaunchedEffect
@@ -177,9 +205,50 @@ fun StickerCanvas(
                 )
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .pointerInput(drawWidth, drawHeight, shortSide) {
+                .pointerInput(drawWidth, drawHeight, shortSide, editMode, maskTool, maskBrushSize, backgroundFit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
+                        val fit = backgroundFit
+                        if (editMode == MemeEditMode.FOREGROUND && fit != null) {
+                            draftMaskPoints = listOf(
+                                NormalizedPoint(
+                                    x = fit.normalizedX(down.position.x),
+                                    y = fit.normalizedY(down.position.y)
+                                )
+                            )
+                            down.consume()
+
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { change ->
+                                    if (change.pressed) {
+                                        val point = NormalizedPoint(
+                                            x = fit.normalizedX(change.position.x),
+                                            y = fit.normalizedY(change.position.y)
+                                        )
+                                        val previous = draftMaskPoints.lastOrNull()
+                                        if (previous == null || distance(previous, point) >= MIN_MASK_POINT_DISTANCE) {
+                                            draftMaskPoints = draftMaskPoints + point
+                                        }
+                                    }
+                                    if (change.positionChanged()) change.consume()
+                                }
+                                if (event.changes.none { it.pressed }) break
+                            }
+
+                            val points = draftMaskPoints
+                            if (points.isNotEmpty()) {
+                                val operation = if (maskTool == MemeMaskTool.ERASE) {
+                                    MaskOperation.Erase(points = points, radius = maskBrushSize)
+                                } else {
+                                    MaskOperation.Paint(points = points, radius = maskBrushSize)
+                                }
+                                onCommitMaskOperation(operation)
+                            }
+                            draftMaskPoints = emptyList()
+                            return@awaitEachGesture
+                        }
+
                         val hitId = hitTest(down.position)
                         val target = hitId?.let { id -> currentStickers.find { it.id == id } }
 
@@ -280,8 +349,52 @@ fun StickerCanvas(
                     isSelected = sticker.id == selectedStickerId
                 )
             }
+
+            foregroundOverlay?.let { bitmap ->
+                if (!bitmap.isRecycled) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+            }
+
+            if (editMode == MemeEditMode.FOREGROUND && backgroundFit != null && draftMaskPoints.isNotEmpty()) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val points = draftMaskPoints.map { point ->
+                        Offset(backgroundFit.canvasX(point.x), backgroundFit.canvasY(point.y))
+                    }
+                    val strokeWidth = maskBrushSize * backgroundFit.shortSide * 2f
+                    val color = maskPreviewColor.copy(alpha = MASK_PREVIEW_ALPHA)
+                    if (points.size == 1) {
+                        drawCircle(color = color, radius = strokeWidth / 2f, center = points.first())
+                    } else {
+                        val path = Path().apply {
+                            moveTo(points.first().x, points.first().y)
+                            points.drop(1).forEach { point -> lineTo(point.x, point.y) }
+                        }
+                        drawPath(
+                            path = path,
+                            color = color,
+                            style = Stroke(
+                                width = strokeWidth,
+                                cap = StrokeCap.Round,
+                                join = StrokeJoin.Round
+                            )
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+private fun distance(first: NormalizedPoint, second: NormalizedPoint): Float {
+    val dx = first.x - second.x
+    val dy = first.y - second.y
+    return kotlin.math.sqrt(dx * dx + dy * dy)
 }
 
 @Composable
@@ -415,3 +528,5 @@ private const val MIN_CENTER_RATIO = -0.4f
 private const val MAX_CENTER_RATIO = 1.4f
 private const val MIN_STICKER_SCALE = 0.03f
 private const val MAX_STICKER_SCALE = 3f
+private const val MIN_MASK_POINT_DISTANCE = 0.003f
+private const val MASK_PREVIEW_ALPHA = 0.55f

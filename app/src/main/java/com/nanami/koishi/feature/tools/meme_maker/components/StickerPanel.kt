@@ -23,9 +23,14 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flip
@@ -57,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.nanami.koishi.R
+import com.nanami.koishi.feature.tools.meme_maker.MemeMaskTool
 import com.nanami.koishi.feature.tools.meme_maker.data.MemeLocalSticker
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetPack
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeStickerAsset
@@ -265,6 +271,100 @@ private fun <T> StickerGrid(
     }
 }
 
+@Composable
+fun ForegroundMaskPanel(
+    tool: MemeMaskTool,
+    brushSize: Float,
+    hasMask: Boolean,
+    onToolChanged: (MemeMaskTool) -> Unit,
+    onBrushSizeChanged: (Float) -> Unit,
+    onUndo: () -> Unit,
+    onClear: () -> Unit,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.meme_foreground_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = tool == MemeMaskTool.PAINT,
+                onClick = { onToolChanged(MemeMaskTool.PAINT) },
+                label = { Text(stringResource(R.string.meme_mask_paint)) },
+                leadingIcon = { Icon(Icons.Rounded.Brush, contentDescription = null) }
+            )
+            FilterChip(
+                selected = tool == MemeMaskTool.ERASE,
+                onClick = { onToolChanged(MemeMaskTool.ERASE) },
+                label = { Text(stringResource(R.string.meme_mask_erase)) },
+                leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) }
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            IconButton(onClick = onUndo, enabled = hasMask) {
+                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.meme_mask_undo))
+            }
+            IconButton(onClick = onClear, enabled = hasMask) {
+                Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.meme_mask_clear))
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.meme_mask_brush_size),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(72.dp)
+            )
+            Slider(
+                value = brushSize.coerceIn(MIN_MASK_BRUSH_SIZE, MAX_MASK_BRUSH_SIZE),
+                onValueChange = onBrushSizeChanged,
+                valueRange = MIN_MASK_BRUSH_SIZE..MAX_MASK_BRUSH_SIZE
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = onCancel,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Rounded.Close, contentDescription = null)
+                Text(
+                    text = stringResource(R.string.meme_cancel),
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            }
+            FilledTonalButton(
+                onClick = onConfirm,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null)
+                Text(
+                    text = stringResource(R.string.meme_confirm),
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            }
+        }
+    }
+}
+
 /**
  * 贴纸调节面板常驻编辑页，未选中贴纸时整体置灰并提示添加，保持编辑态的界面结构不跳变
  */
@@ -391,3 +491,6 @@ private const val MAX_SCALE = 3f
 private const val MIN_ROTATION = -180f
 private const val MAX_ROTATION = 180f
 private const val DISABLED_ALPHA = 0.38f
+
+private const val MIN_MASK_BRUSH_SIZE = 0.005f
+private const val MAX_MASK_BRUSH_SIZE = 0.15f

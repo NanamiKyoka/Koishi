@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.net.Uri
 import com.nanami.koishi.feature.tools.meme_maker.data.MemeLocalSticker
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetPack
+import com.nanami.koishi.feature.tools.meme_maker.engine.ForegroundMask
+import com.nanami.koishi.feature.tools.meme_maker.engine.MaskOperation
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeRenderer
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeStickerAsset
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeTextFont
@@ -16,6 +18,16 @@ enum class MemeColorTarget {
     STROKE
 }
 
+enum class MemeEditMode {
+    NORMAL,
+    FOREGROUND
+}
+
+enum class MemeMaskTool {
+    PAINT,
+    ERASE
+}
+
 data class MemeMakerUiState(
     val packs: List<MemeAssetPack> = emptyList(),
     val assets: List<MemeStickerAsset> = emptyList(),
@@ -24,6 +36,11 @@ data class MemeMakerUiState(
     val downloadProgress: Float = 0f,
     val background: String? = null,
     val stickers: List<PlacedSticker> = emptyList(),
+    val foregroundMasks: List<ForegroundMask> = emptyList(),
+    val foregroundOverlayBitmap: Bitmap? = null,
+    val editMode: MemeEditMode = MemeEditMode.NORMAL,
+    val maskTool: MemeMaskTool = MemeMaskTool.PAINT,
+    val maskBrushSize: Float = 0.04f,
     val selectedStickerId: String? = null,
     val backgroundBitmap: Bitmap? = null,
     val stickerBitmaps: Map<String, Bitmap> = emptyMap(),
@@ -68,6 +85,15 @@ sealed interface MemeMakerUiEvent {
     data class OnFlipSticker(val stickerId: String) : MemeMakerUiEvent
     data class OnBringStickerToFront(val stickerId: String) : MemeMakerUiEvent
     data class OnSendStickerToBack(val stickerId: String) : MemeMakerUiEvent
+
+    data object OnBeginForegroundEdit : MemeMakerUiEvent
+    data class OnSetMaskTool(val tool: MemeMaskTool) : MemeMakerUiEvent
+    data class OnSetMaskBrushSize(val size: Float) : MemeMakerUiEvent
+    data class OnCommitMaskOperation(val operation: MaskOperation) : MemeMakerUiEvent
+    data object OnUndoMaskOperation : MemeMakerUiEvent
+    data object OnClearForegroundMask : MemeMakerUiEvent
+    data object OnConfirmForegroundEdit : MemeMakerUiEvent
+    data object OnCancelForegroundEdit : MemeMakerUiEvent
 
     data class OnOpenTextEditor(val stickerId: String) : MemeMakerUiEvent
     data object OnCloseTextEditor : MemeMakerUiEvent

@@ -960,6 +960,14 @@
     <string name="meme_action_scale">缩放</string>
     <string name="meme_action_rotation">旋转</string>
     <string name="meme_action_alpha">不透明度</string>
+    <string name="meme_action_foreground">前景置顶</string>
+    <string name="meme_need_background">请先选择底图</string>
+    <string name="meme_foreground_hint">涂抹需要显示在贴纸上方的底图区域</string>
+    <string name="meme_mask_paint">画笔</string>
+    <string name="meme_mask_erase">橡皮擦</string>
+    <string name="meme_mask_brush_size">笔刷大小</string>
+    <string name="meme_mask_undo">撤销上一步</string>
+    <string name="meme_mask_clear">清空前景</string>
     <string name="meme_text_editor_title">编辑文字贴图</string>
     <string name="meme_text_hint">输入文字，换行可分段</string>
     <string name="meme_text_font">字体族</string>
@@ -981,7 +989,7 @@
     <string name="meme_saved_image_success">已保存到相册 (Pictures/Koishi/MemeMaker)</string>
     <string name="meme_save_failed">保存失败</string>
     <string name="meme_help_title">使用说明</string>
-    <string name="meme_help_content">选择底图后把柴郡猫头或文字贴上去，长按底图按钮可移除底图。\n画布手势：单指拖动，双指缩放与旋转；选中贴纸后可用下方滑块微调。\n点击画布空白处可预览成图，右上角保存按钮导出到相册。\n贴纸按需从远程仓库下载，删除本地素材后应用内对应贴纸会一并消失。</string>
+    <string name="meme_help_content">选择底图后把柴郡猫头或文字贴上去，长按底图按钮可移除底图。\n画布手势：单指拖动，双指缩放与旋转；选中贴纸后可用下方滑块微调。\n使用“前景置顶”涂抹底图区域，可让这些区域盖在贴纸上方。\n点击画布空白处可预览成图，右上角保存按钮导出到相册。\n贴纸按需从远程仓库下载，删除本地素材后应用内对应贴纸会一并消失。</string>
     <string name="meme_confirm">确定</string>
     <string name="meme_cancel">取消</string>
 

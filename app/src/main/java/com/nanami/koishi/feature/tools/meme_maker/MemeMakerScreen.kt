@@ -27,6 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Save
@@ -66,6 +67,7 @@ import com.nanami.koishi.core.designsystem.adaptive.WindowLayoutMode
 import com.nanami.koishi.core.designsystem.component.ClassicColorPickerDialog
 import com.nanami.koishi.core.image.preview.ImagePreviewDialog
 import com.nanami.koishi.core.util.AlbumFolders
+import com.nanami.koishi.feature.tools.meme_maker.components.ForegroundMaskPanel
 import com.nanami.koishi.feature.tools.meme_maker.components.StickerCanvas
 import com.nanami.koishi.feature.tools.meme_maker.components.StickerLibraryPanel
 import com.nanami.koishi.feature.tools.meme_maker.components.StickerTuningPanel
@@ -192,11 +194,13 @@ fun MemeMakerScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
-                    MemeToolbar(
-                        state = state,
-                        onEvent = onEvent,
-                        onPickBackground = onPickBackground,
-                    )
+                    if (state.editMode == MemeEditMode.NORMAL) {
+                        MemeToolbar(
+                            state = state,
+                            onEvent = onEvent,
+                            onPickBackground = onPickBackground,
+                        )
+                    }
                 }
             }
         } else {
@@ -216,11 +220,13 @@ fun MemeMakerScreen(
                     onEvent = onEvent,
                     onPickLocalSticker = onPickLocalSticker,
                 )
-                MemeToolbar(
-                    state = state,
-                    onEvent = onEvent,
-                    onPickBackground = onPickBackground,
-                )
+                if (state.editMode == MemeEditMode.NORMAL) {
+                    MemeToolbar(
+                        state = state,
+                        onEvent = onEvent,
+                        onPickBackground = onPickBackground,
+                    )
+                }
             }
         }
     }
@@ -296,15 +302,20 @@ private fun MemeCanvasArea(
     Box(modifier = modifier) {
         StickerCanvas(
             background = state.backgroundBitmap,
+            foregroundOverlay = state.foregroundOverlayBitmap,
             stickers = state.stickers,
             stickerBitmaps = state.stickerBitmaps,
             canvasWidth = state.canvasWidth,
             canvasHeight = state.canvasHeight,
             selectedStickerId = state.selectedStickerId,
+            editMode = state.editMode,
+            maskTool = state.maskTool,
+            maskBrushSize = state.maskBrushSize,
             onSelectSticker = { onEvent(MemeMakerUiEvent.OnSelectSticker(it)) },
             onTransformSticker = { id, transform ->
                 onEvent(MemeMakerUiEvent.OnTransformSticker(id, transform))
             },
+            onCommitMaskOperation = { onEvent(MemeMakerUiEvent.OnCommitMaskOperation(it)) },
             onRequestPreview = { onEvent(MemeMakerUiEvent.OnRequestPreview) },
             modifier = Modifier.fillMaxSize(),
         )
@@ -318,7 +329,20 @@ private fun MemeControlsPanel(
     onPickLocalSticker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (state.showAssetPanel) {
+    if (state.editMode == MemeEditMode.FOREGROUND) {
+        ForegroundMaskPanel(
+            tool = state.maskTool,
+            brushSize = state.maskBrushSize,
+            hasMask = state.foregroundMasks.any { it.operations.isNotEmpty() },
+            onToolChanged = { onEvent(MemeMakerUiEvent.OnSetMaskTool(it)) },
+            onBrushSizeChanged = { onEvent(MemeMakerUiEvent.OnSetMaskBrushSize(it)) },
+            onUndo = { onEvent(MemeMakerUiEvent.OnUndoMaskOperation) },
+            onClear = { onEvent(MemeMakerUiEvent.OnClearForegroundMask) },
+            onCancel = { onEvent(MemeMakerUiEvent.OnCancelForegroundEdit) },
+            onConfirm = { onEvent(MemeMakerUiEvent.OnConfirmForegroundEdit) },
+            modifier = modifier,
+        )
+    } else if (state.showAssetPanel) {
         StickerLibraryPanel(
             packs = state.packs,
             assets = state.assets,
@@ -377,6 +401,12 @@ private fun MemeToolbar(
             icon = Icons.Rounded.TextFields,
             labelRes = R.string.meme_add_text_sticker,
             onClick = { onEvent(MemeMakerUiEvent.OnAddTextSticker) },
+            modifier = Modifier.weight(1f),
+        )
+        ToolBarButton(
+            icon = Icons.Rounded.Brush,
+            labelRes = R.string.meme_action_foreground,
+            onClick = { onEvent(MemeMakerUiEvent.OnBeginForegroundEdit) },
             modifier = Modifier.weight(1f),
         )
         ToolBarButton(
