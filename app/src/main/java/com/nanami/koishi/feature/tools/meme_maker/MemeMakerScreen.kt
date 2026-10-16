@@ -311,11 +311,14 @@ private fun MemeCanvasArea(
             editMode = state.editMode,
             maskTool = state.maskTool,
             maskBrushSize = state.maskBrushSize,
+            penPath = state.penDraft,
             onSelectSticker = { onEvent(MemeMakerUiEvent.OnSelectSticker(it)) },
             onTransformSticker = { id, transform ->
                 onEvent(MemeMakerUiEvent.OnTransformSticker(id, transform))
             },
             onCommitMaskOperation = { onEvent(MemeMakerUiEvent.OnCommitMaskOperation(it)) },
+            onPenPathChanged = { onEvent(MemeMakerUiEvent.OnPenPathChanged(it)) },
+            onSmartSelect = { onEvent(MemeMakerUiEvent.OnSmartSelect(it)) },
             onRequestPreview = { onEvent(MemeMakerUiEvent.OnRequestPreview) },
             modifier = Modifier.fillMaxSize(),
         )
@@ -333,11 +336,17 @@ private fun MemeControlsPanel(
         ForegroundMaskPanel(
             tool = state.maskTool,
             brushSize = state.maskBrushSize,
-            hasMask = state.foregroundMask?.operations?.isNotEmpty() == true,
+            hasMask = state.hasForegroundContent,
+            penPath = state.penDraft,
+            isSmartSelecting = state.isSmartSelecting,
             onToolChanged = { onEvent(MemeMakerUiEvent.OnSetMaskTool(it)) },
             onBrushSizeChanged = { onEvent(MemeMakerUiEvent.OnSetMaskBrushSize(it)) },
             onUndo = { onEvent(MemeMakerUiEvent.OnUndoMaskOperation) },
             onClear = { onEvent(MemeMakerUiEvent.OnClearForegroundMask) },
+            onClosePenPath = { onEvent(MemeMakerUiEvent.OnClosePenPath) },
+            onUndoPenAnchor = { onEvent(MemeMakerUiEvent.OnUndoPenAnchor) },
+            onCommitPenPath = { onEvent(MemeMakerUiEvent.OnCommitPenPath) },
+            onCancelPenPath = { onEvent(MemeMakerUiEvent.OnCancelPenPath) },
             onCancel = { onEvent(MemeMakerUiEvent.OnCancelForegroundEdit) },
             onConfirm = { onEvent(MemeMakerUiEvent.OnConfirmForegroundEdit) },
             modifier = modifier,

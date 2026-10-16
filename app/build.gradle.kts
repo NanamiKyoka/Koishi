@@ -107,6 +107,10 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        noCompress += "tflite"
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -181,6 +185,7 @@ dependencies {
     }
 
     // QR Code Generation & Scanning
+    implementation(libs.mediapipe.tasks.vision)
     implementation(libs.qrcode.kotlin)
     implementation(libs.mlkit.barcode.scanning)
     implementation(libs.androidx.camera.core)

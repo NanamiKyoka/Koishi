@@ -62,6 +62,8 @@ import com.nanami.koishi.feature.tools.meme_maker.engine.PlacedSticker
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerKind
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerTransform
 import com.nanami.koishi.feature.tools.meme_maker.engine.TextStickerSpec
+import com.nanami.koishi.feature.tools.meme_maker.engine.VectorAnchor
+import com.nanami.koishi.feature.tools.meme_maker.engine.VectorPath
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
@@ -87,9 +89,12 @@ fun StickerCanvas(
     editMode: MemeEditMode,
     maskTool: MemeMaskTool,
     maskBrushSize: Float,
+    penPath: VectorPath?,
     onSelectSticker: (String?) -> Unit,
     onTransformSticker: (String, StickerTransform) -> Unit,
     onCommitMaskOperation: (MaskOperation) -> Unit,
+    onPenPathChanged: (VectorPath?) -> Unit,
+    onSmartSelect: (NormalizedPoint) -> Unit,
     onRequestPreview: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -120,6 +125,8 @@ fun StickerCanvas(
             )
         }
         val maskPreviewColor = MaterialTheme.colorScheme.primary
+        val penHitRadius = with(density) { 22.dp.toPx() }
+        val smartTapSlop = with(density) { 12.dp.toPx() }
 
         val currentStickers by rememberUpdatedState(stickers)
         val bitmaps by rememberUpdatedState(stickerBitmaps)
@@ -130,6 +137,13 @@ fun StickerCanvas(
 
         var gestureOverride by remember { mutableStateOf<GestureOverride?>(null) }
         var draftMaskPoints by remember { mutableStateOf<List<NormalizedPoint>>(emptyList()) }
+        var localPenPath by remember { mutableStateOf<VectorPath?>(null) }
+        var penGestureActive by remember { mutableStateOf(false) }
+        var selectedPenAnchorIndex by remember { mutableStateOf<Int?>(null) }
+
+        LaunchedEffect(penPath, penGestureActive) {
+            if (!penGestureActive) localPenPath = penPath
+        }
 
         LaunchedEffect(editMode) {
             if (editMode != MemeEditMode.FOREGROUND) {
@@ -196,6 +210,66 @@ fun StickerCanvas(
             return null
         }
 
+        fun toNormalized(position: Offset): NormalizedPoint =
+            NormalizedPoint(
+                x = backgroundFit?.normalizedX(position.x) ?: 0f,
+                y = backgroundFit?.normalizedY(position.y) ?: 0f
+            )
+
+        fun anchorOffset(anchor: VectorAnchor): Offset =
+            Offset(
+                backgroundFit?.canvasX(anchor.position.x) ?: 0f,
+                backgroundFit?.canvasY(anchor.position.y) ?: 0f
+            )
+
+        fun handleOffset(handle: NormalizedPoint): Offset =
+            Offset(
+                backgroundFit?.canvasX(handle.x) ?: 0f,
+                backgroundFit?.canvasY(handle.y) ?: 0f
+            )
+
+        fun nearestAnchor(path: VectorPath?, position: Offset): Int? {
+            val anchors = path?.anchors.orEmpty()
+            return anchors.indices
+                .map { index -> index to (anchorOffset(anchors[index]) - position).getDistance() }
+                .filter { (_, distance) -> distance <= penHitRadius }
+                .minByOrNull { (_, distance) -> distance }
+                ?.first
+        }
+
+        fun nearestHandle(path: VectorPath?, position: Offset): PenHandle? {
+            val index = selectedPenAnchorIndex ?: return null
+            val anchor = path?.anchors?.getOrNull(index) ?: return null
+            val handles = listOfNotNull(
+                anchor.outHandle?.let { PenHandle(index, out = true, position = handleOffset(it)) },
+                anchor.inHandle?.let { PenHandle(index, out = false, position = handleOffset(it)) }
+            )
+            return handles
+                .map { it to (it.position - position).getDistance() }
+                .filter { (_, distance) -> distance <= penHitRadius }
+                .minByOrNull { (_, distance) -> distance }
+                ?.first
+        }
+
+        fun nearestSegment(path: VectorPath?, position: Offset): Int? {
+            val currentPath = path ?: return null
+            val anchors = currentPath.anchors
+            if (anchors.size < 2) return null
+            val segmentCount = if (currentPath.closed) anchors.size else anchors.lastIndex
+            return (0 until segmentCount)
+                .map { index ->
+                    val start = anchorOffset(anchors[index])
+                    val end = anchorOffset(anchors[(index + 1) % anchors.size])
+                    index to distanceToSegment(position, start, end)
+                }
+                .filter { (_, distance) -> distance <= penHitRadius }
+                .minByOrNull { (_, distance) -> distance }
+                ?.first
+        }
+
+        fun replaceAnchor(path: VectorPath, index: Int, anchor: VectorAnchor): VectorPath =
+            path.copy(anchors = path.anchors.toMutableList().also { it[index] = anchor })
+
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
@@ -210,43 +284,169 @@ fun StickerCanvas(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val fit = backgroundFit
                         if (editMode == MemeEditMode.FOREGROUND && fit != null) {
-                            draftMaskPoints = listOf(
-                                NormalizedPoint(
-                                    x = fit.normalizedX(down.position.x),
-                                    y = fit.normalizedY(down.position.y)
-                                )
-                            )
-                            down.consume()
+                            when (maskTool) {
+                                MemeMaskTool.SMART -> {
+                                    val point = toNormalized(down.position)
+                                    var moved = false
+                                    down.consume()
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if ((change.position - down.position).getDistance() > smartTapSlop) {
+                                            moved = true
+                                        }
+                                        if (change.positionChanged()) change.consume()
+                                        if (!change.pressed) break
+                                    }
+                                    if (!moved) onSmartSelect(point)
+                                    return@awaitEachGesture
+                                }
 
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                event.changes.forEach { change ->
-                                    if (change.pressed) {
-                                        val point = NormalizedPoint(
-                                            x = fit.normalizedX(change.position.x),
-                                            y = fit.normalizedY(change.position.y)
-                                        )
-                                        val previous = draftMaskPoints.lastOrNull()
-                                        if (previous == null || distance(previous, point) >= MIN_MASK_POINT_DISTANCE) {
-                                            draftMaskPoints = draftMaskPoints + point
+                                MemeMaskTool.PEN -> {
+                                    var working = localPenPath ?: VectorPath()
+                                    var draggedAnchorIndex: Int? = null
+                                    var draggedHandle: PenHandle? = null
+                                    var addedAnchor = false
+                                    val anchorHit = nearestAnchor(working, down.position)
+                                    val handleHit = nearestHandle(working, down.position)
+
+                                    if (working.closed) {
+                                        when {
+                                            handleHit != null -> draggedHandle = handleHit
+                                            anchorHit != null -> {
+                                                selectedPenAnchorIndex = anchorHit
+                                                draggedAnchorIndex = anchorHit
+                                            }
+
+                                            else -> {
+                                                val segment = nearestSegment(working, down.position)
+                                                if (segment != null) {
+                                                    val point = toNormalized(down.position)
+                                                    val anchors = working.anchors.toMutableList()
+                                                    val insertIndex = segment + 1
+                                                    anchors.add(insertIndex, VectorAnchor(point))
+                                                    working = working.copy(anchors = anchors)
+                                                    selectedPenAnchorIndex = insertIndex
+                                                    draggedAnchorIndex = insertIndex
+                                                    addedAnchor = true
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        when {
+                                            anchorHit == 0 && working.anchors.size >= 3 -> {
+                                                working = working.copy(closed = true)
+                                                selectedPenAnchorIndex = 0
+                                            }
+
+                                            handleHit != null -> draggedHandle = handleHit
+                                            anchorHit != null -> {
+                                                selectedPenAnchorIndex = anchorHit
+                                                draggedAnchorIndex = anchorHit
+                                            }
+
+                                            else -> {
+                                                val point = toNormalized(down.position)
+                                                working = working.copy(
+                                                    anchors = working.anchors + VectorAnchor(point)
+                                                )
+                                                selectedPenAnchorIndex = working.anchors.lastIndex
+                                                draggedAnchorIndex = working.anchors.lastIndex
+                                                addedAnchor = true
+                                            }
                                         }
                                     }
-                                    if (change.positionChanged()) change.consume()
-                                }
-                                if (event.changes.none { it.pressed }) break
-                            }
 
-                            val points = draftMaskPoints
-                            if (points.isNotEmpty()) {
-                                val operation = if (maskTool == MemeMaskTool.ERASE) {
-                                    MaskOperation.Erase(points = points, radius = maskBrushSize)
-                                } else {
-                                    MaskOperation.Paint(points = points, radius = maskBrushSize)
+                                    localPenPath = working
+                                    penGestureActive = true
+                                    down.consume()
+
+                                    while (draggedAnchorIndex != null || draggedHandle != null) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (change.pressed) {
+                                            val point = toNormalized(change.position)
+                                            val anchorIndex = draggedAnchorIndex
+                                            if (anchorIndex != null) {
+                                                val original = working.anchors[anchorIndex]
+                                                val updated = if (addedAnchor) {
+                                                    val dragged = point
+                                                    val hasHandle = distance(original.position, dragged) > MIN_PEN_HANDLE_DISTANCE
+                                                    original.copy(
+                                                        inHandle = if (hasHandle) mirror(dragged, original.position) else null,
+                                                        outHandle = if (hasHandle) dragged else null
+                                                    )
+                                                } else {
+                                                    val deltaX = point.x - original.position.x
+                                                    val deltaY = point.y - original.position.y
+                                                    original.copy(
+                                                        position = point,
+                                                        inHandle = original.inHandle?.shift(deltaX, deltaY),
+                                                        outHandle = original.outHandle?.shift(deltaX, deltaY)
+                                                    )
+                                                }
+                                                working = replaceAnchor(working, anchorIndex, updated)
+                                            }
+                                            draggedHandle?.let { handle ->
+                                                val anchor = working.anchors[handle.index]
+                                                val updated = if (handle.out) {
+                                                    anchor.copy(
+                                                        outHandle = point,
+                                                        inHandle = mirror(point, anchor.position)
+                                                    )
+                                                } else {
+                                                    anchor.copy(
+                                                        inHandle = point,
+                                                        outHandle = mirror(point, anchor.position)
+                                                    )
+                                                }
+                                                working = replaceAnchor(working, handle.index, updated)
+                                            }
+                                            localPenPath = working
+                                        }
+                                        if (change.positionChanged()) change.consume()
+                                        if (!change.pressed) break
+                                    }
+
+                                    localPenPath = working
+                                    penGestureActive = false
+                                    onPenPathChanged(working)
+                                    return@awaitEachGesture
                                 }
-                                onCommitMaskOperation(operation)
+
+                                MemeMaskTool.PAINT,
+                                MemeMaskTool.ERASE -> {
+                                    draftMaskPoints = listOf(toNormalized(down.position))
+                                    down.consume()
+
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        event.changes.forEach { change ->
+                                            if (change.pressed) {
+                                                val point = toNormalized(change.position)
+                                                val previous = draftMaskPoints.lastOrNull()
+                                                if (previous == null || distance(previous, point) >= MIN_MASK_POINT_DISTANCE) {
+                                                    draftMaskPoints = draftMaskPoints + point
+                                                }
+                                            }
+                                            if (change.positionChanged()) change.consume()
+                                        }
+                                        if (event.changes.none { it.pressed }) break
+                                    }
+
+                                    val points = draftMaskPoints
+                                    if (points.isNotEmpty()) {
+                                        val operation = if (maskTool == MemeMaskTool.ERASE) {
+                                            MaskOperation.Erase(points = points, radius = maskBrushSize)
+                                        } else {
+                                            MaskOperation.Paint(points = points, radius = maskBrushSize)
+                                        }
+                                        onCommitMaskOperation(operation)
+                                    }
+                                    draftMaskPoints = emptyList()
+                                    return@awaitEachGesture
+                                }
                             }
-                            draftMaskPoints = emptyList()
-                            return@awaitEachGesture
                         }
 
                         val hitId = hitTest(down.position)
@@ -361,34 +561,157 @@ fun StickerCanvas(
                 }
             }
 
-            if (editMode == MemeEditMode.FOREGROUND && backgroundFit != null && draftMaskPoints.isNotEmpty()) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val points = draftMaskPoints.map { point ->
-                        Offset(backgroundFit.canvasX(point.x), backgroundFit.canvasY(point.y))
-                    }
-                    val strokeWidth = maskBrushSize * backgroundFit.shortSide * 2f
-                    val color = maskPreviewColor.copy(alpha = MASK_PREVIEW_ALPHA)
-                    if (points.size == 1) {
-                        drawCircle(color = color, radius = strokeWidth / 2f, center = points.first())
-                    } else {
-                        val path = Path().apply {
-                            moveTo(points.first().x, points.first().y)
-                            points.drop(1).forEach { point -> lineTo(point.x, point.y) }
+            if (editMode == MemeEditMode.FOREGROUND && backgroundFit != null) {
+                val handleColor = MaterialTheme.colorScheme.tertiary
+                when (maskTool) {
+                    MemeMaskTool.PAINT,
+                    MemeMaskTool.ERASE -> {
+                        if (draftMaskPoints.isNotEmpty()) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val points = draftMaskPoints.map { point ->
+                                    Offset(backgroundFit.canvasX(point.x), backgroundFit.canvasY(point.y))
+                                }
+                                val strokeWidth = maskBrushSize * backgroundFit.shortSide * 2f
+                                val color = maskPreviewColor.copy(alpha = MASK_PREVIEW_ALPHA)
+                                if (points.size == 1) {
+                                    drawCircle(color = color, radius = strokeWidth / 2f, center = points.first())
+                                } else {
+                                    val path = Path().apply {
+                                        moveTo(points.first().x, points.first().y)
+                                        points.drop(1).forEach { point -> lineTo(point.x, point.y) }
+                                    }
+                                    drawPath(
+                                        path = path,
+                                        color = color,
+                                        style = Stroke(
+                                            width = strokeWidth,
+                                            cap = StrokeCap.Round,
+                                            join = StrokeJoin.Round
+                                        )
+                                    )
+                                }
+                            }
                         }
-                        drawPath(
-                            path = path,
-                            color = color,
-                            style = Stroke(
-                                width = strokeWidth,
-                                cap = StrokeCap.Round,
-                                join = StrokeJoin.Round
-                            )
-                        )
                     }
+
+                    MemeMaskTool.PEN -> {
+                        localPenPath?.let { path ->
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val composePath = buildComposePath(path, backgroundFit)
+                                val nodeRadius = 5.dp.toPx()
+                                val selectedRadius = 7.dp.toPx()
+                                val lineWidth = 2.dp.toPx()
+                                drawPath(
+                                    path = composePath,
+                                    color = maskPreviewColor.copy(alpha = PATH_FILL_ALPHA),
+                                    style = androidx.compose.ui.graphics.drawscope.Fill
+                                )
+                                drawPath(
+                                    path = composePath,
+                                    color = maskPreviewColor,
+                                    style = Stroke(width = lineWidth)
+                                )
+
+                                selectedPenAnchorIndex
+                                    ?.let { index -> path.anchors.getOrNull(index) }
+                                    ?.let { anchor ->
+                                        val center = Offset(
+                                            backgroundFit.canvasX(anchor.position.x),
+                                            backgroundFit.canvasY(anchor.position.y)
+                                        )
+                                        listOfNotNull(
+                                            anchor.inHandle?.let { it to false },
+                                            anchor.outHandle?.let { it to true }
+                                        ).forEach { (handle, _) ->
+                                            val handlePosition = Offset(
+                                                backgroundFit.canvasX(handle.x),
+                                                backgroundFit.canvasY(handle.y)
+                                            )
+                                            drawLine(
+                                                color = handleColor,
+                                                start = center,
+                                                end = handlePosition,
+                                                strokeWidth = lineWidth
+                                            )
+                                            drawCircle(
+                                                color = handleColor,
+                                                radius = nodeRadius,
+                                                center = handlePosition
+                                            )
+                                        }
+                                    }
+
+                                path.anchors.forEachIndexed { index, anchor ->
+                                    val center = Offset(
+                                        backgroundFit.canvasX(anchor.position.x),
+                                        backgroundFit.canvasY(anchor.position.y)
+                                    )
+                                    drawCircle(
+                                        color = if (index == selectedPenAnchorIndex) handleColor else maskPreviewColor,
+                                        radius = if (index == selectedPenAnchorIndex) selectedRadius else nodeRadius,
+                                        center = center
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    MemeMaskTool.SMART -> Unit
                 }
             }
         }
     }
+}
+
+private data class PenHandle(
+    val index: Int,
+    val out: Boolean,
+    val position: Offset
+)
+
+private fun buildComposePath(path: VectorPath, fit: com.nanami.koishi.feature.tools.meme_maker.engine.ImageFitRect): Path {
+    val anchors = path.anchors
+    return Path().apply {
+        if (anchors.isEmpty()) return@apply
+        val first = anchors.first().position
+        moveTo(fit.canvasX(first.x), fit.canvasY(first.y))
+        val segmentCount = if (path.closed) anchors.size else anchors.lastIndex
+        repeat(segmentCount) { index ->
+            val start = anchors[index]
+            val end = anchors[(index + 1) % anchors.size]
+            val outHandle = start.outHandle
+            val inHandle = end.inHandle
+            if (outHandle == null && inHandle == null) {
+                lineTo(fit.canvasX(end.position.x), fit.canvasY(end.position.y))
+            } else {
+                cubicTo(
+                    fit.canvasX(outHandle?.x ?: start.position.x),
+                    fit.canvasY(outHandle?.y ?: start.position.y),
+                    fit.canvasX(inHandle?.x ?: end.position.x),
+                    fit.canvasY(inHandle?.y ?: end.position.y),
+                    fit.canvasX(end.position.x),
+                    fit.canvasY(end.position.y)
+                )
+            }
+        }
+        if (path.closed) close()
+    }
+}
+
+private fun mirror(point: NormalizedPoint, center: NormalizedPoint): NormalizedPoint =
+    NormalizedPoint(center.x * 2f - point.x, center.y * 2f - point.y)
+
+private fun NormalizedPoint.shift(deltaX: Float, deltaY: Float): NormalizedPoint =
+    NormalizedPoint(x + deltaX, y + deltaY)
+
+private fun distanceToSegment(point: Offset, start: Offset, end: Offset): Float {
+    val dx = end.x - start.x
+    val dy = end.y - start.y
+    if (dx == 0f && dy == 0f) return (point - start).getDistance()
+    val t = (((point.x - start.x) * dx + (point.y - start.y) * dy) / (dx * dx + dy * dy))
+        .coerceIn(0f, 1f)
+    val projection = Offset(start.x + t * dx, start.y + t * dy)
+    return (point - projection).getDistance()
 }
 
 private fun distance(first: NormalizedPoint, second: NormalizedPoint): Float {
@@ -529,4 +852,6 @@ private const val MAX_CENTER_RATIO = 1.4f
 private const val MIN_STICKER_SCALE = 0.03f
 private const val MAX_STICKER_SCALE = 3f
 private const val MIN_MASK_POINT_DISTANCE = 0.003f
+private const val MIN_PEN_HANDLE_DISTANCE = 0.012f
 private const val MASK_PREVIEW_ALPHA = 0.55f
+private const val PATH_FILL_ALPHA = 0.18f

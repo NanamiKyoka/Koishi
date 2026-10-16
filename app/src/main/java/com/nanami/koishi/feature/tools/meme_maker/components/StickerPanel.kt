@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.TextFields
@@ -69,6 +71,7 @@ import com.nanami.koishi.feature.tools.meme_maker.engine.MemeStickerAsset
 import com.nanami.koishi.feature.tools.meme_maker.engine.PlacedSticker
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerKind
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerTransform
+import com.nanami.koishi.feature.tools.meme_maker.engine.VectorPath
 
 /**
  * 内嵌在编辑页底部，展开后可连续挑贴纸而不会跳走
@@ -276,10 +279,16 @@ fun ForegroundMaskPanel(
     tool: MemeMaskTool,
     brushSize: Float,
     hasMask: Boolean,
+    penPath: VectorPath?,
+    isSmartSelecting: Boolean,
     onToolChanged: (MemeMaskTool) -> Unit,
     onBrushSizeChanged: (Float) -> Unit,
     onUndo: () -> Unit,
     onClear: () -> Unit,
+    onClosePenPath: () -> Unit,
+    onUndoPenAnchor: () -> Unit,
+    onCommitPenPath: () -> Unit,
+    onCancelPenPath: () -> Unit,
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier
@@ -289,13 +298,22 @@ fun ForegroundMaskPanel(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = stringResource(R.string.meme_foreground_hint),
+            text = stringResource(
+                when (tool) {
+                    MemeMaskTool.PEN -> R.string.meme_pen_hint
+                    MemeMaskTool.SMART -> R.string.meme_smart_hint
+                    MemeMaskTool.PAINT,
+                    MemeMaskTool.ERASE -> R.string.meme_foreground_hint
+                }
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -311,30 +329,109 @@ fun ForegroundMaskPanel(
                 label = { Text(stringResource(R.string.meme_mask_erase)) },
                 leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null) }
             )
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = onUndo, enabled = hasMask) {
-                Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.meme_mask_undo))
+            FilterChip(
+                selected = tool == MemeMaskTool.PEN,
+                onClick = { onToolChanged(MemeMaskTool.PEN) },
+                label = { Text(stringResource(R.string.meme_mask_pen)) },
+                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) }
+            )
+            FilterChip(
+                selected = tool == MemeMaskTool.SMART,
+                onClick = { onToolChanged(MemeMaskTool.SMART) },
+                label = { Text(stringResource(R.string.meme_mask_smart)) },
+                leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, contentDescription = null) }
+            )
+        }
+
+        when (tool) {
+            MemeMaskTool.PAINT,
+            MemeMaskTool.ERASE -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.meme_mask_brush_size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(72.dp)
+                    )
+                    Slider(
+                        value = brushSize.coerceIn(MIN_MASK_BRUSH_SIZE, MAX_MASK_BRUSH_SIZE),
+                        onValueChange = onBrushSizeChanged,
+                        valueRange = MIN_MASK_BRUSH_SIZE..MAX_MASK_BRUSH_SIZE
+                    )
+                }
             }
-            IconButton(onClick = onClear, enabled = hasMask) {
-                Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.meme_mask_clear))
+
+            MemeMaskTool.PEN -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.meme_pen_nodes, penPath?.anchors?.size ?: 0),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    TextButton(
+                        onClick = onUndoPenAnchor,
+                        enabled = penPath?.anchors?.isNotEmpty() == true
+                    ) {
+                        Text(stringResource(R.string.meme_pen_undo))
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onClosePenPath,
+                        enabled = (penPath?.anchors?.size ?: 0) >= 3,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.meme_pen_close))
+                    }
+                    FilledTonalButton(
+                        onClick = onCommitPenPath,
+                        enabled = (penPath?.anchors?.size ?: 0) >= 2,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.meme_pen_commit))
+                    }
+                }
+            }
+
+            MemeMaskTool.SMART -> {
+                if (isSmartSelecting) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
             }
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(R.string.meme_mask_brush_size),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.width(72.dp)
-            )
-            Slider(
-                value = brushSize.coerceIn(MIN_MASK_BRUSH_SIZE, MAX_MASK_BRUSH_SIZE),
-                onValueChange = onBrushSizeChanged,
-                valueRange = MIN_MASK_BRUSH_SIZE..MAX_MASK_BRUSH_SIZE
-            )
+            IconButton(onClick = onUndo, enabled = hasMask) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.Undo,
+                    contentDescription = stringResource(R.string.meme_mask_undo)
+                )
+            }
+            IconButton(onClick = onClear, enabled = hasMask) {
+                Icon(
+                    Icons.Rounded.DeleteSweep,
+                    contentDescription = stringResource(R.string.meme_mask_clear)
+                )
+            }
+            if (penPath != null) {
+                TextButton(onClick = onCancelPenPath) {
+                    Text(stringResource(R.string.meme_pen_cancel))
+                }
+            }
         }
 
         Row(
@@ -345,21 +442,13 @@ fun ForegroundMaskPanel(
                 onClick = onCancel,
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = null)
-                Text(
-                    text = stringResource(R.string.meme_cancel),
-                    modifier = Modifier.padding(start = 6.dp)
-                )
+                Text(stringResource(R.string.meme_cancel))
             }
             FilledTonalButton(
                 onClick = onConfirm,
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(Icons.Rounded.Check, contentDescription = null)
-                Text(
-                    text = stringResource(R.string.meme_confirm),
-                    modifier = Modifier.padding(start = 6.dp)
-                )
+                Text(stringResource(R.string.meme_confirm))
             }
         }
     }

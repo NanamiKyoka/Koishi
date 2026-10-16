@@ -122,34 +122,118 @@ object MemeRenderer {
         operation: MaskOperation,
         fitRect: ImageFitRect
     ) {
-        if (operation.points.isEmpty()) return
-        val radius = max(1f, operation.radius * fitRect.shortSide)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.STROKE
+        when (operation) {
+            is MaskOperation.Paint -> drawStroke(canvas, operation.points, operation.radius, false, fitRect)
+            is MaskOperation.Erase -> drawStroke(canvas, operation.points, operation.radius, true, fitRect)
+            is MaskOperation.PenPath -> drawPenPath(canvas, operation, fitRect)
+            is MaskOperation.SmartSelection -> drawSmartSelection(canvas, operation, fitRect)
+        }
+    }
+
+    private fun drawStroke(
+        canvas: Canvas,
+        points: List<NormalizedPoint>,
+        radiusRatio: Float,
+        erase: Boolean,
+        fitRect: ImageFitRect
+    ) {
+        if (points.isEmpty()) return
+        val radius = max(1f, radiusRatio * fitRect.shortSide)
+        val paint = maskPaint(Paint.Style.STROKE, erase).apply {
             strokeWidth = radius * 2f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            if (operation is MaskOperation.Erase) {
-                xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-            }
         }
 
-        if (operation.points.size == 1) {
-            val point = operation.points.first()
+        if (points.size == 1) {
+            val point = points.first()
             canvas.drawCircle(fitRect.canvasX(point.x), fitRect.canvasY(point.y), radius, paint)
             return
         }
 
         val path = Path().apply {
-            val first = operation.points.first()
+            val first = points.first()
             moveTo(fitRect.canvasX(first.x), fitRect.canvasY(first.y))
-            operation.points.drop(1).forEach { point ->
+            points.drop(1).forEach { point ->
                 lineTo(fitRect.canvasX(point.x), fitRect.canvasY(point.y))
             }
         }
         canvas.drawPath(path, paint)
     }
+
+    private fun drawPenPath(
+        canvas: Canvas,
+        operation: MaskOperation.PenPath,
+        fitRect: ImageFitRect
+    ) {
+        if (operation.path.anchors.isEmpty()) return
+        val path = buildVectorPath(operation.path, fitRect)
+        canvas.drawPath(path, maskPaint(Paint.Style.FILL, operation.erase))
+    }
+
+    private fun drawSmartSelection(
+        canvas: Canvas,
+        operation: MaskOperation.SmartSelection,
+        fitRect: ImageFitRect
+    ) {
+        val mask = operation.mask
+        if (mask.isRecycled || mask.width <= 0 || mask.height <= 0) return
+        val destination = RectF(fitRect.left, fitRect.top, fitRect.right, fitRect.bottom)
+        val paint = maskPaint(Paint.Style.FILL, operation.erase).apply {
+            flags = Paint.FILTER_BITMAP_FLAG
+        }
+        canvas.drawBitmap(mask, null, destination, paint)
+    }
+
+    private fun buildVectorPath(vectorPath: VectorPath, fitRect: ImageFitRect): Path {
+        val anchors = vectorPath.anchors
+        val path = Path().apply {
+            fillType = if (vectorPath.fillRule == MaskFillRule.EVEN_ODD) {
+                Path.FillType.EVEN_ODD
+            } else {
+                Path.FillType.WINDING
+            }
+            val first = anchors.first().position
+            moveTo(fitRect.canvasX(first.x), fitRect.canvasY(first.y))
+
+            val segmentCount = if (vectorPath.closed) anchors.size else anchors.lastIndex
+            repeat(segmentCount) { index ->
+                val start = anchors[index]
+                val end = anchors[(index + 1) % anchors.size]
+                val startX = fitRect.canvasX(start.position.x)
+                val startY = fitRect.canvasY(start.position.y)
+                val endX = fitRect.canvasX(end.position.x)
+                val endY = fitRect.canvasY(end.position.y)
+                val outHandle = start.outHandle
+                val inHandle = end.inHandle
+
+                if (outHandle == null && inHandle == null) {
+                    lineTo(endX, endY)
+                } else {
+                    cubicTo(
+                        fitRect.canvasX(outHandle?.x ?: start.position.x),
+                        fitRect.canvasY(outHandle?.y ?: start.position.y),
+                        fitRect.canvasX(inHandle?.x ?: end.position.x),
+                        fitRect.canvasY(inHandle?.y ?: end.position.y),
+                        endX,
+                        endY
+                    )
+                }
+            }
+
+            if (vectorPath.closed) close()
+        }
+        return path
+    }
+
+    private fun maskPaint(style: Paint.Style, erase: Boolean): Paint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            this.style = style
+            if (erase) {
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+            }
+        }
 
     private fun drawImageSticker(
         canvas: Canvas,
