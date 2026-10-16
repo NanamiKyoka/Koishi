@@ -83,6 +83,7 @@ class MemeSmartSelectionEngine(private val context: Context) : Closeable {
         val height = source.height
         if (width <= 0 || height <= 0) return null
         val buffer = ByteBufferExtractor.extract(source).order(ByteOrder.nativeOrder())
+        buffer.rewind()
         if (buffer.remaining() < width * height * Float.SIZE_BYTES) return null
 
         val floats = buffer.asFloatBuffer()
