@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.LocalPostOffice
 import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Straighten
@@ -223,6 +224,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_text_diff_name,
                 descriptionRes = R.string.tool_text_diff_desc,
                 icon = Icons.Rounded.Difference,
+                category = ToolCategory.TEXT_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "password_generator",
+                nameRes = R.string.tool_password_generator_name,
+                descriptionRes = R.string.tool_password_generator_desc,
+                icon = Icons.Rounded.Password,
                 category = ToolCategory.TEXT_APPS,
                 isFavorite = false,
                 hasDot = true

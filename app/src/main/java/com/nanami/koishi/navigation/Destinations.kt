@@ -155,6 +155,12 @@ data object TextProcessRoute
 data object TextDiffRoute
 
 /**
+ * 随机密码生成器独立小工具强类型路由
+ */
+@Serializable
+data object PasswordGeneratorRoute
+
+/**
  * 噪音测量独立小工具强类型路由
  */
 @Serializable

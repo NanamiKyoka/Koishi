@@ -1515,6 +1515,8 @@
     <string name="tool_text_process_desc">Change case, remove duplicate lines, sort lines, and inspect character stats</string>
     <string name="tool_text_diff_name">Text Diff</string>
     <string name="tool_text_diff_desc">Compare two texts line by line and review additions, deletions, and summary counts</string>
+    <string name="tool_password_generator_name">Random Password Generator</string>
+    <string name="tool_password_generator_desc">Generate cryptographically secure passwords from a length and character set of your choice</string>
     <string name="text_process_case">Case</string>
     <string name="text_process_deduplicate">Deduplicate</string>
     <string name="text_process_sort">Sort</string>
@@ -1713,5 +1715,25 @@
     <string name="spirit_level_resume">Resume</string>
     <string name="spirit_level_note">Readings depend on sensor noise and device orientation. Let the device settle and recalibrate the zero point when needed.</string>
     <string name="spirit_level_sensor_unavailable">This device does not provide a usable gravity sensor.</string>
-    <string name="spirit_level_sensor_error">Failed to start the gravity sensor. Please try again later.</string></resources>
+    <string name="spirit_level_sensor_error">Failed to start the gravity sensor. Please try again later.</string>
+
+    <!-- Password Generator -->
+    <string name="text_password_length">Length</string>
+    <string name="text_password_uppercase">Uppercase</string>
+    <string name="text_password_lowercase">Lowercase</string>
+    <string name="text_password_digits">Digits</string>
+    <string name="text_password_symbols">Symbols</string>
+    <string name="text_password_exclude_ambiguous">Exclude ambiguous characters</string>
+    <string name="text_password_exclude_ambiguous_desc">Skips O 0 l I 1</string>
+    <string name="text_password_require_each_class">At least one of each type</string>
+    <string name="text_password_regenerate">Regenerate</string>
+    <string name="text_password_entropy">About %1$d bits of entropy</string>
+    <string name="text_password_strength_weak">Weak</string>
+    <string name="text_password_strength_fair">Fair</string>
+    <string name="text_password_strength_good">Good</string>
+    <string name="text_password_strength_strong">Strong</string>
+    <string name="text_password_strength_excellent">Excellent</string>
+    <string name="text_password_no_charset">Select at least one character type</string>
+    <string name="text_password_local_note">Passwords are generated in local memory only; nothing is uploaded or stored.</string>
+</resources>
 

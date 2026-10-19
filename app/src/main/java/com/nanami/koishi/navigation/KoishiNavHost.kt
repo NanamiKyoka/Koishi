@@ -54,6 +54,7 @@ import com.nanami.koishi.feature.tools.text_apps.text_process.TextProcessRoute
 import com.nanami.koishi.feature.tools.text_apps.diff.DiffRoute
 import com.nanami.koishi.feature.tools.text_apps.json.JsonFormatterRoute
 import com.nanami.koishi.feature.tools.text_apps.json.JsonShareStore
+import com.nanami.koishi.feature.tools.text_apps.password.PasswordRoute
 import com.nanami.koishi.feature.tools.today_in_history.TodayInHistoryRoute
 import com.nanami.koishi.feature.tools.today_in_history.TodayInHistoryViewModel
 import com.nanami.koishi.feature.tools.unit_converter.UnitConverterRoute
@@ -152,6 +153,7 @@ fun KoishiNavHost(
                             "regex_tool" -> navController.navigate(RegexRoute)
                             "text_process" -> navController.navigate(TextProcessRoute)
                             "text_diff" -> navController.navigate(TextDiffRoute)
+                            "password_generator" -> navController.navigate(PasswordGeneratorRoute)
                             "compass" -> navController.navigate(CompassRoute)
                             "spirit_level" -> navController.navigate(SpiritLevelRoute)
                             "noise_meter" -> navController.navigate(NoiseMeterRoute)
@@ -386,6 +388,12 @@ fun KoishiNavHost(
 
             composable<TextDiffRoute> {
                 DiffRoute(
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<PasswordGeneratorRoute> {
+                PasswordRoute(
                     onBack = { navController.popBackStack() }
                 )
             }

@@ -18,7 +18,8 @@ class TextToolsContractTest {
             "text_hash",
             "regex_tool",
             "text_process",
-            "text_diff"
+            "text_diff",
+            "password_generator"
         )
 
         val actualIds = runBlocking {

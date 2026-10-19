@@ -1516,6 +1516,8 @@
     <string name="tool_text_process_desc">大小写转换、按行去重、排序与字符统计</string>
     <string name="tool_text_diff_name">文本对比</string>
     <string name="tool_text_diff_desc">逐行比较两段文本，查看新增、删除内容并统计差异</string>
+    <string name="tool_password_generator_name">随机密码生成器</string>
+    <string name="tool_password_generator_desc">按长度与字符类型生成密码学安全的随机密码</string>
     <string name="text_process_case">大小写</string>
     <string name="text_process_deduplicate">去重</string>
     <string name="text_process_sort">排序</string>
@@ -1714,4 +1716,24 @@
     <string name="spirit_level_resume">继续测量</string>
     <string name="spirit_level_note">水平仪读数会受到传感器噪声和设备姿态影响。测量前请先放稳设备，并在需要时重新设置零点。</string>
     <string name="spirit_level_sensor_unavailable">当前设备缺少可用的重力传感器。</string>
-    <string name="spirit_level_sensor_error">重力传感器启动失败，请稍后重试。</string></resources>
+    <string name="spirit_level_sensor_error">重力传感器启动失败，请稍后重试。</string>
+
+    <!-- Password Generator -->
+    <string name="text_password_length">长度</string>
+    <string name="text_password_uppercase">大写字母</string>
+    <string name="text_password_lowercase">小写字母</string>
+    <string name="text_password_digits">数字</string>
+    <string name="text_password_symbols">符号</string>
+    <string name="text_password_exclude_ambiguous">排除易混字符</string>
+    <string name="text_password_exclude_ambiguous_desc">不使用 O 0 l I 1</string>
+    <string name="text_password_require_each_class">每种字符至少一个</string>
+    <string name="text_password_regenerate">重新生成</string>
+    <string name="text_password_entropy">约 %1$d bit 熵</string>
+    <string name="text_password_strength_weak">弱</string>
+    <string name="text_password_strength_fair">一般</string>
+    <string name="text_password_strength_good">良好</string>
+    <string name="text_password_strength_strong">强</string>
+    <string name="text_password_strength_excellent">极强</string>
+    <string name="text_password_no_charset">请至少选择一种字符类型</string>
+    <string name="text_password_local_note">密码仅在本机内存中生成，不上传、不保存。</string>
+</resources>

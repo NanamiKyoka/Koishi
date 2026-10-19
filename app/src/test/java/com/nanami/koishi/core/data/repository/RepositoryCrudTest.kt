@@ -165,6 +165,7 @@ class RepositoryCrudTest {
             Triple("regex_tool", ToolCategory.TEXT_APPS, true),
             Triple("text_process", ToolCategory.TEXT_APPS, true),
             Triple("text_diff", ToolCategory.TEXT_APPS, true),
+            Triple("password_generator", ToolCategory.TEXT_APPS, true),
             Triple("compass", ToolCategory.DEVICE_APPS, true),
             Triple("noise_meter", ToolCategory.DEVICE_APPS, true),
             Triple("spirit_level", ToolCategory.DEVICE_APPS, true),
