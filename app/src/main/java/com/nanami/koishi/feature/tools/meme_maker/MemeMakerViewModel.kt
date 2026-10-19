@@ -21,8 +21,6 @@ import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetPack
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetRepository
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetSource
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeRenderer
-import com.nanami.koishi.feature.tools.meme_maker.engine.MemeSmartSelectionEngine
-import com.nanami.koishi.feature.tools.meme_maker.engine.NormalizedPoint
 import com.nanami.koishi.feature.tools.meme_maker.engine.PlacedSticker
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerKind
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerSource
@@ -57,11 +55,7 @@ class MemeMakerViewModel(
 
     private var foregroundOverlayJob: Job? = null
 
-    private var smartSelectionJob: Job? = null
-
     private var foregroundEditBackup: ForegroundMask? = null
-
-    private val smartSelectionEngine = MemeSmartSelectionEngine(application)
 
     init {
         refreshLibrary()
@@ -71,12 +65,10 @@ class MemeMakerViewModel(
         super.onCleared()
         taskJob?.cancel()
         foregroundOverlayJob?.cancel()
-        smartSelectionJob?.cancel()
         backgroundCache.values.forEach { if (!it.isRecycled) it.recycle() }
         stickerBitmapCache.values.forEach { if (!it.isRecycled) it.recycle() }
         _uiState.value.foregroundOverlayBitmap?.takeIf { !it.isRecycled }?.recycle()
         _uiState.value.previewBitmap?.takeIf { !it.isRecycled }?.recycle()
-        smartSelectionEngine.close()
         backgroundCache.clear()
         stickerBitmapCache.clear()
     }
@@ -108,7 +100,6 @@ class MemeMakerViewModel(
                 it.copy(maskBrushSize = event.size.coerceIn(MIN_MASK_BRUSH_SIZE, MAX_MASK_BRUSH_SIZE))
             }
             is MemeMakerUiEvent.OnCommitMaskOperation -> commitMaskOperation(event.operation)
-            is MemeMakerUiEvent.OnSmartSelect -> smartSelect(event.point)
             is MemeMakerUiEvent.OnPenPathChanged -> updatePenPath(event.path)
             MemeMakerUiEvent.OnClosePenPath -> closePenPath()
             MemeMakerUiEvent.OnUndoPenAnchor -> undoPenAnchor()
@@ -354,42 +345,6 @@ class MemeMakerViewModel(
         rebuildForegroundOverlay()
     }
 
-    private fun smartSelect(point: NormalizedPoint) {
-        val state = _uiState.value
-        val background = state.backgroundBitmap?.takeIf { !it.isRecycled } ?: return
-        if (state.editMode != MemeEditMode.FOREGROUND || state.maskTool != MemeMaskTool.SMART) return
-        if (state.isSmartSelecting) return
-
-        smartSelectionJob?.cancel()
-        smartSelectionJob = viewModelScope.launch {
-            _uiState.update { it.copy(isSmartSelecting = true) }
-            try {
-                val mask = smartSelectionEngine.select(background, point)
-                val current = _uiState.value
-                if (mask == null) {
-                    _uiState.update {
-                        it.copy(userMessage = getString(R.string.meme_smart_select_failed))
-                    }
-                    return@launch
-                }
-                if (current.backgroundBitmap !== background || current.editMode != MemeEditMode.FOREGROUND) {
-                    mask.recycle()
-                    return@launch
-                }
-
-                val existing = current.foregroundMask
-                val updated = (existing ?: ForegroundMask(id = java.util.UUID.randomUUID().toString()))
-                    .copy(operations = existing?.operations.orEmpty() + MaskOperation.SmartSelection(mask))
-                _uiState.update { it.copy(foregroundMask = updated) }
-                rebuildForegroundOverlay()
-            } finally {
-                if (_uiState.value.isSmartSelecting) {
-                    _uiState.update { it.copy(isSmartSelecting = false) }
-                }
-            }
-        }
-    }
-
     private fun undoMaskOperation() {
         if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
         val existing = _uiState.value.foregroundMask ?: return
@@ -401,21 +356,19 @@ class MemeMakerViewModel(
 
     private fun clearForegroundMask() {
         if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
-        smartSelectionJob?.cancel()
         _uiState.update {
-            it.copy(foregroundMask = null, penDraft = null, isSmartSelecting = false)
+            it.copy(foregroundMask = null, penDraft = null)
         }
         replaceForegroundOverlay(null)
     }
 
     private fun confirmForegroundEdit() {
         if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
-        smartSelectionJob?.cancel()
         val path = _uiState.value.penDraft
         if (path != null && path.anchors.size >= 2) {
             appendMaskOperation(MaskOperation.PenPath(path.copy(closed = true)))
         }
-        _uiState.update { it.copy(penDraft = null, isSmartSelecting = false) }
+        _uiState.update { it.copy(penDraft = null) }
         foregroundEditBackup = null
         _uiState.update { it.copy(editMode = MemeEditMode.NORMAL) }
     }
@@ -424,13 +377,11 @@ class MemeMakerViewModel(
         if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
         val backup = foregroundEditBackup
         foregroundEditBackup = null
-        smartSelectionJob?.cancel()
         _uiState.update {
             it.copy(
                 editMode = MemeEditMode.NORMAL,
                 foregroundMask = backup,
-                penDraft = null,
-                isSmartSelecting = false
+                penDraft = null
             )
         }
         rebuildForegroundOverlay()
@@ -474,15 +425,13 @@ class MemeMakerViewModel(
 
     private fun clearForegroundState() {
         foregroundOverlayJob?.cancel()
-        smartSelectionJob?.cancel()
         foregroundEditBackup = null
         _uiState.update {
             it.copy(
                 foregroundMask = null,
                 penDraft = null,
                 foregroundOverlayBitmap = null,
-                editMode = MemeEditMode.NORMAL,
-                isSmartSelecting = false
+                editMode = MemeEditMode.NORMAL
             )
         }
     }

@@ -10,7 +10,6 @@ import com.nanami.koishi.feature.tools.meme_maker.engine.MaskOperation
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeRenderer
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeStickerAsset
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeTextFont
-import com.nanami.koishi.feature.tools.meme_maker.engine.NormalizedPoint
 import com.nanami.koishi.feature.tools.meme_maker.engine.PlacedSticker
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerTransform
 import com.nanami.koishi.feature.tools.meme_maker.engine.VectorPath
@@ -28,8 +27,7 @@ enum class MemeEditMode {
 enum class MemeMaskTool {
     PAINT,
     ERASE,
-    PEN,
-    SMART
+    PEN
 }
 
 data class MemeMakerUiState(
@@ -60,7 +58,6 @@ data class MemeMakerUiState(
     val editorStrokeColor: Int = Color.BLACK,
     val colorTarget: MemeColorTarget? = null,
     val showAssetPanel: Boolean = false,
-    val isSmartSelecting: Boolean = false,
     val isProcessing: Boolean = false,
     val progressStage: String = "",
     val userMessage: String? = null,
@@ -104,7 +101,6 @@ sealed interface MemeMakerUiEvent {
     data object OnUndoPenAnchor : MemeMakerUiEvent
     data object OnCommitPenPath : MemeMakerUiEvent
     data object OnCancelPenPath : MemeMakerUiEvent
-    data class OnSmartSelect(val point: NormalizedPoint) : MemeMakerUiEvent
     data object OnUndoMaskOperation : MemeMakerUiEvent
     data object OnClearForegroundMask : MemeMakerUiEvent
     data object OnConfirmForegroundEdit : MemeMakerUiEvent

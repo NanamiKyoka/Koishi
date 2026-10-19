@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -280,7 +279,6 @@ fun ForegroundMaskPanel(
     brushSize: Float,
     hasMask: Boolean,
     penPath: VectorPath?,
-    isSmartSelecting: Boolean,
     onToolChanged: (MemeMaskTool) -> Unit,
     onBrushSizeChanged: (Float) -> Unit,
     onUndo: () -> Unit,
@@ -301,7 +299,6 @@ fun ForegroundMaskPanel(
             text = stringResource(
                 when (tool) {
                     MemeMaskTool.PEN -> R.string.meme_pen_hint
-                    MemeMaskTool.SMART -> R.string.meme_smart_hint
                     MemeMaskTool.PAINT,
                     MemeMaskTool.ERASE -> R.string.meme_foreground_hint
                 }
@@ -334,12 +331,6 @@ fun ForegroundMaskPanel(
                 onClick = { onToolChanged(MemeMaskTool.PEN) },
                 label = { Text(stringResource(R.string.meme_mask_pen)) },
                 leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) }
-            )
-            FilterChip(
-                selected = tool == MemeMaskTool.SMART,
-                onClick = { onToolChanged(MemeMaskTool.SMART) },
-                label = { Text(stringResource(R.string.meme_mask_smart)) },
-                leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, contentDescription = null) }
             )
         }
 
@@ -403,11 +394,6 @@ fun ForegroundMaskPanel(
                 }
             }
 
-            MemeMaskTool.SMART -> {
-                if (isSmartSelecting) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-            }
         }
 
         Row(

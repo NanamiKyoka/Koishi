@@ -969,14 +969,11 @@
     <string name="meme_mask_clear">Clear foreground</string>
     <string name="meme_mask_pen">Pen</string>
     <string name="meme_pen_hint">Tap to add nodes, drag to adjust curves, then tap the first node to close</string>
-    <string name="meme_mask_smart">Smart select</string>
     <string name="meme_pen_nodes">Nodes: %1$d</string>
     <string name="meme_pen_undo">Undo node</string>
     <string name="meme_pen_close">Close</string>
     <string name="meme_pen_commit">Finish path</string>
     <string name="meme_pen_cancel">Discard path</string>
-    <string name="meme_smart_hint">Tap an object in the background to generate a selection</string>
-    <string name="meme_smart_select_failed">Smart selection failed, please try again</string>
     <string name="meme_text_editor_title">Edit text sticker</string>
     <string name="meme_text_hint">Enter text, line breaks create new lines</string>
     <string name="meme_text_font">Font family</string>
@@ -998,7 +995,7 @@
     <string name="meme_saved_image_success">Saved to the gallery (Pictures/Koishi/MemeMaker)</string>
     <string name="meme_save_failed">Failed to save</string>
     <string name="meme_help_title">How to use</string>
-    <string name="meme_help_content">Pick a background, then stack Cheshire heads or text on it; long press the background button to remove it.\nCanvas gestures: drag with one finger, pinch to scale and rotate, then fine tune the selected sticker with the sliders below.\nUse Foreground to paint background areas that should cover stickers; the pen refines edges and Smart select generates a mask by tapping an object.\nTap an empty area to preview the result, and use the save button in the top bar to export it.\nStickers are downloaded from the remote repository on demand, and removing the local files also removes them from the app.</string>
+    <string name="meme_help_content">Pick a background, then stack Cheshire heads or text on it; long press the background button to remove it.\nCanvas gestures: drag with one finger, pinch to scale and rotate, then fine tune the selected sticker with the sliders below.\nUse Foreground to paint background areas that should cover stickers; the pen refines edges.\nTap an empty area to preview the result, and use the save button in the top bar to export it.\nStickers are downloaded from the remote repository on demand, and removing the local files also removes them from the app.</string>
     <string name="meme_confirm">OK</string>
     <string name="meme_cancel">Cancel</string>
 

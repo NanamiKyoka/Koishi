@@ -1,9 +1,7 @@
 package com.nanami.koishi.feature.tools.meme_maker.engine
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -152,51 +150,4 @@ class MemeRendererInstrumentedTest {
         background.recycle()
     }
 
-    @Test
-    fun smartSelectionMask_coversStickerWithSoftEdges() {
-        val size = 80
-        val background = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
-            eraseColor(Color.RED)
-        }
-        val sticker = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
-            eraseColor(Color.BLUE)
-        }
-        val smartMask = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
-            val canvas = Canvas(this)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-            canvas.drawCircle(size / 2f, size / 2f, size / 4f, paint)
-        }
-        val stickerSource = StickerSource.Local("test:sticker-smart")
-        val stickerLayer = PlacedSticker(
-            kind = StickerKind.IMAGE,
-            transform = StickerTransform(scale = 1f),
-            source = stickerSource
-        )
-        val overlay = MemeRenderer.renderForegroundOverlay(
-            background = background,
-            mask = ForegroundMask(
-                "smart-mask",
-                listOf(MaskOperation.SmartSelection(smartMask))
-            ),
-            width = size,
-            height = size
-        )
-        val output = MemeRenderer.render(
-            background = background,
-            stickers = listOf(stickerLayer),
-            width = size,
-            height = size,
-            stickerBitmaps = mapOf(stickerSource.key to sticker),
-            foregroundOverlay = overlay
-        )
-
-        assertEquals(Color.RED, output.getPixel(size / 2, size / 2))
-        assertEquals(Color.BLUE, output.getPixel(2, 2))
-
-        overlay?.recycle()
-        output.recycle()
-        smartMask.recycle()
-        sticker.recycle()
-        background.recycle()
-    }
 }

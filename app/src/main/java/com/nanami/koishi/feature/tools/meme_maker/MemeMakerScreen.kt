@@ -318,7 +318,6 @@ private fun MemeCanvasArea(
             },
             onCommitMaskOperation = { onEvent(MemeMakerUiEvent.OnCommitMaskOperation(it)) },
             onPenPathChanged = { onEvent(MemeMakerUiEvent.OnPenPathChanged(it)) },
-            onSmartSelect = { onEvent(MemeMakerUiEvent.OnSmartSelect(it)) },
             onRequestPreview = { onEvent(MemeMakerUiEvent.OnRequestPreview) },
             modifier = Modifier.fillMaxSize(),
         )
@@ -338,7 +337,6 @@ private fun MemeControlsPanel(
             brushSize = state.maskBrushSize,
             hasMask = state.hasForegroundContent,
             penPath = state.penDraft,
-            isSmartSelecting = state.isSmartSelecting,
             onToolChanged = { onEvent(MemeMakerUiEvent.OnSetMaskTool(it)) },
             onBrushSizeChanged = { onEvent(MemeMakerUiEvent.OnSetMaskBrushSize(it)) },
             onUndo = { onEvent(MemeMakerUiEvent.OnUndoMaskOperation) },

@@ -126,7 +126,6 @@ object MemeRenderer {
             is MaskOperation.Paint -> drawStroke(canvas, operation.points, operation.radius, false, fitRect)
             is MaskOperation.Erase -> drawStroke(canvas, operation.points, operation.radius, true, fitRect)
             is MaskOperation.PenPath -> drawPenPath(canvas, operation, fitRect)
-            is MaskOperation.SmartSelection -> drawSmartSelection(canvas, operation, fitRect)
         }
     }
 
@@ -169,20 +168,6 @@ object MemeRenderer {
         if (operation.path.anchors.isEmpty()) return
         val path = buildVectorPath(operation.path, fitRect)
         canvas.drawPath(path, maskPaint(Paint.Style.FILL, operation.erase))
-    }
-
-    private fun drawSmartSelection(
-        canvas: Canvas,
-        operation: MaskOperation.SmartSelection,
-        fitRect: ImageFitRect
-    ) {
-        val mask = operation.mask
-        if (mask.isRecycled || mask.width <= 0 || mask.height <= 0) return
-        val destination = RectF(fitRect.left, fitRect.top, fitRect.right, fitRect.bottom)
-        val paint = maskPaint(Paint.Style.FILL, operation.erase).apply {
-            flags = Paint.FILTER_BITMAP_FLAG
-        }
-        canvas.drawBitmap(mask, null, destination, paint)
     }
 
     private fun buildVectorPath(vectorPath: VectorPath, fitRect: ImageFitRect): Path {

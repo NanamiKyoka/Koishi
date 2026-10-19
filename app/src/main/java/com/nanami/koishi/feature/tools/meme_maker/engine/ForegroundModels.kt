@@ -1,7 +1,5 @@
 package com.nanami.koishi.feature.tools.meme_maker.engine
 
-import android.graphics.Bitmap
-
 data class NormalizedPoint(
     val x: Float,
     val y: Float
@@ -38,11 +36,6 @@ sealed interface MaskOperation {
 
     data class PenPath(
         val path: VectorPath,
-        val erase: Boolean = false
-    ) : MaskOperation
-
-    data class SmartSelection(
-        val mask: Bitmap,
         val erase: Boolean = false
     ) : MaskOperation
 }

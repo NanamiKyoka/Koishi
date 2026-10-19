@@ -94,7 +94,6 @@ fun StickerCanvas(
     onTransformSticker: (String, StickerTransform) -> Unit,
     onCommitMaskOperation: (MaskOperation) -> Unit,
     onPenPathChanged: (VectorPath?) -> Unit,
-    onSmartSelect: (NormalizedPoint) -> Unit,
     onRequestPreview: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -126,7 +125,6 @@ fun StickerCanvas(
         }
         val maskPreviewColor = MaterialTheme.colorScheme.primary
         val penHitRadius = with(density) { 22.dp.toPx() }
-        val smartTapSlop = with(density) { 12.dp.toPx() }
 
         val currentStickers by rememberUpdatedState(stickers)
         val bitmaps by rememberUpdatedState(stickerBitmaps)
@@ -285,23 +283,6 @@ fun StickerCanvas(
                         val fit = backgroundFit
                         if (editMode == MemeEditMode.FOREGROUND && fit != null) {
                             when (maskTool) {
-                                MemeMaskTool.SMART -> {
-                                    val point = toNormalized(down.position)
-                                    var moved = false
-                                    down.consume()
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                        if ((change.position - down.position).getDistance() > smartTapSlop) {
-                                            moved = true
-                                        }
-                                        if (change.positionChanged()) change.consume()
-                                        if (!change.pressed) break
-                                    }
-                                    if (!moved) onSmartSelect(point)
-                                    return@awaitEachGesture
-                                }
-
                                 MemeMaskTool.PEN -> {
                                     var working = localPenPath ?: VectorPath()
                                     var draggedAnchorIndex: Int? = null
@@ -655,8 +636,6 @@ fun StickerCanvas(
                             }
                         }
                     }
-
-                    MemeMaskTool.SMART -> Unit
                 }
             }
         }
