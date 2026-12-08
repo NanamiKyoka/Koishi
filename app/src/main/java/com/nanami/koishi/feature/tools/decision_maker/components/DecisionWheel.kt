@@ -20,8 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +49,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionOption
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionTopic
@@ -98,7 +99,7 @@ fun DecisionWheel(
     onSliceChange: (DecisionOption?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val colors = KlickTheme.colors
     val palette = rememberWheelPalette()
 
     val slices = remember(topic, palette) {
@@ -115,10 +116,8 @@ fun DecisionWheel(
     val view = LocalView.current
     val textMeasurer = rememberTextMeasurer()
 
-    // 记住指针当前指向的扇区，避免每帧重复回调
     val lastSliceIndex = remember { mutableIntStateOf(-1) }
 
-    // 未转动时（初始 / 首次结果落定）也要让外部拿到指针指向项
     LaunchedEffect(slices, rotation.value, animationToken) {
         if (rotation.isRunning) return@LaunchedEffect
         val index = sliceIndexAt(slices, rotation.value)
@@ -199,6 +198,8 @@ fun DecisionWheel(
             }
         }
 
+        val pointerBaseColor = if (colors.isDark) colors.accentYellow else colors.primary
+
         Canvas(
             modifier = Modifier
                 .width(wheelSize)
@@ -247,7 +248,7 @@ fun DecisionWheel(
                     if (index >= 0) {
                         val slice = slices[index]
                         drawArc(
-                            color = scheme.onSurface.copy(alpha = 0.14f),
+                            color = colors.onSurface.copy(alpha = 0.14f),
                             startAngle = slice.startAngle + SLICE_GAP_DEGREES / 2f,
                             sweepAngle = (slice.sweep - SLICE_GAP_DEGREES).coerceAtLeast(0.4f),
                             useCenter = true,
@@ -256,7 +257,7 @@ fun DecisionWheel(
                         )
                         val inset = 3.dp.toPx()
                         drawArc(
-                            color = scheme.onSurface,
+                            color = colors.outline,
                             startAngle = slice.startAngle + SLICE_GAP_DEGREES / 2f,
                             sweepAngle = (slice.sweep - SLICE_GAP_DEGREES).coerceAtLeast(0.4f),
                             useCenter = false,
@@ -288,9 +289,9 @@ fun DecisionWheel(
 
             drawCircle(
                 color = palette.rimStroke,
-                radius = radius - 0.6.dp.toPx(),
+                radius = radius - 0.75.dp.toPx(),
                 center = center,
-                style = Stroke(width = 1.2.dp.toPx())
+                style = Stroke(width = 1.5.dp.toPx())
             )
             drawArc(
                 brush = Brush.verticalGradient(
@@ -346,7 +347,7 @@ fun DecisionWheel(
             drawPath(
                 path = pointerPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(scheme.primary, scheme.primary.copy(alpha = 0.82f)),
+                    colors = listOf(pointerBaseColor, pointerBaseColor.copy(alpha = 0.86f)),
                     startY = pointerTopY,
                     endY = pointerTip.y
                 )
@@ -354,7 +355,7 @@ fun DecisionWheel(
             drawPath(
                 path = pointerPath,
                 color = palette.pointerOutline,
-                style = Stroke(width = 1.dp.toPx())
+                style = Stroke(width = 1.2.dp.toPx())
             )
             drawLine(
                 color = Color.White.copy(alpha = 0.26f),
@@ -375,15 +376,16 @@ fun DecisionWheel(
 
 @Composable
 private fun WheelHub(enabled: Boolean, palette: WheelPalette, onSpin: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+    val colors = KlickTheme.colors
+    val hubColor = if (colors.isDark) colors.accentYellow else colors.primary
     val discBrush = if (enabled) {
         Brush.verticalGradient(
-            listOf(scheme.primary, lerp(scheme.primary, scheme.primaryContainer, 0.35f))
+            listOf(hubColor, lerp(hubColor, colors.surface, 0.16f))
         )
     } else {
         Brush.verticalGradient(listOf(palette.hubBase, palette.hubBase))
     }
-    val contentColor = if (enabled) scheme.onPrimary else scheme.onSurfaceVariant
+    val contentColor = if (enabled) colors.contentColorFor(hubColor) else colors.onSurfaceMuted
 
     Box(
         modifier = Modifier
@@ -404,7 +406,7 @@ private fun WheelHub(enabled: Boolean, palette: WheelPalette, onSpin: () -> Unit
                 .size(HUB_RING_SIZE)
                 .clip(CircleShape)
                 .background(palette.hubBase)
-                .border(width = 1.dp, color = palette.hubBaseStroke, shape = CircleShape)
+                .border(width = 1.5.dp, color = palette.hubBaseStroke, shape = CircleShape)
         )
         Box(
             modifier = Modifier
@@ -419,7 +421,7 @@ private fun WheelHub(enabled: Boolean, palette: WheelPalette, onSpin: () -> Unit
                 .border(
                     width = 1.5.dp,
                     color = if (enabled) {
-                        scheme.onPrimary.copy(alpha = 0.18f)
+                        contentColor.copy(alpha = 0.2f)
                     } else {
                         palette.hubBaseStroke
                     },
@@ -436,9 +438,9 @@ private fun WheelHub(enabled: Boolean, palette: WheelPalette, onSpin: () -> Unit
                 tint = contentColor,
                 modifier = Modifier.size(24.dp)
             )
-            Text(
+            KlickText(
                 text = stringResource(R.string.decision_spin),
-                style = MaterialTheme.typography.labelMedium,
+                style = KlickTextStyle.LabelMedium,
                 color = contentColor
             )
         }

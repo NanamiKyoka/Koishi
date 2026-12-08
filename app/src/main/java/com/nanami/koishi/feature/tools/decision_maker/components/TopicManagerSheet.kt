@@ -1,7 +1,5 @@
 package com.nanami.koishi.feature.tools.decision_maker.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,12 +8,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -24,50 +22,32 @@ import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.BottomSheetShape
-import com.nanami.koishi.core.designsystem.PillShape
-import com.nanami.koishi.core.designsystem.ToolCardShape
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionTopic
 
-private val CompactButtonPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+private val CompactButtonPadding = PaddingValues(horizontal = 10.dp, vertical = 9.dp)
 
 @Composable
-private fun ActionLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TopicManagerSheet(    topics: List<DecisionTopic>,
+fun TopicManagerSheet(
+    visible: Boolean,
+    topics: List<DecisionTopic>,
     currentTopicId: String?,
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
@@ -78,131 +58,89 @@ fun TopicManagerSheet(    topics: List<DecisionTopic>,
     onExport: () -> Unit,
     onRestoreBuiltIns: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
 
-    ModalBottomSheet(
-        sheetMaxWidth = 640.dp,
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = BottomSheetShape,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.decision_topic_manage),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            if (topics.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.decision_topic_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 14.dp)
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 340.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(items = topics, key = { it.id }) { topic ->
-                        TopicRow(
-                            topic = topic,
-                            selected = topic.id == currentTopicId,
-                            onSelect = { onSelect(topic.id) },
-                            onEdit = { onEdit(topic) },
-                            onDelete = { onDelete(topic) }
-                        )
-                    }
-                }
-            }
-
-            Row(
+        title = stringResource(R.string.decision_topic_manage),
+        footer = {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
-                Button(
-                    onClick = onCreate,
-                    shape = PillShape,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = CompactButtonPadding,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                    KlickButton(
+                        text = stringResource(R.string.decision_topic_create),
+                        variant = KlickButtonVariant.Accent,
+                        accent = KlickAccent.Yellow,
+                        leadingIcon = Icons.Rounded.Add,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = CompactButtonPadding,
+                        onClick = onCreate
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    ActionLabel(stringResource(R.string.decision_topic_create))
-                }
-                OutlinedButton(
-                    onClick = onImport,
-                    shape = PillShape,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = CompactButtonPadding,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FileDownload,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                    KlickButton(
+                        text = stringResource(R.string.decision_topic_import),
+                        variant = KlickButtonVariant.Surface,
+                        leadingIcon = Icons.Rounded.FileDownload,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = CompactButtonPadding,
+                        onClick = onImport
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    ActionLabel(stringResource(R.string.decision_topic_import))
-                }
-                OutlinedButton(
-                    onClick = onExport,
-                    shape = PillShape,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = CompactButtonPadding,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FileUpload,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                    KlickButton(
+                        text = stringResource(R.string.decision_topic_export),
+                        variant = KlickButtonVariant.Surface,
+                        leadingIcon = Icons.Rounded.FileUpload,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = CompactButtonPadding,
+                        onClick = onExport
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    ActionLabel(stringResource(R.string.decision_topic_export))
                 }
-            }
 
-            TextButton(
-                onClick = onRestoreBuiltIns,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Restore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
+                KlickButton(
                     text = stringResource(R.string.decision_topic_restore_builtin),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    variant = KlickButtonVariant.Ghost,
+                    leadingIcon = Icons.Rounded.Restore,
+                    borderWidth = 0.dp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    onClick = onRestoreBuiltIns
                 )
+            }
+        }
+    ) {
+        if (topics.isEmpty()) {
+            KlickText(
+                text = stringResource(R.string.decision_topic_empty),
+                style = KlickTextStyle.BodyMedium,
+                color = colors.onSurfaceMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 18.dp)
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 320.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+            ) {
+                items(items = topics, key = { it.id }) { topic ->
+                    TopicRow(
+                        topic = topic,
+                        selected = topic.id == currentTopicId,
+                        onSelect = { onSelect(topic.id) },
+                        onEdit = { onEdit(topic) },
+                        onDelete = { onDelete(topic) }
+                    )
+                }
             }
         }
     }
@@ -216,20 +154,23 @@ private fun TopicRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(ToolCardShape)
-            .clickable(onClick = onSelect),
-        shape = ToolCardShape,
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        }
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val bgColor = if (selected) colors.accentYellow else colors.canvas
+    val fgColor = colors.contentColorFor(bgColor)
+
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = bgColor,
+        contentColor = fgColor,
+        borderColor = colors.borderColorFor(bgColor),
+        shadowEnabled = selected,
+        onClick = onSelect,
+        contentPadding = PaddingValues(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -238,50 +179,48 @@ private fun TopicRow(
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            tint = fgColor,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                     }
-                    Text(
+                    KlickText(
                         text = topic.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
+                        style = KlickTextStyle.TitleMedium,
+                        color = fgColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(
+                KlickText(
                     text = if (topic.isBuiltIn) {
                         stringResource(R.string.decision_topic_builtin_summary, topic.options.size)
                     } else {
                         stringResource(R.string.decision_topic_custom_summary, topic.options.size)
                     },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    }
+                    style = KlickTextStyle.LabelSmall,
+                    color = if (selected) fgColor.copy(alpha = 0.8f) else colors.onSurfaceMuted
                 )
             }
 
-            IconButton(onClick = onEdit) {
-                Icon(
-                    imageVector = Icons.Rounded.EditNote,
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterXs)) {
+                KlickIconButton(
+                    icon = Icons.Rounded.EditNote,
                     contentDescription = stringResource(R.string.decision_topic_edit),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    backgroundColor = colors.surface,
+                    onClick = onEdit
                 )
-            }
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Rounded.DeleteOutline,
+                KlickIconButton(
+                    icon = Icons.Rounded.DeleteOutline,
                     contentDescription = stringResource(R.string.decision_topic_delete),
-                    tint = MaterialTheme.colorScheme.error
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    backgroundColor = colors.surface,
+                    iconTint = colors.accentCoral,
+                    onClick = onDelete
                 )
             }
         }

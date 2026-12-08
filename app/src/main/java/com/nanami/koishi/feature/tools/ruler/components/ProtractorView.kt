@@ -17,37 +17,19 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.FlipCameraAndroid
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
@@ -67,19 +48,26 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 enum class ProtractorInteractionMode {
     POINTER_DRAG,
@@ -93,6 +81,7 @@ fun ProtractorView(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val density = LocalDensity.current
+    val colors = KlickTheme.colors
 
     var interactionMode by remember { mutableStateOf(ProtractorInteractionMode.POINTER_DRAG) }
     var isCameraActive by remember { mutableStateOf(false) }
@@ -148,16 +137,17 @@ fun ProtractorView(
         }
     }
 
-    val primaryAccent = MaterialTheme.colorScheme.primary
+    val primaryAccent = colors.accentMint
     val dialFillColor = primaryAccent.copy(alpha = if (isCameraActive) 0.18f else 0.12f)
     val sectorFillColor = primaryAccent.copy(alpha = if (isCameraActive) 0.35f else 0.22f)
     val pointerLineColor = Color(0xFF66BFA8)
     val handleColor = Color(0xFF53D2B8)
+    val dialStrokeColor = if (isCameraActive || colors.isDark) Color.White else colors.onSurface
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(if (isCameraActive) Color.Transparent else MaterialTheme.colorScheme.surface)
+            .background(if (isCameraActive) Color.Transparent else colors.surface)
     ) {
         if (isCameraActive) {
             AndroidView(
@@ -176,7 +166,7 @@ fun ProtractorView(
                                 CameraSelector.DEFAULT_BACK_CAMERA,
                                 preview
                             )
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                         }
                     }, ContextCompat.getMainExecutor(ctx))
                     previewView
@@ -185,9 +175,13 @@ fun ProtractorView(
             )
         }
 
-        val paintTickText = remember(density) {
+        val paintTickText = remember(density, isCameraActive, colors.isDark) {
             android.graphics.Paint().apply {
-                color = android.graphics.Color.parseColor("#E0E0E0")
+                color = if (isCameraActive || colors.isDark) {
+                    android.graphics.Color.parseColor("#E0E0E0")
+                } else {
+                    android.graphics.Color.parseColor("#444444")
+                }
                 textSize = with(density) { 10.sp.toPx() }
                 textAlign = android.graphics.Paint.Align.CENTER
                 isAntiAlias = true
@@ -317,7 +311,7 @@ fun ProtractorView(
                 )
 
                 drawLine(
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = dialStrokeColor.copy(alpha = 0.7f),
                     start = Offset(cx - radius, cy),
                     end = Offset(cx + radius, cy),
                     strokeWidth = 2.dp.toPx(),
@@ -325,7 +319,7 @@ fun ProtractorView(
                 )
 
                 drawArc(
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = dialStrokeColor.copy(alpha = 0.8f),
                     startAngle = 180f,
                     sweepAngle = 180f,
                     useCenter = false,
@@ -336,7 +330,7 @@ fun ProtractorView(
 
                 val innerArcRadius = radius * 0.75f
                 drawArc(
-                    color = Color.White.copy(alpha = 0.35f),
+                    color = dialStrokeColor.copy(alpha = 0.35f),
                     startAngle = 180f,
                     sweepAngle = 180f,
                     useCenter = false,
@@ -365,7 +359,7 @@ fun ProtractorView(
                     val tickColorAlpha = if (deg % 10 == 0) 0.9f else if (deg % 5 == 0) 0.6f else 0.35f
 
                     drawLine(
-                        color = Color.White.copy(alpha = tickColorAlpha),
+                        color = dialStrokeColor.copy(alpha = tickColorAlpha),
                         start = Offset(startX, startY),
                         end = Offset(endX, endY),
                         strokeWidth = tickStroke,
@@ -386,7 +380,6 @@ fun ProtractorView(
                     }
                 }
 
-                val minAngle = minOf(pointer1AngleDeg, pointer2AngleDeg)
                 val sweep = abs(pointer1AngleDeg - pointer2AngleDeg)
                 val startArcAngle = 360f - maxOf(pointer1AngleDeg, pointer2AngleDeg)
 
@@ -425,14 +418,14 @@ fun ProtractorView(
                 drawCircle(color = handleColor, radius = 9.dp.toPx(), center = p2End)
                 drawCircle(color = Color.White, radius = 4.dp.toPx(), center = p2End)
 
-                drawCircle(color = Color.White, radius = 4.dp.toPx(), center = Offset(cx, cy))
+                drawCircle(color = dialStrokeColor, radius = 4.dp.toPx(), center = Offset(cx, cy))
             } else {
                 val v = pointVertex
                 val p1 = pointRay1
                 val p2 = pointRay2
 
                 if (v != null) {
-                    drawCircle(color = Color(0xFFFFD54F), radius = 10.dp.toPx(), center = v)
+                    drawCircle(color = colors.accentYellow, radius = 10.dp.toPx(), center = v)
                     drawCircle(color = Color.Black, radius = 4.dp.toPx(), center = v)
 
                     if (p1 != null) {
@@ -489,69 +482,63 @@ fun ProtractorView(
             }
         }
 
+        val pointerModeLabel = stringResource(R.string.ruler_pointer_mode)
+        val threePointModeLabel = stringResource(R.string.ruler_three_point_mode)
+
         Row(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(start = 64.dp, end = 16.dp, top = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.widthIn(min = 220.dp)
-            ) {
-                SegmentedButton(
-                    selected = interactionMode == ProtractorInteractionMode.POINTER_DRAG,
-                    onClick = { interactionMode = ProtractorInteractionMode.POINTER_DRAG },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                ) {
-                    Text(
-                        text = stringResource(R.string.ruler_pointer_mode),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-                SegmentedButton(
-                    selected = interactionMode == ProtractorInteractionMode.THREE_POINT,
-                    onClick = {
-                        interactionMode = ProtractorInteractionMode.THREE_POINT
-                        if (threePointStep == 0) {
-                            threePointStep = 0
-                        }
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                ) {
-                    Text(
-                        text = stringResource(R.string.ruler_three_point_mode),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
+            KlickSegmentedControl(
+                options = ProtractorInteractionMode.entries,
+                selectedOption = interactionMode,
+                onOptionSelected = { mode ->
+                    interactionMode = mode
+                    if (mode == ProtractorInteractionMode.THREE_POINT && threePointStep == 0) {
+                        threePointStep = 0
+                    }
+                },
+                optionLabel = { mode ->
+                    if (mode == ProtractorInteractionMode.POINTER_DRAG) {
+                        pointerModeLabel
+                    } else {
+                        threePointModeLabel
+                    }
+                },
+                accent = KlickAccent.Mint,
+                modifier = Modifier.widthIn(min = 190.dp, max = 240.dp)
+            )
 
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (interactionMode == ProtractorInteractionMode.THREE_POINT) {
-                    FilledTonalIconButton(
+                    KlickIconButton(
+                        icon = Icons.Rounded.RestartAlt,
+                        contentDescription = stringResource(R.string.ruler_reset_points),
+                        size = 40.dp,
+                        shape = CircleShape,
+                        backgroundColor = colors.surface,
                         onClick = {
                             pointVertex = null
                             pointRay1 = null
                             pointRay2 = null
                             threePointStep = 0
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.RestartAlt,
-                            contentDescription = stringResource(R.string.ruler_reset_points)
-                        )
-                    }
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
 
-                FilledTonalIconButton(
+                KlickIconButton(
+                    icon = Icons.Rounded.CameraAlt,
+                    contentDescription = stringResource(R.string.ruler_camera_mode),
+                    size = 40.dp,
+                    shape = CircleShape,
+                    backgroundColor = if (isCameraActive) colors.accentMint else colors.surface,
                     onClick = {
                         if (isCameraActive) {
                             isCameraActive = false
@@ -563,43 +550,26 @@ fun ProtractorView(
                                 cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
                             }
                         }
-                    },
-                    colors = if (isCameraActive) {
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = pointerLineColor,
-                            contentColor = Color(0xFF00382E)
-                        )
-                    } else {
-                        IconButtonDefaults.filledTonalIconButtonColors()
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CameraAlt,
-                        contentDescription = stringResource(R.string.ruler_camera_mode)
-                    )
-                }
+                )
             }
         }
 
-        Surface(
+        KlickSurface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 54.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f),
-            shadowElevation = 3.dp
+                .padding(bottom = 16.dp),
+            shape = KlickTheme.shapes.medium,
+            backgroundColor = colors.surface.copy(alpha = 0.94f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = String.format(Locale.getDefault(), "%.1f°", calculatedAngle),
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = pointerLineColor
-                )
-            }
+            KlickText(
+                text = String.format(Locale.getDefault(), "%.1f°", calculatedAngle),
+                style = KlickTextStyle.HeadlineLargeMobile,
+                color = pointerLineColor,
+                fontFamily = FontFamily.Monospace,
+                fontFeatureSettings = "tnum"
+            )
         }
 
         if (interactionMode == ProtractorInteractionMode.THREE_POINT) {
@@ -610,46 +580,42 @@ fun ProtractorView(
                 else -> stringResource(R.string.ruler_three_point_done)
             }
 
-            Surface(
+            KlickSurface(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 58.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f)
+                    .padding(top = 60.dp),
+                shape = KlickTheme.shapes.small,
+                backgroundColor = colors.surface.copy(alpha = 0.92f),
+                shadowEnabled = false,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
             ) {
-                Text(
+                KlickText(
                     text = stepHint,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    style = KlickTextStyle.LabelSmall,
+                    color = colors.onSurface
                 )
             }
         }
 
-        if (showCameraPermissionDialog) {
-            AlertDialog(
-                onDismissRequest = { showCameraPermissionDialog = false },
-                title = { Text(stringResource(R.string.ruler_camera_permission_title)) },
-                text = { Text(stringResource(R.string.ruler_camera_permission_desc)) },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            showCameraPermissionDialog = false
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.fromParts("package", context.packageName, null)
-                            }
-                            context.startActivity(intent)
-                        }
-                    ) {
-                        Text(stringResource(R.string.ruler_camera_permission_settings))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showCameraPermissionDialog = false }) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
+        KlickModalDialog(
+            visible = showCameraPermissionDialog,
+            onDismissRequest = { showCameraPermissionDialog = false },
+            title = stringResource(R.string.ruler_camera_permission_title),
+            confirmText = stringResource(R.string.ruler_camera_permission_settings),
+            dismissText = stringResource(android.R.string.cancel),
+            confirmAccent = KlickAccent.Mint,
+            onConfirm = {
+                showCameraPermissionDialog = false
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
                 }
+                context.startActivity(intent)
+            }
+        ) {
+            KlickText(
+                text = stringResource(R.string.ruler_camera_permission_desc),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
             )
         }
     }

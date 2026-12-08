@@ -2,16 +2,11 @@ package com.nanami.koishi.feature.tools.qr_tool
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,68 +20,62 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Square
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickCheckbox
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickLabeledSlider
+import com.nanami.klickui.components.composite.KlickPopupMenu
+import com.nanami.klickui.components.composite.KlickPopupMenuEntry
+import com.nanami.klickui.components.composite.KlickResultCard
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
-import com.nanami.koishi.core.image.crop.ImageCropActivity
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.core.image.crop.rememberCropImageLauncher
 import com.nanami.koishi.core.image.preview.ImagePreviewDialog
 import com.nanami.koishi.core.util.AlbumFolders
@@ -94,8 +83,8 @@ import com.nanami.koishi.feature.tools.qr_tool.components.ColorPickerDialog
 import com.nanami.koishi.feature.tools.qr_tool.components.ThemePickerBottomSheet
 import com.nanami.koishi.feature.tools.qr_tool.engine.QrDotStyle
 import com.nanami.koishi.feature.tools.qr_tool.scan.QrScanActivity
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QrToolRoute(
     viewModel: QrToolViewModel,
@@ -104,17 +93,18 @@ fun QrToolRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
     var showPreview by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.userMessage) {
-        uiState.userMessage?.let { msg ->
-            snackbarHostState.showSnackbar(message = msg, duration = SnackbarDuration.Short)
-            viewModel.onEvent(QrToolUiEvent.OnClearUserMessage)
+        val msg = uiState.userMessage ?: return@LaunchedEffect
+        viewModel.onEvent(QrToolUiEvent.OnClearUserMessage)
+        coroutineScope.launch {
+            toastHost?.showToast(message = msg)
         }
     }
 
-    // 扫描 Activity 启动器
     val scanLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -126,7 +116,6 @@ fun QrToolRoute(
         }
     }
 
-    // 通用裁剪启动器 (Logo 与 背景图)
     val logoCropLauncher = rememberCropImageLauncher { uri ->
         viewModel.onEvent(QrToolUiEvent.OnLogoSelected(uri))
     }
@@ -134,610 +123,424 @@ fun QrToolRoute(
         viewModel.onEvent(QrToolUiEvent.OnBgSelected(uri))
     }
 
-    Scaffold(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val resetLabel = stringResource(R.string.qr_menu_reset)
+    val clearLogoLabel = stringResource(R.string.qr_menu_clear_logo)
+    val clearBgLabel = stringResource(R.string.qr_menu_clear_bg)
+
+    KlickScaffold(
         modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = colors.canvas,
         topBar = {
             var menuExpanded by remember { mutableStateOf(false) }
-
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.tool_qr_code_name),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+            val menuEntries = buildList {
+                add(
+                    KlickPopupMenuEntry.Item(
+                        label = resetLabel,
+                        icon = Icons.Rounded.RestartAlt,
+                        onClick = { viewModel.onEvent(QrToolUiEvent.OnResetDefaults) }
                     )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                },
-                actions = {
-                    // 保存图片
-                    IconButton(onClick = { viewModel.onEvent(QrToolUiEvent.OnSaveToGallery) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Download,
-                            contentDescription = stringResource(R.string.qr_btn_save),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    // 扫一扫
-                    IconButton(onClick = {
-                        try {
-                            val intent = Intent(context, QrScanActivity::class.java)
-                            scanLauncher.launch(intent)
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                            android.widget.Toast.makeText(context, "无法启动扫码: ${e.localizedMessage}", android.widget.Toast.LENGTH_LONG).show()
-                        }
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.QrCodeScanner,
-                            contentDescription = stringResource(R.string.qr_btn_scan),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                    // 更多菜单
-                    Box {
-                        IconButton(onClick = { menuExpanded = true }) {
-                            Icon(
-                                imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = stringResource(R.string.qr_btn_more),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.qr_menu_reset)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    viewModel.onEvent(QrToolUiEvent.OnResetDefaults)
-                                }
-                            )
-                            if (uiState.logoBitmap != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.qr_menu_clear_logo)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        viewModel.onEvent(QrToolUiEvent.OnClearLogo)
-                                    }
-                                )
-                            }
-                            if (uiState.bgBitmap != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.qr_menu_clear_bg)) },
-                                    onClick = {
-                                        menuExpanded = false
-                                        viewModel.onEvent(QrToolUiEvent.OnClearBg)
-                                    }
-                                )
-                            }
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
                 )
+                if (uiState.logoBitmap != null) {
+                    add(
+                        KlickPopupMenuEntry.Item(
+                            label = clearLogoLabel,
+                            icon = Icons.Rounded.DeleteOutline,
+                            destructive = true,
+                            onClick = { viewModel.onEvent(QrToolUiEvent.OnClearLogo) }
+                        )
+                    )
+                }
+                if (uiState.bgBitmap != null) {
+                    add(
+                        KlickPopupMenuEntry.Item(
+                            label = clearBgLabel,
+                            icon = Icons.Rounded.DeleteOutline,
+                            destructive = true,
+                            onClick = { viewModel.onEvent(QrToolUiEvent.OnClearBg) }
+                        )
+                    )
+                }
+            }
+
+            KlickTopBar(
+                title = stringResource(R.string.tool_qr_code_name),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back),
+                actions = {
+                    KlickIconButton(
+                        icon = Icons.Rounded.Download,
+                        contentDescription = stringResource(R.string.qr_btn_save),
+                        backgroundColor = colors.accentYellow,
+                        onClick = { viewModel.onEvent(QrToolUiEvent.OnSaveToGallery) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.QrCodeScanner,
+                        contentDescription = stringResource(R.string.qr_btn_scan),
+                        onClick = {
+                            try {
+                                val intent = Intent(context, QrScanActivity::class.java)
+                                scanLauncher.launch(intent)
+                            } catch (e: Exception) {
+                                e.printStackTrace()
+                                coroutineScope.launch {
+                                    toastHost?.showToast(
+                                        message = "无法启动扫码: ${e.localizedMessage}",
+                                        tone = KlickToastTone.Error
+                                    )
+                                }
+                            }
+                        }
+                    )
+                    Box {
+                        KlickIconButton(
+                            icon = Icons.Rounded.MoreVert,
+                            contentDescription = stringResource(R.string.qr_btn_more),
+                            onClick = { menuExpanded = true }
+                        )
+                        KlickPopupMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                            entries = menuEntries,
+                            horizontalAlignment = Alignment.End
+                        )
+                    }
+                }
             )
         }
     ) { paddingValues ->
         AdaptiveContentWidth(maxWidth = 1200.dp) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // 1. 顶部预览与输入卡片组 (参考图一顶部)
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(168.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .fillMaxSize()
+                    .padding(paddingValues)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
             ) {
-                // 左侧卡片：二维码实时渲染预览
-                Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(168.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(enabled = uiState.qrBitmap != null) {
-                            showPreview = true
-                        },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
+                KlickResultCard(
+                    title = stringResource(R.string.tool_qr_code_name),
+                    onExport = { viewModel.onEvent(QrToolUiEvent.OnSaveToGallery) }
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(10.dp),
+                            .fillMaxWidth()
+                            .padding(vertical = spacing.gutterXs),
                         contentAlignment = Alignment.Center
                     ) {
-                        uiState.qrBitmap?.let { bmp ->
-                            Image(
-                                bitmap = bmp.asImageBitmap(),
-                                contentDescription = stringResource(R.string.tool_qr_code_name),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(RoundedCornerShape(8.dp))
-                            )
-                        } ?: run {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(32.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                strokeWidth = 3.dp
-                            )
-                        }
-                    }
-                }
-
-                // 右侧卡片：二维码内容输入
-                Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(168.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
-                    )
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(12.dp)
-                    ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            // 标题横条
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Notes,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.qr_content_label),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            // 多行输入区
-                            Box(modifier = Modifier.weight(1f)) {
-                                if (uiState.content.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.qr_content_placeholder),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                    )
-                                }
-                                BasicTextField(
-                                    value = uiState.content,
-                                    onValueChange = { viewModel.onEvent(QrToolUiEvent.OnContentChange(it)) },
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-
-                        // 右下角清除按钮
-                        if (uiState.content.isNotEmpty()) {
-                            IconButton(
-                                onClick = { viewModel.onEvent(QrToolUiEvent.OnClearContent) },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(28.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.clear_search_desc),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 2. 颜色配置区域 (参考图一深色、浅色、背景色、从背景图取色、选择主题)
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // 第一行：[深色] 与 [浅色] 药丸胶囊按钮
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    ColorCapsuleButton(
-                        label = stringResource(R.string.qr_color_dark),
-                        color = uiState.darkColor,
-                        enabled = !uiState.isPickFromBg,
-                        onClick = { viewModel.onEvent(QrToolUiEvent.OnOpenColorPicker(ColorPickerTarget.DARK)) }
-                    )
-                    ColorCapsuleButton(
-                        label = stringResource(R.string.qr_color_light),
-                        color = uiState.lightColor,
-                        enabled = !uiState.isPickFromBg,
-                        onClick = { viewModel.onEvent(QrToolUiEvent.OnOpenColorPicker(ColorPickerTarget.LIGHT)) }
-                    )
-                }
-
-                // 第二行：[背景色] 与 [从背景图取色] + [选择主题 >]
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        ColorCapsuleButton(
-                            label = stringResource(R.string.qr_color_bg),
-                            color = uiState.backgroundColor,
-                            enabled = true,
-                            onClick = { viewModel.onEvent(QrToolUiEvent.OnOpenColorPicker(ColorPickerTarget.BACKGROUND)) }
-                        )
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable {
-                                viewModel.onEvent(QrToolUiEvent.OnTogglePickFromBg(!uiState.isPickFromBg))
-                            }
+                        KlickSurface(
+                            modifier = Modifier
+                                .size(204.dp)
+                                .aspectRatio(1f),
+                            shape = KlickTheme.shapes.medium,
+                            backgroundColor = colors.surface,
+                            borderColor = colors.outline,
+                            shadowEnabled = uiState.qrBitmap != null,
+                            onClick = if (uiState.qrBitmap != null) {
+                                { showPreview = true }
+                            } else {
+                                null
+                            },
+                            contentPadding = PaddingValues(spacing.gutterSm),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = stringResource(R.string.qr_extract_from_bg),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Checkbox(
-                                checked = uiState.isPickFromBg,
-                                onCheckedChange = { viewModel.onEvent(QrToolUiEvent.OnTogglePickFromBg(it)) }
+                            uiState.qrBitmap?.let { bmp ->
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = stringResource(R.string.tool_qr_code_name),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(KlickTheme.shapes.small)
+                                )
+                            } ?: KlickLoadingIndicator(
+                                size = 32.dp,
+                                accent = KlickAccent.Mint
                             )
                         }
                     }
+                }
 
-                    // 选择主题入口 (带右箭头)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { viewModel.onEvent(QrToolUiEvent.OnOpenThemePicker) }
-                            .padding(horizontal = 4.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.qr_select_theme),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                KlickTextField(
+                    value = uiState.content,
+                    onValueChange = { viewModel.onEvent(QrToolUiEvent.OnContentChange(it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.qr_content_label),
+                    placeholder = stringResource(R.string.qr_content_placeholder),
+                    singleLine = false,
+                    maxLines = 5,
+                    leadingIcon = {
                         Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
+                            imageVector = Icons.AutoMirrored.Rounded.Notes,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
+                    },
+                    trailingIcon = if (uiState.content.isNotEmpty()) {
+                        {
+                            KlickIconButton(
+                                icon = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.clear_search_desc),
+                                size = 28.dp,
+                                iconSize = 16.dp,
+                                backgroundColor = colors.canvas,
+                                onClick = { viewModel.onEvent(QrToolUiEvent.OnClearContent) }
+                            )
+                        }
+                    } else {
+                        null
+                    }
+                )
+
+                KlickSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = KlickTheme.shapes.large,
+                    backgroundColor = colors.surface,
+                    contentPadding = PaddingValues(spacing.gutterLg)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+                        ) {
+                            ColorCapsuleButton(
+                                label = stringResource(R.string.qr_color_dark),
+                                color = uiState.darkColor,
+                                enabled = !uiState.isPickFromBg,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    viewModel.onEvent(QrToolUiEvent.OnOpenColorPicker(ColorPickerTarget.DARK))
+                                }
+                            )
+                            ColorCapsuleButton(
+                                label = stringResource(R.string.qr_color_light),
+                                color = uiState.lightColor,
+                                enabled = !uiState.isPickFromBg,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    viewModel.onEvent(QrToolUiEvent.OnOpenColorPicker(ColorPickerTarget.LIGHT))
+                                }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ColorCapsuleButton(
+                                label = stringResource(R.string.qr_color_bg),
+                                color = uiState.backgroundColor,
+                                enabled = true,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    viewModel.onEvent(QrToolUiEvent.OnOpenColorPicker(ColorPickerTarget.BACKGROUND))
+                                }
+                            )
+                            KlickButton(
+                                text = stringResource(R.string.qr_select_theme),
+                                variant = KlickButtonVariant.Surface,
+                                leadingIcon = Icons.Rounded.Palette,
+                                trailingIcon = Icons.Rounded.ChevronRight,
+                                shape = CircleShape,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                onClick = { viewModel.onEvent(QrToolUiEvent.OnOpenThemePicker) }
+                            )
+                        }
+
+                        KlickCheckbox(
+                            checked = uiState.isPickFromBg,
+                            onCheckedChange = { viewModel.onEvent(QrToolUiEvent.OnTogglePickFromBg(it)) },
+                            label = stringResource(R.string.qr_extract_from_bg),
+                            checkedAccent = KlickAccent.Mint
+                        )
                     }
                 }
-            }
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-
-            // 3. 数据点样式与比例 (参考图一)
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                // 数据点样式选择
-                Row(
+                KlickSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    shape = KlickTheme.shapes.large,
+                    backgroundColor = colors.surface,
+                    contentPadding = PaddingValues(spacing.gutterLg)
                 ) {
-                    Text(
-                        text = stringResource(R.string.qr_dot_style),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            KlickText(
+                                text = stringResource(R.string.qr_dot_style),
+                                style = KlickTextStyle.TitleMedium
+                            )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        // 方形
-                        StyleOptionPill(
-                            label = stringResource(R.string.qr_style_square),
-                            icon = Icons.Rounded.Square,
-                            isSelected = uiState.dotStyle == QrDotStyle.SQUARE,
-                            activeColor = MaterialTheme.colorScheme.primary,
-                            onClick = { viewModel.onEvent(QrToolUiEvent.OnDotStyleChange(QrDotStyle.SQUARE)) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                                KlickChip(
+                                    label = stringResource(R.string.qr_style_square),
+                                    selected = uiState.dotStyle == QrDotStyle.SQUARE,
+                                    leadingIcon = Icons.Rounded.Square,
+                                    selectedAccent = KlickAccent.Mint,
+                                    onClick = { viewModel.onEvent(QrToolUiEvent.OnDotStyleChange(QrDotStyle.SQUARE)) }
+                                )
+                                KlickChip(
+                                    label = stringResource(R.string.qr_style_circle),
+                                    selected = uiState.dotStyle == QrDotStyle.CIRCLE,
+                                    leadingIcon = Icons.Rounded.Circle,
+                                    selectedAccent = KlickAccent.Mint,
+                                    onClick = { viewModel.onEvent(QrToolUiEvent.OnDotStyleChange(QrDotStyle.CIRCLE)) }
+                                )
+                            }
+                        }
+
+                        KlickDivider(color = colors.outline.copy(alpha = 0.2f))
+
+                        KlickLabeledSlider(
+                            label = stringResource(R.string.qr_dot_scale),
+                            value = uiState.dotScale,
+                            onValueChange = { viewModel.onEvent(QrToolUiEvent.OnDotScaleChange(it)) },
+                            valueRange = 0.3f..1.0f,
+                            steps = 14,
+                            valueFormatter = { "${(it * 100).toInt()}%" },
+                            accent = KlickAccent.Mint
                         )
-                        // 圆形
-                        StyleOptionPill(
-                            label = stringResource(R.string.qr_style_circle),
-                            icon = Icons.Rounded.Circle,
-                            isSelected = uiState.dotStyle == QrDotStyle.CIRCLE,
-                            activeColor = MaterialTheme.colorScheme.primary,
-                            onClick = { viewModel.onEvent(QrToolUiEvent.OnDotStyleChange(QrDotStyle.CIRCLE)) }
+
+                        KlickLabeledSlider(
+                            label = stringResource(R.string.qr_bg_alpha),
+                            value = uiState.bgAlpha,
+                            onValueChange = { viewModel.onEvent(QrToolUiEvent.OnBgAlphaChange(it)) },
+                            valueRange = 0.0f..1.0f,
+                            steps = 20,
+                            valueFormatter = { "${(it * 100).toInt()}%" },
+                            accent = KlickAccent.Yellow
+                        )
+
+                        KlickLabeledSlider(
+                            label = stringResource(R.string.qr_margin),
+                            value = uiState.marginDp,
+                            onValueChange = { viewModel.onEvent(QrToolUiEvent.OnMarginChange(it)) },
+                            valueRange = 0f..32f,
+                            steps = 16,
+                            valueFormatter = { "${it.toInt()}dp" },
+                            accent = KlickAccent.Blue
                         )
                     }
                 }
 
-                // 数据点比例滑块
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
                 ) {
-                    Text(
-                        text = stringResource(R.string.qr_dot_scale),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.width(100.dp)
-                    )
-                    Slider(
-                        value = uiState.dotScale,
-                        onValueChange = { viewModel.onEvent(QrToolUiEvent.OnDotScaleChange(it)) },
-                        valueRange = 0.3f..1.0f,
-                        steps = 14,
-                        colors = SliderDefaults.colors(
-                            thumbColor = MaterialTheme.colorScheme.primary,
-                            activeTrackColor = MaterialTheme.colorScheme.primary,
-                            inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                            activeTickColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.65f),
-                            inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
-                modifier = Modifier.padding(vertical = 4.dp)
-            )
-
-            // 4. Logo与背景图设置按钮组 (参考图一)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                FilledTonalButton(
-                    onClick = { logoCropLauncher.launch(isSquare = true, target = "logo") },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    KlickButton(
                         text = if (uiState.logoBitmap != null) "更换Logo" else stringResource(R.string.qr_btn_set_logo),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                        variant = KlickButtonVariant.Accent,
+                        accent = KlickAccent.Mint,
+                        leadingIcon = Icons.Rounded.AddPhotoAlternate,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        onClick = { logoCropLauncher.launch(isSquare = true, target = "logo") }
                     )
-                }
 
-                FilledTonalButton(
-                    onClick = { bgCropLauncher.launch(isSquare = true, target = "bg") },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
+                    KlickButton(
                         text = if (uiState.bgBitmap != null) "更换背景" else stringResource(R.string.qr_btn_set_bg),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+                        variant = KlickButtonVariant.Accent,
+                        accent = KlickAccent.Yellow,
+                        leadingIcon = Icons.Rounded.AddPhotoAlternate,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        onClick = { bgCropLauncher.launch(isSquare = true, target = "bg") }
                     )
                 }
+
+                Spacer(modifier = Modifier.height(spacing.gutterMd))
             }
 
-            // 5. 背景图透明度滑块
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.qr_bg_alpha),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(100.dp)
-                )
-                Slider(
-                    value = uiState.bgAlpha,
-                    onValueChange = { viewModel.onEvent(QrToolUiEvent.OnBgAlphaChange(it)) },
-                    valueRange = 0.0f..1.0f,
-                    steps = 20,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                        activeTickColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.65f),
-                        inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // 6. 边框宽度滑块
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.qr_margin),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(100.dp)
-                )
-                Slider(
-                    value = uiState.marginDp,
-                    onValueChange = { viewModel.onEvent(QrToolUiEvent.OnMarginChange(it)) },
-                    valueRange = 0f..32f,
-                    steps = 16,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                        activeTickColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.65f),
-                        inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f)
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        // 底部主题选择抽屉 (参考图二)
-        if (uiState.showThemePicker) {
             ThemePickerBottomSheet(
+                visible = uiState.showThemePicker,
                 onDismissRequest = { viewModel.onEvent(QrToolUiEvent.OnDismissThemePicker) },
                 onThemeSelected = { preset -> viewModel.onEvent(QrToolUiEvent.OnThemeSelected(preset)) }
             )
-        }
 
-        // 颜色选择弹窗
-        uiState.activeColorPicker?.let { target ->
-            val (title, currentColor) = when (target) {
-                ColorPickerTarget.DARK -> stringResource(R.string.qr_color_dark) to uiState.darkColor
-                ColorPickerTarget.LIGHT -> stringResource(R.string.qr_color_light) to uiState.lightColor
-                ColorPickerTarget.BACKGROUND -> stringResource(R.string.qr_color_bg) to uiState.backgroundColor
-            }
-            ColorPickerDialog(
-                title = title,
-                initialColor = currentColor,
-                onDismissRequest = { viewModel.onEvent(QrToolUiEvent.OnDismissColorPicker) },
-                onColorSelected = { selected ->
-                    when (target) {
-                        ColorPickerTarget.DARK -> viewModel.onEvent(QrToolUiEvent.OnDarkColorChange(selected))
-                        ColorPickerTarget.LIGHT -> viewModel.onEvent(QrToolUiEvent.OnLightColorChange(selected))
-                        ColorPickerTarget.BACKGROUND -> viewModel.onEvent(QrToolUiEvent.OnBackgroundColorChange(selected))
-                    }
+            uiState.activeColorPicker?.let { target ->
+                val (title, currentColor) = when (target) {
+                    ColorPickerTarget.DARK -> stringResource(R.string.qr_color_dark) to uiState.darkColor
+                    ColorPickerTarget.LIGHT -> stringResource(R.string.qr_color_light) to uiState.lightColor
+                    ColorPickerTarget.BACKGROUND -> stringResource(R.string.qr_color_bg) to uiState.backgroundColor
                 }
-            )
-        }
-
-        // 大图预览弹窗
-        if (showPreview && uiState.qrBitmap != null) {
-            ImagePreviewDialog(
-                bitmap = uiState.qrBitmap,
-                title = stringResource(R.string.tool_qr_code_name),
-                albumFolder = AlbumFolders.QR_CODE,
-                onDismissRequest = { showPreview = false }
-            )
-        }
+                ColorPickerDialog(
+                    title = title,
+                    initialColor = currentColor,
+                    onDismissRequest = { viewModel.onEvent(QrToolUiEvent.OnDismissColorPicker) },
+                    onColorSelected = { selected ->
+                        when (target) {
+                            ColorPickerTarget.DARK -> viewModel.onEvent(QrToolUiEvent.OnDarkColorChange(selected))
+                            ColorPickerTarget.LIGHT -> viewModel.onEvent(QrToolUiEvent.OnLightColorChange(selected))
+                            ColorPickerTarget.BACKGROUND -> viewModel.onEvent(QrToolUiEvent.OnBackgroundColorChange(selected))
+                        }
+                    }
+                )
             }
-}
+
+            if (showPreview && uiState.qrBitmap != null) {
+                ImagePreviewDialog(
+                    bitmap = uiState.qrBitmap,
+                    title = stringResource(R.string.tool_qr_code_name),
+                    albumFolder = AlbumFolders.QR_CODE,
+                    onDismissRequest = { showPreview = false }
+                )
+            }
+        }
+    }
 }
 
-/**
- * 颜色配置药丸按钮 (圆形色块 + 文本)
- */
 @Composable
 private fun ColorCapsuleButton(
     label: String,
     color: Color,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
+    val colors = KlickTheme.colors
+    KlickSurface(
+        modifier = modifier,
+        shape = CircleShape,
+        backgroundColor = if (enabled) colors.surface else colors.canvas,
+        contentColor = if (enabled) colors.onSurface else colors.onSurfaceMuted,
+        borderColor = colors.outline,
+        shadowEnabled = enabled,
         enabled = enabled,
-        shape = RoundedCornerShape(20.dp),
-        color = if (enabled) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f),
-        border = BorderStroke(
-            1.dp,
-            if (enabled) MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
-        ),
-        modifier = Modifier.height(40.dp)
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.CenterStart
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
                     .size(16.dp)
                     .clip(CircleShape)
                     .background(if (enabled) color else color.copy(alpha = 0.35f))
-                    .border(0.5.dp, Color.Black.copy(alpha = if (enabled) 0.2f else 0.1f), CircleShape)
+                    .border(
+                        width = 1.dp,
+                        color = colors.outline.copy(alpha = if (enabled) 1f else 0.45f),
+                        shape = CircleShape
+                    )
             )
-            Text(
+            KlickText(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            )
-        }
-    }
-}
-
-/**
- * 样式切换药丸 (方形/圆形)
- */
-@Composable
-private fun StyleOptionPill(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    isSelected: Boolean,
-    activeColor: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = if (isSelected) activeColor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) activeColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        ),
-        modifier = Modifier.height(40.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = if (isSelected) activeColor else MaterialTheme.colorScheme.onSurface
-            )
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isSelected) activeColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
+                style = KlickTextStyle.LabelMedium,
+                color = if (enabled) colors.onSurface else colors.onSurfaceMuted,
+                maxLines = 1
             )
         }
     }

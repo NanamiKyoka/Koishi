@@ -2,58 +2,59 @@ package com.nanami.koishi.feature.tools.noise_meter
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickLabeledSlider
+import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.noise_meter.components.NoiseGauge
 import com.nanami.koishi.feature.tools.noise_meter.components.NoiseStatCard
 import com.nanami.koishi.feature.tools.noise_meter.components.color
@@ -62,6 +63,7 @@ import com.nanami.koishi.feature.tools.noise_meter.components.labelRes
 import com.nanami.koishi.feature.tools.noise_meter.engine.FrequencyWeighting
 import com.nanami.koishi.feature.tools.noise_meter.engine.NoiseConfig
 import com.nanami.koishi.feature.tools.noise_meter.engine.TimeWeighting
+import kotlinx.coroutines.launch
 
 @Composable
 fun NoiseMeterRoute(
@@ -71,6 +73,8 @@ fun NoiseMeterRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -87,10 +91,12 @@ fun NoiseMeterRoute(
     }
 
     val errorMessage = uiState.errorRes?.let { stringResource(it) }
-    LaunchedEffect(uiState.errorRes) {
+    LaunchedEffect(uiState.errorRes, errorMessage) {
         if (errorMessage != null) {
-            Toast.makeText(context, errorMessage, Toast.LENGTH_SHORT).show()
             viewModel.onEvent(NoiseMeterUiEvent.OnDismissError)
+            coroutineScope.launch {
+                toastHost?.showToast(message = errorMessage, tone = KlickToastTone.Error)
+            }
         }
     }
 
@@ -103,7 +109,6 @@ fun NoiseMeterRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoiseMeterScreen(
     state: NoiseMeterUiState,
@@ -112,30 +117,19 @@ fun NoiseMeterScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val unit = "dB(${state.frequencyWeighting.name})"
     val levelColor = state.level.color()
 
-    Scaffold(
+    KlickScaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.tool_noise_meter_name),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
+            KlickTopBar(
+                title = stringResource(R.string.tool_noise_meter_name),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back)
             )
         }
     ) { paddingValues ->
@@ -145,13 +139,28 @@ fun NoiseMeterScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
             ) {
                 if (state.hasPermission) {
-                    MeasurementContent(state = state, unit = unit, levelColor = levelColor, onEvent = onEvent)
+                    MeasurementContent(
+                        state = state,
+                        unit = unit,
+                        levelColor = levelColor,
+                        onEvent = onEvent
+                    )
                 } else {
-                    PermissionCard(onRequestPermission = onRequestPermission)
+                    KlickEmptyState(
+                        title = stringResource(R.string.noise_meter_permission_title),
+                        subtitle = stringResource(R.string.noise_meter_permission_desc),
+                        icon = Icons.Rounded.MicOff,
+                        accent = KlickAccent.Coral,
+                        actionText = stringResource(R.string.noise_meter_grant_permission),
+                        actionVariant = KlickButtonVariant.Accent,
+                        actionAccent = KlickAccent.Yellow,
+                        onAction = onRequestPermission
+                    )
                 }
 
                 SettingsCard(
@@ -161,13 +170,13 @@ fun NoiseMeterScreen(
                     onEvent = onEvent
                 )
 
-                Text(
+                KlickText(
                     text = stringResource(R.string.noise_meter_reading_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(spacing.gutterSm))
             }
         }
     }
@@ -177,19 +186,20 @@ fun NoiseMeterScreen(
 private fun MeasurementContent(
     state: NoiseMeterUiState,
     unit: String,
-    levelColor: androidx.compose.ui.graphics.Color,
+    levelColor: Color,
     onEvent: (NoiseMeterUiEvent) -> Unit
-
 ) {
+    val spacing = KlickTheme.spacing
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
     ) {
-        Text(
+        KlickText(
             text = stringResource(R.string.noise_meter_approx_unit, unit),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = KlickTextStyle.LabelLarge,
+            muted = true
         )
 
         Box(modifier = Modifier.widthIn(max = 300.dp)) {
@@ -203,130 +213,87 @@ private fun MeasurementContent(
             )
         }
 
-        Text(
+        KlickText(
             text = if (state.hasReading) {
                 stringResource(state.level.descriptionRes())
             } else {
                 stringResource(R.string.noise_meter_hint_idle)
             },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = KlickTextStyle.BodyMedium,
+            muted = true
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             NoiseStatCard(
                 label = stringResource(R.string.noise_meter_peak),
                 value = formatValue(state, state.peakDb),
                 unit = unit,
+                icon = Icons.Rounded.ArrowUpward,
+                accent = KlickAccent.Coral,
                 modifier = Modifier.weight(1f)
             )
             NoiseStatCard(
                 label = stringResource(R.string.noise_meter_minimum),
                 value = formatValue(state, state.minimumDb),
                 unit = unit,
+                icon = Icons.Rounded.ArrowDownward,
+                accent = KlickAccent.Mint,
                 modifier = Modifier.weight(1f)
             )
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             NoiseStatCard(
                 label = stringResource(R.string.noise_meter_leq),
                 value = formatValue(state, state.leqDb),
                 unit = unit,
+                icon = Icons.Rounded.Equalizer,
+                accent = KlickAccent.Yellow,
                 modifier = Modifier.weight(1f)
             )
             NoiseStatCard(
                 label = stringResource(R.string.noise_meter_elapsed),
                 value = formatDuration(state.elapsedMs),
                 unit = "",
+                icon = Icons.Rounded.Timer,
+                accent = KlickAccent.Blue,
                 modifier = Modifier.weight(1f)
             )
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
-            Button(
+            KlickButton(
+                text = stringResource(
+                    if (state.isMeasuring) R.string.noise_meter_stop else R.string.noise_meter_start
+                ),
+                variant = if (state.isMeasuring) KlickButtonVariant.Destructive else KlickButtonVariant.Accent,
+                accent = KlickAccent.Mint,
+                leadingIcon = if (state.isMeasuring) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                modifier = Modifier.weight(1f),
                 onClick = {
                     if (state.isMeasuring) {
                         onEvent(NoiseMeterUiEvent.OnStop)
                     } else {
                         onEvent(NoiseMeterUiEvent.OnStart)
                     }
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    imageVector = if (state.isMeasuring) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.size(6.dp))
-                Text(
-                    text = stringResource(
-                        if (state.isMeasuring) R.string.noise_meter_stop else R.string.noise_meter_start
-                    )
-                )
-            }
-            OutlinedButton(
-                onClick = { onEvent(NoiseMeterUiEvent.OnReset) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.size(6.dp))
-                Text(text = stringResource(R.string.noise_meter_reset))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PermissionCard(onRequestPermission: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.MicOff,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
-            Text(
-                text = stringResource(R.string.noise_meter_permission_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+            KlickButton(
+                text = stringResource(R.string.noise_meter_reset),
+                variant = KlickButtonVariant.Surface,
+                leadingIcon = Icons.Rounded.Refresh,
+                modifier = Modifier.weight(1f),
+                onClick = { onEvent(NoiseMeterUiEvent.OnReset) }
             )
-            Text(
-                text = stringResource(R.string.noise_meter_permission_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Button(onClick = onRequestPermission) {
-                Text(text = stringResource(R.string.noise_meter_grant_permission))
-            }
         }
     }
 }
@@ -338,102 +305,69 @@ private fun SettingsCard(
     timeWeighting: TimeWeighting,
     onEvent: (NoiseMeterUiEvent) -> Unit
 ) {
-    Card(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val fastLabel = stringResource(R.string.noise_meter_time_fast)
+    val slowLabel = stringResource(R.string.noise_meter_time_slow)
+
+    KlickSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.noise_meter_calibration),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "%.1f dB".format(calibrationOffsetDb),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.noise_meter_calibration_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Slider(
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterXs)) {
+                KlickLabeledSlider(
+                    label = stringResource(R.string.noise_meter_calibration),
                     value = calibrationOffsetDb.toFloat(),
                     onValueChange = { onEvent(NoiseMeterUiEvent.OnCalibrationChange(it.toDouble())) },
                     valueRange = NoiseConfig.MIN_CALIBRATION_OFFSET_DB.toFloat()..
-                        NoiseConfig.MAX_CALIBRATION_OFFSET_DB.toFloat()
+                        NoiseConfig.MAX_CALIBRATION_OFFSET_DB.toFloat(),
+                    valueFormatter = { "%.1f dB".format(it) },
+                    accent = KlickAccent.Mint
+                )
+                KlickText(
+                    text = stringResource(R.string.noise_meter_calibration_hint),
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                KlickText(
                     text = stringResource(R.string.noise_meter_weighting),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = KlickTextStyle.TitleMedium
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    FrequencyWeighting.entries.forEachIndexed { index, weighting ->
-                        SegmentedButton(
-                            selected = weighting == frequencyWeighting,
-                            onClick = {
-                                onEvent(NoiseMeterUiEvent.OnFrequencyWeightingChange(weighting))
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = FrequencyWeighting.entries.size
-                            )
-                        ) {
-                            Text(text = weighting.name)
-                        }
-                    }
-                }
+                KlickSegmentedControl(
+                    options = FrequencyWeighting.entries,
+                    selectedOption = frequencyWeighting,
+                    onOptionSelected = { onEvent(NoiseMeterUiEvent.OnFrequencyWeightingChange(it)) },
+                    optionLabel = { it.name },
+                    accent = KlickAccent.Yellow
+                )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                KlickText(
                     text = stringResource(R.string.noise_meter_time_weighting),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    style = KlickTextStyle.TitleMedium
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    TimeWeighting.entries.forEachIndexed { index, weighting ->
-                        SegmentedButton(
-                            selected = weighting == timeWeighting,
-                            onClick = {
-                                onEvent(NoiseMeterUiEvent.OnTimeWeightingChange(weighting))
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = TimeWeighting.entries.size
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    when (weighting) {
-                                        TimeWeighting.FAST -> R.string.noise_meter_time_fast
-                                        TimeWeighting.SLOW -> R.string.noise_meter_time_slow
-                                    }
-                                )
-                            )
+                KlickSegmentedControl(
+                    options = TimeWeighting.entries,
+                    selectedOption = timeWeighting,
+                    onOptionSelected = { onEvent(NoiseMeterUiEvent.OnTimeWeightingChange(it)) },
+                    optionLabel = { weighting ->
+                        when (weighting) {
+                            TimeWeighting.FAST -> fastLabel
+                            TimeWeighting.SLOW -> slowLabel
                         }
-                    }
-                }
+                    },
+                    accent = KlickAccent.Mint
+                )
             }
         }
     }

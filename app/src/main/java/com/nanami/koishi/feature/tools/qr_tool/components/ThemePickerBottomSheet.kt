@@ -1,48 +1,33 @@
 package com.nanami.koishi.feature.tools.qr_tool.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 
-/**
- * 二维码主题配色预设方案
- */
 data class QrThemePreset(
     val id: String,
     val name: String,
@@ -121,70 +106,59 @@ object QrThemePresets {
     )
 }
 
-/**
- * 参考图二：选择主题弹出的 BottomSheet
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemePickerBottomSheet(
+    visible: Boolean,
     onDismissRequest: () -> Unit,
-    onThemeSelected: (QrThemePreset) -> Unit,
-    sheetState: SheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    onThemeSelected: (QrThemePreset) -> Unit
 ) {
-    ModalBottomSheet(
-        sheetMaxWidth = 640.dp,
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        title = stringResource(R.string.qr_theme_title)
     ) {
-        Column(
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(4),
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .heightIn(max = 280.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterLg),
+            contentPadding = PaddingValues(vertical = spacing.gutterSm)
         ) {
-            // 顶部标题（标准 MD3 抽屉风格，通过顶部 Drag Handle 手势下滑或外部点击即可退出）
-            Text(
-                text = stringResource(R.string.qr_theme_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // 预设主题色块 4 列网格（完全复现参考图二）
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                contentPadding = PaddingValues(vertical = 12.dp)
-            ) {
-                items(QrThemePresets.presets, key = { it.id }) { preset ->
-                    Box(
+            items(QrThemePresets.presets, key = { it.id }) { preset ->
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterXs)
+                ) {
+                    KlickSurface(
                         modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(preset.previewColor)
-                            .border(
-                                width = 1.dp,
-                                color = Color.White.copy(alpha = 0.15f),
-                                shape = CircleShape
-                            )
-                            .clickable {
-                                onThemeSelected(preset)
-                                onDismissRequest()
-                            },
-                        contentAlignment = Alignment.Center
+                            .size(56.dp)
+                            .aspectRatio(1f),
+                        shape = CircleShape,
+                        backgroundColor = preset.previewColor,
+                        borderColor = colors.outline,
+                        onClick = {
+                            onThemeSelected(preset)
+                            onDismissRequest()
+                        }
                     ) {
-                        // 纯色圆形圆块
+                        Box(modifier = Modifier.fillMaxWidth())
                     }
+                    KlickText(
+                        text = preset.name,
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
                 }
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
