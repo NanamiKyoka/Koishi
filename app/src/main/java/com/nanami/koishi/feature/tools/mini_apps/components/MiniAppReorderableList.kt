@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -23,6 +26,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.feature.tools.mini_apps.engine.MiniAppEntry
 import kotlin.math.roundToInt
 
@@ -40,7 +44,7 @@ fun MiniAppReorderableList(
 ) {
     val density = LocalDensity.current
     val spacingPx = with(density) { ITEM_SPACING.toPx() }
-    val liftShape = MaterialTheme.shapes.large
+    val liftShape = KlickTheme.shapes.medium
 
     var draggingIndex by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -72,7 +76,12 @@ fun MiniAppReorderableList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = KlickTheme.spacing.pageMargin,
+            end = KlickTheme.spacing.pageMargin,
+            top = KlickTheme.spacing.gutterMd,
+            bottom = 96.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(ITEM_SPACING)
     ) {
         itemsIndexed(
@@ -134,7 +143,19 @@ fun MiniAppReorderableList(
                 MiniAppListItem(
                     entry = entry,
                     onClick = { onOpenEntry(entry) },
-                    onRemove = { onRemoveEntry(entry) }
+                    onRemove = { onRemoveEntry(entry) },
+                    dragHandle = if (entries.size > 1) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.DragHandle,
+                                contentDescription = null,
+                                tint = KlickTheme.colors.onSurfaceMuted,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    } else {
+                        null
+                    }
                 )
             }
         }

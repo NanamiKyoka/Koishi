@@ -2,37 +2,20 @@ package com.nanami.koishi.feature.tools.lan_transfer
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.rounded.Inbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,14 +24,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickAlertDialog
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickListItem
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.feature.tools.lan_transfer.engine.transfer.PickedFile
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LanTransferSelectedItemsScreen(
     files: List<PickedFile>,
@@ -57,90 +51,128 @@ internal fun LanTransferSelectedItemsScreen(
     onClear: () -> Unit,
     onUpdateText: (uri: String, text: String) -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     var editingFile by remember { mutableStateOf<PickedFile?>(null) }
+    var cachedEditingFile by remember { mutableStateOf<PickedFile?>(null) }
+    var showClearConfirm by remember { mutableStateOf(false) }
+
+    if (editingFile != null) {
+        cachedEditingFile = editingFile
+    }
 
     BackHandler(onBack = onBack)
 
-    Scaffold(
+    KlickScaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.lan_transfer_selection_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.dialog_cancel)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+            KlickTopBar(
+                title = stringResource(R.string.lan_transfer_selection_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back)
             )
         }
     ) { innerPadding ->
-        AdaptiveContentWidth(maxWidth = 960.dp) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 12.dp,
-                    bottom = 32.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.lan_transfer_selection_count, files.size),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = stringResource(
-                                    R.string.lan_transfer_selection_size,
-                                    formatBytes(files.sumOf { it.size })
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        FilledTonalButton(
-                            onClick = onClear,
-                            enabled = files.isNotEmpty()
+        AdaptiveContentWidth(
+            maxWidth = 960.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            if (files.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(spacing.pageMargin),
+                    contentAlignment = Alignment.Center
+                ) {
+                    KlickEmptyState(
+                        title = stringResource(R.string.lan_transfer_no_files),
+                        icon = Icons.Rounded.Inbox,
+                        accent = KlickAccent.Blue
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = spacing.pageMargin,
+                        end = spacing.pageMargin,
+                        top = spacing.gutterMd,
+                        bottom = 32.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+                ) {
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(stringResource(R.string.lan_transfer_delete_all))
+                            Column(modifier = Modifier.weight(1f)) {
+                                KlickText(
+                                    text = stringResource(R.string.lan_transfer_selection_count, files.size),
+                                    style = KlickTextStyle.TitleMedium
+                                )
+                                KlickText(
+                                    text = stringResource(
+                                        R.string.lan_transfer_selection_size,
+                                        formatBytes(files.sumOf { it.size })
+                                    ),
+                                    style = KlickTextStyle.BodyMedium,
+                                    muted = true
+                                )
+                            }
+                            KlickButton(
+                                text = stringResource(R.string.lan_transfer_delete_all),
+                                variant = KlickButtonVariant.Destructive,
+                                onClick = { showClearConfirm = true }
+                            )
                         }
                     }
-                }
-                items(files, key = { it.uri.toString() }) { file ->
-                    SelectedItemRow(
-                        file = file,
-                        onEdit = { editingFile = file },
-                        onRemove = { onRemove(file.uri.toString()) }
-                    )
+                    items(files, key = { it.uri.toString() }) { file ->
+                        SelectedItemRow(
+                            file = file,
+                            onEdit = { editingFile = file },
+                            onRemove = { onRemove(file.uri.toString()) }
+                        )
+                    }
                 }
             }
         }
     }
 
-    editingFile?.let { file ->
-        TextInputDialog(
-            title = stringResource(R.string.lan_transfer_edit_message),
-            initialText = file.previewText.orEmpty(),
-            onDismiss = { editingFile = null },
-            onConfirm = { text ->
-                editingFile = null
-                onUpdateText(file.uri.toString(), text)
-            }
+    KlickAlertDialog(
+        visible = showClearConfirm,
+        onDismissRequest = { showClearConfirm = false },
+        title = stringResource(R.string.lan_transfer_delete_all),
+        confirmText = stringResource(R.string.lan_transfer_delete_all),
+        dismissText = stringResource(R.string.dialog_cancel),
+        onConfirm = {
+            showClearConfirm = false
+            onClear()
+        }
+    ) {
+        KlickText(
+            text = stringResource(R.string.lan_transfer_selection_count, files.size),
+            style = KlickTextStyle.BodyMedium,
+            muted = true
         )
     }
+
+    TextInputDialog(
+        visible = editingFile != null,
+        title = stringResource(R.string.lan_transfer_edit_message),
+        initialText = cachedEditingFile?.previewText.orEmpty(),
+        onDismiss = { editingFile = null },
+        onConfirm = { text ->
+            val target = cachedEditingFile
+            editingFile = null
+            if (target != null) {
+                onUpdateText(target.uri.toString(), text)
+            }
+        }
+    )
 }
 
 @Composable
@@ -150,92 +182,75 @@ private fun SelectedItemRow(
     onRemove: () -> Unit
 ) {
     val isText = file.mimeType.startsWith("text/") && file.previewText != null
+    val headline = if (isText) {
+        "\"${file.previewText.orEmpty().replace('\n', ' ')}\""
+    } else {
+        file.displayName ?: file.fileName
+    }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    KlickListItem(
+        headline = headline,
+        supportingText = formatBytes(file.size),
+        leading = {
             SendItemThumbnail(
                 file = file,
-                size = 52.dp
+                size = 48.dp
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (isText) {
-                        "\"${file.previewText.orEmpty().replace('\n', ' ')}\""
-                    } else {
-                        file.displayName ?: file.fileName
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = formatBytes(file.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        },
+        trailing = {
             if (isText) {
-                IconButton(onClick = onEdit) {
-                    Icon(
-                        imageVector = Icons.Rounded.Edit,
-                        contentDescription = stringResource(R.string.lan_transfer_edit_text)
-                    )
-                }
-            }
-            IconButton(onClick = onRemove) {
-                Icon(
-                    imageVector = Icons.Rounded.Delete,
-                    contentDescription = stringResource(R.string.lan_transfer_remove_file)
+                KlickIconButton(
+                    icon = Icons.Rounded.Edit,
+                    contentDescription = stringResource(R.string.lan_transfer_edit_text),
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                    backgroundColor = KlickTheme.colors.canvas,
+                    onClick = onEdit
                 )
             }
-        }
-    }
+            KlickIconButton(
+                icon = Icons.Rounded.Delete,
+                contentDescription = stringResource(R.string.lan_transfer_remove_file),
+                size = 36.dp,
+                iconSize = 18.dp,
+                backgroundColor = KlickTheme.colors.canvas,
+                iconTint = KlickTheme.colors.accentCoral,
+                onClick = onRemove
+            )
+        },
+        contentPadding = PaddingValues(KlickTheme.spacing.gutterMd)
+    )
 }
 
 @Composable
 internal fun TextInputDialog(
+    visible: Boolean,
     title: String,
     initialText: String = "",
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    var text by remember(initialText) { mutableStateOf(initialText) }
+    var text by remember(visible, initialText) { mutableStateOf(initialText) }
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.lan_transfer_text_hint)) },
-                minLines = 2,
-                maxLines = 8
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(text) },
-                enabled = text.isNotBlank()
-            ) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
-        }
-    )
+        title = title,
+        confirmText = stringResource(R.string.dialog_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmEnabled = text.isNotBlank(),
+        confirmAccent = KlickAccent.Blue,
+        onConfirm = { onConfirm(text) }
+    ) {
+        KlickTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp),
+            label = stringResource(R.string.lan_transfer_text_hint),
+            singleLine = false,
+            maxLines = 8
+        )
+    }
 }

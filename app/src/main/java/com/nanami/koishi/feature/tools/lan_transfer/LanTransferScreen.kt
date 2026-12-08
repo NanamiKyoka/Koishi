@@ -7,11 +7,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,16 +24,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
@@ -44,46 +38,52 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconBadge
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickListItem
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSectionHeader
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickKeyValueRow
+import com.nanami.klickui.components.composite.KlickKeyValueTable
+import com.nanami.klickui.components.composite.KlickPopupMenu
+import com.nanami.klickui.components.composite.KlickPopupMenuEntry
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.lan_transfer.engine.model.LanDevice
 import com.nanami.koishi.feature.tools.lan_transfer.engine.model.LanDeviceType
 import com.nanami.koishi.feature.tools.lan_transfer.engine.transfer.ContentUriFileSource
+import kotlinx.coroutines.launch
 
 @Composable
 fun LanTransferRoute(
@@ -93,6 +93,8 @@ fun LanTransferRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
     val userMessage = state.userMessageRes?.let { res ->
         if (state.userMessageArgs.isEmpty()) stringResource(res)
         else stringResource(res, *state.userMessageArgs.toTypedArray())
@@ -100,8 +102,10 @@ fun LanTransferRoute(
 
     LaunchedEffect(state.userMessageRes, userMessage) {
         if (userMessage != null) {
-            Toast.makeText(context, userMessage, Toast.LENGTH_SHORT).show()
             viewModel.onEvent(LanTransferUiEvent.OnDismissMessage)
+            coroutineScope.launch {
+                toastHost?.showToast(message = userMessage)
+            }
         }
     }
 
@@ -137,7 +141,12 @@ fun LanTransferRoute(
             pendingEnableReceive = false
             viewModel.onEvent(LanTransferUiEvent.OnToggleReceive(true))
             if (!granted) {
-                Toast.makeText(context, notificationPermissionHint, Toast.LENGTH_SHORT).show()
+                coroutineScope.launch {
+                    toastHost?.showToast(
+                        message = notificationPermissionHint,
+                        tone = KlickToastTone.Warning
+                    )
+                }
             }
         }
     }
@@ -172,7 +181,7 @@ fun LanTransferRoute(
         modifier = modifier
     )
 }
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 fun LanTransferScreen(
     state: LanTransferUiState,
@@ -184,6 +193,8 @@ fun LanTransferScreen(
     onEvent: (LanTransferUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     var showSettings by remember { mutableStateOf(false) }
     var showPinSetup by remember { mutableStateOf(false) }
     var showAddItems by remember { mutableStateOf(false) }
@@ -191,6 +202,18 @@ fun LanTransferScreen(
     var editingItems by remember { mutableStateOf(false) }
     var showTextTargetPicker by remember { mutableStateOf(false) }
     var textTarget by remember { mutableStateOf<LanDevice?>(null) }
+    var cachedTextTarget by remember { mutableStateOf<LanDevice?>(null) }
+    var cachedPinPrompt by remember { mutableStateOf<PinPromptUi?>(null) }
+    var cachedIncomingFiles by remember { mutableStateOf<IncomingRequestUi.Files?>(null) }
+    var cachedIncomingText by remember { mutableStateOf<IncomingRequestUi.Text?>(null) }
+
+    if (textTarget != null) cachedTextTarget = textTarget
+    if (state.pinPrompt != null) cachedPinPrompt = state.pinPrompt
+    when (val req = state.incomingRequest) {
+        is IncomingRequestUi.Files -> cachedIncomingFiles = req
+        is IncomingRequestUi.Text -> cachedIncomingText = req
+        null -> Unit
+    }
 
     fun saveSettings(settings: LanTransferSettingsUi) {
         onEvent(
@@ -219,262 +242,265 @@ fun LanTransferScreen(
             onUpdateText = { uri, text -> onEvent(LanTransferUiEvent.OnUpdateText(uri, text)) }
         )
     } else {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.lan_transfer_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.dialog_cancel)
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { onEvent(LanTransferUiEvent.OnRefresh) }) {
+        KlickScaffold(
+            modifier = modifier.fillMaxSize(),
+            containerColor = colors.canvas,
+            topBar = {
+                KlickTopBar(
+                    title = stringResource(R.string.lan_transfer_title),
+                    onNavigateBack = onBack,
+                    navigationDescription = stringResource(R.string.btn_back),
+                    actions = {
                         if (state.isScanning) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.dp
-                            )
+                            KlickSurface(
+                                modifier = Modifier.size(40.dp),
+                                shape = KlickTheme.shapes.small,
+                                backgroundColor = colors.surface,
+                                contentAlignment = Alignment.Center
+                            ) {
+                                KlickLoadingIndicator(
+                                    size = 18.dp,
+                                    strokeWidth = 2.dp,
+                                    accent = KlickAccent.Blue
+                                )
+                            }
                         } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = stringResource(R.string.lan_transfer_refresh)
+                            KlickIconButton(
+                                icon = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.lan_transfer_refresh),
+                                onClick = { onEvent(LanTransferUiEvent.OnRefresh) }
                             )
                         }
-                    }
-                    IconButton(onClick = { showSettings = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = stringResource(R.string.lan_transfer_settings)
+                        KlickIconButton(
+                            icon = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.lan_transfer_settings),
+                            onClick = { showSettings = true }
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
                 )
-            )
-        }
-    ) { innerPadding ->
-        AdaptiveContentWidth(maxWidth = 960.dp) {
-            LazyColumn(
+            }
+        ) { innerPadding ->
+            AdaptiveContentWidth(
+                maxWidth = 960.dp,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 8.dp,
-                    bottom = 32.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(innerPadding)
             ) {
-                item {
-                    ReceiveStatusCard(
-                        enabled = state.receiveEnabled,
-                        alias = state.alias.ifBlank { state.settings.alias },
-                        pinEnabled = state.settings.pinEnabled && state.settings.pin.isNotBlank(),
-                        pin = state.settings.pin,
-                        localAddresses = state.localAddresses,
-                        listenPort = state.listenPort,
-                        onToggleReceive = onToggleReceive,
-                        onTogglePin = { enabled ->
-                            if (enabled) {
-                                showPinSetup = true
-                            } else {
-                                saveSettings(state.settings.copy(pinEnabled = false, pin = ""))
-                            }
-                        },
-                        onEditPin = { showPinSetup = true }
-                    )
-                }
-                if (state.isImportingFiles) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = spacing.pageMargin,
+                        end = spacing.pageMargin,
+                        top = spacing.gutterSm,
+                        bottom = 32.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+                ) {
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            Text(
-                                text = stringResource(R.string.lan_transfer_folder_importing),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        ReceiveStatusCard(
+                            enabled = state.receiveEnabled,
+                            alias = state.alias.ifBlank { state.settings.alias },
+                            pinEnabled = state.settings.pinEnabled && state.settings.pin.isNotBlank(),
+                            pin = state.settings.pin,
+                            localAddresses = state.localAddresses,
+                            listenPort = state.listenPort,
+                            onToggleReceive = onToggleReceive,
+                            onTogglePin = { enabled ->
+                                if (enabled) {
+                                    showPinSetup = true
+                                } else {
+                                    saveSettings(state.settings.copy(pinEnabled = false, pin = ""))
+                                }
+                            },
+                            onEditPin = { showPinSetup = true }
+                        )
+                    }
+                    if (state.isImportingFiles) {
+                        item {
+                            KlickSurface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = KlickTheme.shapes.medium,
+                                backgroundColor = colors.surface,
+                                contentPadding = PaddingValues(spacing.gutterMd)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                                    KlickProgressBar(accent = KlickAccent.Blue)
+                                    KlickText(
+                                        text = stringResource(R.string.lan_transfer_folder_importing),
+                                        style = KlickTextStyle.LabelSmall,
+                                        muted = true
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        if (state.selectedFiles.isEmpty()) {
+                            SendSelectionOptions(
+                                onPickFiles = onPickFiles,
+                                onPickMedia = onPickImages,
+                                onPickText = { showTextInput = true },
+                                onPickFolder = onPickFolder
+                            )
+                        } else {
+                            SelectedItemsSummaryCard(
+                                files = state.selectedFiles,
+                                onClear = { onEvent(LanTransferUiEvent.OnClearFiles) },
+                                onEdit = { editingItems = true },
+                                onAdd = { showAddItems = true }
                             )
                         }
                     }
-                }
-                item {
-                    if (state.selectedFiles.isEmpty()) {
-                        SendSelectionOptions(
-                            onPickFiles = onPickFiles,
-                            onPickMedia = onPickImages,
-                            onPickText = { showTextInput = true },
-                            onPickFolder = onPickFolder
-                        )
-                    } else {
-                        SelectedItemsSummaryCard(
-                            files = state.selectedFiles,
-                            onClear = { onEvent(LanTransferUiEvent.OnClearFiles) },
-                            onEdit = { editingItems = true },
-                            onAdd = { showAddItems = true }
-                        )
-                    }
-                }
-                item {
-                    DeviceSectionHeader(isScanning = state.isScanning)
-                }
-                if (state.devices.isEmpty()) {
                     item {
-                        EmptyDevices(isScanning = state.isScanning) {
-                            onEvent(LanTransferUiEvent.OnRefresh)
+                        DeviceSectionHeader(isScanning = state.isScanning)
+                    }
+                    if (state.devices.isEmpty()) {
+                        item {
+                            EmptyDevices(isScanning = state.isScanning) {
+                                onEvent(LanTransferUiEvent.OnRefresh)
+                            }
+                        }
+                    } else {
+                        items(state.devices, key = { it.id }) { device ->
+                            DeviceRow(
+                                device = device,
+                                selectedFilesCount = state.selectedFiles.size,
+                                activeSendDeviceId = state.activeSendDeviceId,
+                                progress = state.transfers
+                                    .filter { it.direction == TransferDirection.SENDING && it.status == TransferItemStatus.IN_PROGRESS }
+                                    .takeIf { state.activeSendDeviceId == device.id }
+                                    ?.map { it.progress }
+                                    ?.average()
+                                    ?.toFloat(),
+                                onSend = { onEvent(LanTransferUiEvent.OnSendTo(device.id)) },
+                                onSendText = { textTarget = device }
+                            )
                         }
                     }
-                } else {
-                    items(state.devices, key = { it.id }) { device ->
-                        DeviceRow(
-                            device = device,
-                            selectedFilesCount = state.selectedFiles.size,
-                            activeSendDeviceId = state.activeSendDeviceId,
-                            progress = state.transfers
-                                .filter { it.direction == TransferDirection.SENDING && it.status == TransferItemStatus.IN_PROGRESS }
-                                .takeIf { state.activeSendDeviceId == device.id }
-                                ?.map { it.progress }
-                                ?.average()
-                                ?.toFloat(),
-                            onSend = { onEvent(LanTransferUiEvent.OnSendTo(device.id)) },
-                            onSendText = { textTarget = device }
-                        )
+                    if (state.transfers.isNotEmpty()) {
+                        item {
+                            KlickSectionHeader(title = stringResource(R.string.lan_transfer_transfers_title))
+                        }
+                        items(state.transfers, key = { it.id }) { transfer ->
+                            TransferRow(
+                                item = transfer,
+                                onCancel = { onEvent(LanTransferUiEvent.OnCancelTransfer(transfer.id)) },
+                                onRetry = { onEvent(LanTransferUiEvent.OnRetryTransfer(transfer.id)) },
+                                onDismiss = { onEvent(LanTransferUiEvent.OnDismissTransfer(transfer.id)) }
+                            )
+                        }
                     }
-                }
-                if (state.transfers.isNotEmpty()) {
                     item {
-                        SectionTitle(stringResource(R.string.lan_transfer_transfers_title))
-                    }
-                    items(state.transfers, key = { it.id }) { transfer ->
-                        TransferRow(
-                            item = transfer,
-                            onCancel = { onEvent(LanTransferUiEvent.OnCancelTransfer(transfer.id)) },
-                            onRetry = { onEvent(LanTransferUiEvent.OnRetryTransfer(transfer.id)) },
-                            onDismiss = { onEvent(LanTransferUiEvent.OnDismissTransfer(transfer.id)) }
+                        KlickText(
+                            text = stringResource(R.string.lan_transfer_help),
+                            style = KlickTextStyle.LabelSmall,
+                            muted = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = spacing.gutterSm, bottom = spacing.gutterLg)
                         )
                     }
                 }
-                item {
-                    Text(
-                        text = stringResource(R.string.lan_transfer_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 16.dp)
-                    )
-                }
             }
         }
     }
-    }
 
-    state.pinPrompt?.let { prompt ->
-        PinPromptDialog(
-            prompt = prompt,
-            onDismiss = { onEvent(LanTransferUiEvent.OnCancelPinPrompt) },
-            onSubmit = { onEvent(LanTransferUiEvent.OnSubmitPin(it)) }
-        )
-    }
+    PinPromptDialog(
+        visible = state.pinPrompt != null,
+        prompt = cachedPinPrompt,
+        onDismiss = { onEvent(LanTransferUiEvent.OnCancelPinPrompt) },
+        onSubmit = { onEvent(LanTransferUiEvent.OnSubmitPin(it)) }
+    )
 
-    state.incomingRequest?.let { request ->
-        when (request) {
-            is IncomingRequestUi.Files -> IncomingFileRequestDialog(
-                request = request,
-                onAccept = { onEvent(LanTransferUiEvent.OnAcceptIncoming(true)) },
-                onReject = { onEvent(LanTransferUiEvent.OnAcceptIncoming(false)) }
-            )
+    IncomingFileRequestDialog(
+        visible = state.incomingRequest is IncomingRequestUi.Files,
+        request = cachedIncomingFiles,
+        onAccept = { onEvent(LanTransferUiEvent.OnAcceptIncoming(true)) },
+        onReject = { onEvent(LanTransferUiEvent.OnAcceptIncoming(false)) }
+    )
 
-            is IncomingRequestUi.Text -> IncomingTextDialog(
-                request = request,
-                onCopy = { onEvent(LanTransferUiEvent.OnAcceptIncoming(true)) },
-                onReject = { onEvent(LanTransferUiEvent.OnAcceptIncoming(false)) }
-            )
+    IncomingTextDialog(
+        visible = state.incomingRequest is IncomingRequestUi.Text,
+        request = cachedIncomingText,
+        onCopy = { onEvent(LanTransferUiEvent.OnAcceptIncoming(true)) },
+        onReject = { onEvent(LanTransferUiEvent.OnAcceptIncoming(false)) }
+    )
+
+    SendTextTargetDialog(
+        visible = showTextTargetPicker,
+        devices = state.devices,
+        onDismiss = { showTextTargetPicker = false },
+        onSelect = { device ->
+            showTextTargetPicker = false
+            textTarget = device
         }
-    }
+    )
 
-    if (showTextTargetPicker) {
-        SendTextTargetDialog(
-            devices = state.devices,
-            onDismiss = { showTextTargetPicker = false },
-            onSelect = { device ->
-                showTextTargetPicker = false
-                textTarget = device
-            }
-        )
-    }
-
-    textTarget?.let { target ->
-        SendTextDialog(
-            deviceAlias = target.alias,
-            onDismiss = { textTarget = null },
-            onSend = { text ->
-                textTarget = null
+    SendTextDialog(
+        visible = textTarget != null,
+        deviceAlias = cachedTextTarget?.alias.orEmpty(),
+        onDismiss = { textTarget = null },
+        onSend = { text ->
+            val target = cachedTextTarget
+            textTarget = null
+            if (target != null) {
                 onEvent(LanTransferUiEvent.OnSendText(target.id, text))
             }
-        )
-    }
+        }
+    )
 
-    if (showPinSetup) {
-        PinSetupDialog(
-            initialPin = state.settings.pin,
-            onDismiss = { showPinSetup = false },
-            onSave = { pin ->
-                showPinSetup = false
-                saveSettings(state.settings.copy(pinEnabled = true, pin = pin))
-            }
-        )
-    }
+    PinSetupDialog(
+        visible = showPinSetup,
+        initialPin = state.settings.pin,
+        onDismiss = { showPinSetup = false },
+        onSave = { pin ->
+            showPinSetup = false
+            saveSettings(state.settings.copy(pinEnabled = true, pin = pin))
+        }
+    )
 
-    if (showAddItems) {
-        AddItemsBottomSheet(
-            onDismiss = { showAddItems = false },
-            onPickFiles = {
-                showAddItems = false
-                onPickFiles()
-            },
-            onPickMedia = {
-                showAddItems = false
-                onPickImages()
-            },
-            onPickText = {
-                showAddItems = false
-                showTextInput = true
-            },
-            onPickFolder = {
-                showAddItems = false
-                onPickFolder()
-            }
-        )
-    }
+    AddItemsBottomSheet(
+        visible = showAddItems,
+        onDismiss = { showAddItems = false },
+        onPickFiles = {
+            showAddItems = false
+            onPickFiles()
+        },
+        onPickMedia = {
+            showAddItems = false
+            onPickImages()
+        },
+        onPickText = {
+            showAddItems = false
+            showTextInput = true
+        },
+        onPickFolder = {
+            showAddItems = false
+            onPickFolder()
+        }
+    )
 
-    if (showTextInput) {
-        TextInputDialog(
-            title = stringResource(R.string.lan_transfer_preview_text),
-            onDismiss = { showTextInput = false },
-            onConfirm = { text ->
-                showTextInput = false
-                onEvent(LanTransferUiEvent.OnAddText(text))
-            }
-        )
-    }
+    TextInputDialog(
+        visible = showTextInput,
+        title = stringResource(R.string.lan_transfer_preview_text),
+        onDismiss = { showTextInput = false },
+        onConfirm = { text ->
+            showTextInput = false
+            onEvent(LanTransferUiEvent.OnAddText(text))
+        }
+    )
 
-    if (showSettings) {
-        LanTransferSettingsSheet(
-            settings = state.settings,
-            onDismiss = { showSettings = false },
-            onSave = { settings ->
-                showSettings = false
-                saveSettings(settings)
-            }
-        )
-    }
+    LanTransferSettingsSheet(
+        visible = showSettings,
+        settings = state.settings,
+        onDismiss = { showSettings = false },
+        onSave = { settings ->
+            showSettings = false
+            saveSettings(settings)
+        }
+    )
 }
+
 @Composable
 private fun ReceiveStatusCard(
     enabled: Boolean,
@@ -488,168 +514,160 @@ private fun ReceiveStatusCard(
     onEditPin: () -> Unit
 ) {
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val pinCopiedMessage = stringResource(R.string.lan_transfer_pin_copied)
     val addressCopiedMessage = stringResource(R.string.lan_transfer_local_address_copied)
-    val containerColor = if (enabled) {
-        MaterialTheme.colorScheme.primaryContainer
+
+    val hasAddress = localAddresses.isNotEmpty() && listenPort != null
+    val addressDisplay = if (hasAddress) {
+        localAddresses.joinToString("  ") { "$it:$listenPort" }
     } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
-    val contentColor = if (enabled) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
+        stringResource(R.string.lan_transfer_local_address_empty)
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    val infoRows = buildList {
+        add(
+            KlickKeyValueRow(
+                key = stringResource(R.string.lan_transfer_local_address),
+                value = addressDisplay,
+                monospaceValue = hasAddress,
+                onCopy = if (hasAddress) {
+                    {
+                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                        val address = localAddresses.joinToString("\n") { "$it:$listenPort" }
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Koishi LAN Transfer Address", address))
+                        coroutineScope.launch {
+                            toastHost?.showToast(message = addressCopiedMessage, tone = KlickToastTone.Success)
+                        }
+                    }
+                } else {
+                    null
+                }
+            )
+        )
+        if (pinEnabled) {
+            add(
+                KlickKeyValueRow(
+                    key = stringResource(R.string.lan_transfer_pin),
+                    value = pin,
+                    monospaceValue = true,
+                    onCopy = {
+                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Koishi LAN Transfer PIN", pin))
+                        coroutineScope.launch {
+                            toastHost?.showToast(message = pinCopiedMessage, tone = KlickToastTone.Success)
+                        }
+                    }
+                )
+            )
+        }
+    }
+
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = CircleShape,
-                    color = contentColor.copy(alpha = 0.12f),
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Wifi,
-                            contentDescription = null,
-                            tint = contentColor
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(
-                            if (enabled) R.string.lan_transfer_receive_on_status
-                            else R.string.lan_transfer_receive_off_status
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = alias.ifBlank { stringResource(R.string.lan_transfer_title) },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = contentColor.copy(alpha = 0.78f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Switch(checked = enabled, onCheckedChange = onToggleReceive)
-            }
-            HorizontalDivider(color = contentColor.copy(alpha = 0.14f))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Rounded.Wifi,
-                    contentDescription = null,
-                    tint = contentColor.copy(alpha = 0.8f),
-                    modifier = Modifier.size(20.dp)
+                KlickIconBadge(
+                    icon = Icons.Rounded.Wifi,
+                    accent = if (enabled) KlickAccent.Mint else KlickAccent.Yellow,
+                    size = 44.dp,
+                    iconSize = 22.dp,
+                    bordered = true
                 )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.lan_transfer_local_address),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    if (localAddresses.isEmpty() || listenPort == null) {
-                        Text(
-                            text = stringResource(R.string.lan_transfer_local_address_empty),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = contentColor.copy(alpha = 0.72f)
-                        )
-                    } else {
-                        Text(
-                            text = localAddresses.joinToString("  ") { "$it:$listenPort" },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = contentColor.copy(alpha = 0.82f)
-                        )
-                    }
-                }
-                if (localAddresses.isNotEmpty() && listenPort != null) {
-                    IconButton(
-                        onClick = {
-                            val clipboard = context.getSystemService(ClipboardManager::class.java)
-                            val address = localAddresses.joinToString("\n") { "$it:$listenPort" }
-                            clipboard.setPrimaryClip(ClipData.newPlainText("Koishi LAN Transfer Address", address))
-                            Toast.makeText(
-                                context,
-                                addressCopiedMessage,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+                Spacer(modifier = Modifier.width(spacing.gutterMd))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = stringResource(R.string.lan_transfer_local_address_copied)
+                        KlickText(
+                            text = alias.ifBlank { stringResource(R.string.lan_transfer_title) },
+                            style = KlickTextStyle.TitleMedium,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        KlickStatusBadge(
+                            text = stringResource(
+                                if (enabled) R.string.lan_transfer_receive_on_status
+                                else R.string.lan_transfer_receive_off_status
+                            ),
+                            accent = if (enabled) KlickAccent.Mint else null,
+                            backgroundColor = if (enabled) null else colors.canvas,
+                            showDot = enabled
                         )
                     }
+                    KlickStatusBadge(
+                        text = stringResource(R.string.lan_transfer_protocol_badge),
+                        backgroundColor = colors.canvas
+                    )
                 }
+                Spacer(modifier = Modifier.width(spacing.gutterSm))
+                KlickSwitch(
+                    checked = enabled,
+                    onCheckedChange = onToggleReceive,
+                    checkedAccent = KlickAccent.Mint
+                )
             }
+
+            KlickKeyValueTable(rows = infoRows)
+
+            KlickDivider(
+                thickness = 1.dp,
+                color = colors.outline.copy(alpha = 0.2f)
+            )
+
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = if (pinEnabled) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                     contentDescription = null,
-                    tint = contentColor.copy(alpha = 0.8f),
+                    tint = colors.onSurfaceMuted,
                     modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(
-                            if (pinEnabled) R.string.lan_transfer_pin_enabled_status
-                            else R.string.lan_transfer_pin_disabled_status
-                        ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    if (pinEnabled) {
-                        Text(
-                            text = pin,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                Spacer(modifier = Modifier.width(spacing.gutterSm))
+                KlickText(
+                    text = stringResource(
+                        if (pinEnabled) R.string.lan_transfer_pin_enabled_status
+                        else R.string.lan_transfer_pin_disabled_status
+                    ),
+                    style = KlickTextStyle.BodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
                 if (pinEnabled) {
-                    IconButton(
-                        onClick = {
-                            val clipboard = context.getSystemService(ClipboardManager::class.java)
-                            clipboard.setPrimaryClip(ClipData.newPlainText("Koishi LAN Transfer PIN", pin))
-                            Toast.makeText(
-                                context,
-                                pinCopiedMessage,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = stringResource(R.string.lan_transfer_pin_copy)
-                        )
-                    }
-                    TextButton(onClick = onEditPin) {
-                        Text(stringResource(R.string.lan_transfer_pin_setup))
-                    }
+                    KlickButton(
+                        text = stringResource(R.string.lan_transfer_pin_setup),
+                        variant = KlickButtonVariant.Ghost,
+                        borderWidth = 1.dp,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        onClick = onEditPin
+                    )
+                    Spacer(modifier = Modifier.width(spacing.gutterSm))
                 }
-                Switch(checked = pinEnabled, onCheckedChange = onTogglePin)
+                KlickSwitch(
+                    checked = pinEnabled,
+                    onCheckedChange = onTogglePin,
+                    checkedAccent = KlickAccent.Blue
+                )
             }
-            Text(
+
+            KlickText(
                 text = stringResource(
                     if (enabled) R.string.lan_transfer_receive_on_hint
                     else R.string.lan_transfer_receive_off_hint
                 ),
-                style = MaterialTheme.typography.bodySmall,
-                color = contentColor.copy(alpha = 0.72f)
+                style = KlickTextStyle.LabelSmall,
+                muted = true
             )
         }
     }
@@ -657,80 +675,61 @@ private fun ReceiveStatusCard(
 
 @Composable
 private fun DeviceSectionHeader(isScanning: Boolean) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.lan_transfer_devices_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            if (isScanning) {
-                Text(
-                    text = stringResource(R.string.lan_transfer_scanning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+    KlickSectionHeader(
+        title = stringResource(R.string.lan_transfer_devices_title),
+        trailingContent = if (isScanning) {
+            {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
+                ) {
+                    KlickStatusBadge(
+                        text = stringResource(R.string.lan_transfer_scanning),
+                        accent = KlickAccent.Blue,
+                        showDot = true
+                    )
+                    KlickLoadingIndicator(
+                        size = 18.dp,
+                        strokeWidth = 2.dp,
+                        accent = KlickAccent.Blue
+                    )
+                }
             }
+        } else {
+            null
         }
-        if (isScanning) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp
-            )
-        }
-    }
+    )
 }
+
 @Composable
 private fun EmptyDevices(
     isScanning: Boolean,
     onRefresh: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    KlickEmptyState(
+        title = stringResource(
+            if (isScanning) R.string.lan_transfer_devices_empty
+            else R.string.lan_transfer_devices_none
+        ),
+        icon = Icons.Rounded.Wifi,
+        accent = KlickAccent.Blue,
+        action = {
             if (isScanning) {
-                CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                KlickLoadingIndicator(
+                    size = 28.dp,
+                    strokeWidth = 3.dp,
+                    accent = KlickAccent.Blue
+                )
             } else {
-                Icon(
-                    imageVector = Icons.Rounded.Wifi,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(32.dp)
+                KlickButton(
+                    text = stringResource(R.string.lan_transfer_refresh),
+                    variant = KlickButtonVariant.Surface,
+                    leadingIcon = Icons.Rounded.Refresh,
+                    onClick = onRefresh
                 )
-            }
-            Text(
-                text = stringResource(
-                    if (isScanning) R.string.lan_transfer_devices_empty
-                    else R.string.lan_transfer_devices_none
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            OutlinedButton(onClick = onRefresh, enabled = !isScanning) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.lan_transfer_refresh))
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -744,125 +743,75 @@ private fun DeviceRow(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     val isActive = activeSendDeviceId == device.id
+    val sendTextLabel = stringResource(R.string.lan_transfer_send_text)
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onSend),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isActive) {
-                MaterialTheme.colorScheme.secondaryContainer
+    Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterXs)) {
+        KlickListItem(
+            headline = device.alias,
+            overlineText = "${device.protocol.wireValue.uppercase()} · LocalSend ${device.version}",
+            supportingText = if (selectedFilesCount == 0 && progress == null) {
+                stringResource(R.string.lan_transfer_no_files)
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            }
-        ),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (device.deviceType == LanDeviceType.MOBILE) {
-                                Icons.Rounded.PhoneAndroid
-                            } else {
-                                Icons.Rounded.Computer
-                            },
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = device.alias,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.lan_transfer_device_model_protocol,
-                            device.deviceModel ?: device.host,
-                            device.version,
-                            device.protocol.wireValue.uppercase()
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                device.deviceModel ?: device.host
+            },
+            selected = isActive,
+            accent = KlickAccent.Blue,
+            leading = {
+                KlickIconBadge(
+                    icon = if (device.deviceType == LanDeviceType.MOBILE) {
+                        Icons.Rounded.PhoneAndroid
+                    } else {
+                        Icons.Rounded.Computer
+                    },
+                    accent = KlickAccent.Blue,
+                    size = 44.dp,
+                    iconSize = 22.dp,
+                    bordered = true
+                )
+            },
+            trailing = {
                 Box {
-                    IconButton(onClick = { menuExpanded = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = null
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false }
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.lan_transfer_send_text)) },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.Chat,
-                                    contentDescription = null
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                onSendText()
-                            }
-                        )
-                    }
-                }
-                FilledTonalButton(
-                    onClick = onSend,
-                    enabled = activeSendDeviceId == null || isActive
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                    KlickIconButton(
+                        icon = Icons.Rounded.MoreVert,
+                        contentDescription = sendTextLabel,
+                        size = 36.dp,
+                        iconSize = 18.dp,
+                        backgroundColor = KlickTheme.colors.canvas,
+                        onClick = { menuExpanded = true }
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.lan_transfer_send))
+                    KlickPopupMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                        horizontalAlignment = Alignment.End,
+                        entries = listOf(
+                            KlickPopupMenuEntry.Item(
+                                label = sendTextLabel,
+                                icon = Icons.AutoMirrored.Rounded.Chat,
+                                onClick = onSendText
+                            )
+                        )
+                    )
                 }
-            }
-            if (progress != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth()
+                KlickButton(
+                    text = stringResource(R.string.lan_transfer_send),
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Blue,
+                    leadingIcon = Icons.AutoMirrored.Rounded.Send,
+                    enabled = activeSendDeviceId == null || isActive,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    onClick = onSend
                 )
-            } else if (selectedFilesCount == 0) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = stringResource(R.string.lan_transfer_no_files),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            },
+            onClick = onSend
+        )
+        if (progress != null) {
+            KlickProgressBar(
+                progress = progress,
+                accent = KlickAccent.Blue,
+                modifier = Modifier.padding(horizontal = KlickTheme.spacing.gutterSm)
+            )
         }
     }
-}
-@Composable
-private fun SectionTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold
-    )
 }
 
 @Composable
@@ -873,122 +822,141 @@ private fun TransferRow(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val openFolderFailedMessage = stringResource(R.string.lan_transfer_open_folder_failed)
-    val statusColor = when (item.status) {
-        TransferItemStatus.DONE -> MaterialTheme.colorScheme.primary
-        TransferItemStatus.FAILED -> MaterialTheme.colorScheme.error
-        TransferItemStatus.CANCELLED -> MaterialTheme.colorScheme.onSurfaceVariant
-        TransferItemStatus.IN_PROGRESS -> MaterialTheme.colorScheme.onSurfaceVariant
+
+    val statusText = stringResource(
+        when (item.status) {
+            TransferItemStatus.DONE -> R.string.lan_transfer_status_done
+            TransferItemStatus.FAILED -> R.string.lan_transfer_status_failed
+            TransferItemStatus.CANCELLED -> R.string.lan_transfer_status_cancelled
+            TransferItemStatus.IN_PROGRESS -> if (item.direction == TransferDirection.SENDING) {
+                R.string.lan_transfer_status_sending
+            } else {
+                R.string.lan_transfer_status_receiving
+            }
+        }
+    )
+
+    val statusAccent = when (item.status) {
+        TransferItemStatus.DONE -> KlickAccent.Mint
+        TransferItemStatus.FAILED -> KlickAccent.Coral
+        TransferItemStatus.IN_PROGRESS -> KlickAccent.Blue
+        TransferItemStatus.CANCELLED -> null
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.size(40.dp)
+                KlickIconBadge(
+                    icon = if (item.direction == TransferDirection.SENDING) {
+                        Icons.AutoMirrored.Rounded.Send
+                    } else {
+                        Icons.Rounded.FolderOpen
+                    },
+                    accent = statusAccent ?: KlickAccent.Yellow,
+                    size = 40.dp,
+                    iconSize = 20.dp
+                )
+                Spacer(modifier = Modifier.width(spacing.gutterMd))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (item.direction == TransferDirection.SENDING) {
-                                Icons.AutoMirrored.Rounded.Send
-                            } else {
-                                Icons.Rounded.FolderOpen
-                            },
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    KlickText(
                         text = item.fileName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = KlickTextStyle.TitleMedium,
+                        maxLines = 1
                     )
-                    Text(
-                        text = item.errorMessage ?: stringResource(
-                            when (item.status) {
-                                TransferItemStatus.DONE -> R.string.lan_transfer_status_done
-                                TransferItemStatus.FAILED -> R.string.lan_transfer_status_failed
-                                TransferItemStatus.CANCELLED -> R.string.lan_transfer_status_cancelled
-                                TransferItemStatus.IN_PROGRESS -> if (item.direction == TransferDirection.SENDING) {
-                                    R.string.lan_transfer_status_sending
-                                } else {
-                                    R.string.lan_transfer_status_receiving
-                                }
-                            }
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (item.errorMessage != null) MaterialTheme.colorScheme.error else statusColor,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+                    ) {
+                        KlickStatusBadge(
+                            text = statusText,
+                            accent = statusAccent,
+                            backgroundColor = if (statusAccent == null) colors.canvas else null,
+                            showDot = item.status == TransferItemStatus.IN_PROGRESS
+                        )
+                    }
+                    if (!item.errorMessage.isNullOrBlank()) {
+                        KlickText(
+                            text = item.errorMessage,
+                            style = KlickTextStyle.LabelSmall,
+                            color = colors.accentCoral,
+                            maxLines = 2
+                        )
+                    }
                 }
+                Spacer(modifier = Modifier.width(spacing.gutterSm))
                 if (item.status == TransferItemStatus.IN_PROGRESS) {
-                    IconButton(onClick = onCancel) {
-                        Icon(
-                            imageVector = Icons.Rounded.Cancel,
-                            contentDescription = stringResource(R.string.lan_transfer_cancel)
-                        )
-                    }
-                } else if (item.canRetry) {
-                    IconButton(onClick = onRetry) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.lan_transfer_retry)
-                        )
-                    }
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = null
+                    KlickIconButton(
+                        icon = Icons.Rounded.Cancel,
+                        contentDescription = stringResource(R.string.lan_transfer_cancel),
+                        size = 36.dp,
+                        iconSize = 18.dp,
+                        backgroundColor = colors.canvas,
+                        onClick = onCancel
                     )
+                    Spacer(modifier = Modifier.width(spacing.gutterXs))
+                } else if (item.canRetry) {
+                    KlickIconButton(
+                        icon = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.lan_transfer_retry),
+                        size = 36.dp,
+                        iconSize = 18.dp,
+                        backgroundColor = colors.canvas,
+                        onClick = onRetry
+                    )
+                    Spacer(modifier = Modifier.width(spacing.gutterXs))
                 }
-            }
-            if (item.status == TransferItemStatus.IN_PROGRESS) {
-                Spacer(modifier = Modifier.height(12.dp))
-                LinearProgressIndicator(
-                    progress = { item.progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth()
+                KlickIconButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.dialog_cancel),
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                    backgroundColor = colors.canvas,
+                    onClick = onDismiss
                 )
             }
+
+            if (item.status == TransferItemStatus.IN_PROGRESS) {
+                KlickProgressBar(
+                    progress = item.progress,
+                    accent = KlickAccent.Blue
+                )
+            }
+
             val location = item.receivedLocation
             if (
                 item.direction == TransferDirection.RECEIVING &&
                 item.status == TransferItemStatus.DONE &&
                 location != null
             ) {
-                Spacer(modifier = Modifier.height(10.dp))
-                FilledTonalButton(
+                KlickButton(
+                    text = stringResource(R.string.lan_transfer_open_folder),
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Mint,
+                    leadingIcon = Icons.Rounded.FolderOpen,
                     onClick = {
                         if (!LanTransferFolderOpener.open(context, location)) {
-                            Toast.makeText(
-                                context,
-                                openFolderFailedMessage,
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            coroutineScope.launch {
+                                toastHost?.showToast(
+                                    message = openFolderFailedMessage,
+                                    tone = KlickToastTone.Error
+                                )
+                            }
                         }
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FolderOpen,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.lan_transfer_open_folder))
-                }
+                )
             }
         }
     }

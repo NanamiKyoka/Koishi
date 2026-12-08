@@ -28,20 +28,19 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -49,16 +48,6 @@ import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,15 +62,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.mini_apps.components.MiniAppImageMenuSheet
 import com.nanami.koishi.feature.tools.mini_apps.components.MiniAppPermissionDialog
 import com.nanami.koishi.feature.tools.mini_apps.engine.AdBlockRules
@@ -96,7 +94,6 @@ import kotlinx.coroutines.launch
 import java.io.ByteArrayInputStream
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MiniWebScreen(
     entry: MiniAppEntry,
@@ -106,7 +103,10 @@ fun MiniWebScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
     val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val titleCallback by rememberUpdatedState(onPageTitleResolved)
 
     var pageTitle by remember(entry.id) { mutableStateOf(entry.title) }
@@ -119,6 +119,11 @@ fun MiniWebScreen(
     var pendingPermission by remember(entry.id) { mutableStateOf<PendingWebPermission?>(null) }
     var permissionDialogVisible by remember(entry.id) { mutableStateOf(false) }
     var imageMenuUrl by remember(entry.id) { mutableStateOf<String?>(null) }
+    var cachedImageMenuUrl by remember(entry.id) { mutableStateOf<String?>(null) }
+    var cachedPermission by remember(entry.id) { mutableStateOf<PendingWebPermission?>(null) }
+
+    if (imageMenuUrl != null) cachedImageMenuUrl = imageMenuUrl
+    if (pendingPermission != null) cachedPermission = pendingPermission
 
     val desktopModeState = rememberUpdatedState(entry.desktopMode)
     val mobileUserAgent = remember { MiniAppUserAgent.sanitize(WebSettings.getDefaultUserAgent(context)) }
@@ -149,8 +154,15 @@ fun MiniWebScreen(
 
     fun currentUserAgent(): String = if (entry.desktopMode) desktopUserAgent else mobileUserAgent
 
-    fun showToast(messageRes: Int, vararg args: Any) {
-        Toast.makeText(context, context.getString(messageRes, *args), Toast.LENGTH_SHORT).show()
+    fun showToast(
+        messageRes: Int,
+        vararg args: Any,
+        tone: KlickToastTone = KlickToastTone.Default
+    ) {
+        val message = context.getString(messageRes, *args)
+        scope.launch {
+            toastHost?.showToast(message = message, tone = tone)
+        }
     }
 
     fun showDownloadResult(fileName: String?) {
@@ -353,46 +365,60 @@ fun MiniWebScreen(
 
     val isLoading = progress in 1..99
 
-    Scaffold(
+    KlickScaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.canvas,
         topBar = {
-            Column {
-                TopAppBar(
-                    navigationIcon = {
-                        IconButton(onClick = navigateBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.mini_apps_web_back),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    title = {
-                        Column {
-                            Text(
-                                text = pageTitle,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = when {
-                                    isLoading -> stringResource(R.string.mini_apps_web_progress, progress)
-                                    entry.desktopMode -> stringResource(R.string.mini_apps_web_desktop_mode)
-                                    else -> MiniAppUrl.hostOf(entry.url) ?: entry.url
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.canvas)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    KlickIconButton(
+                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.mini_apps_web_back),
+                        onClick = navigateBack
+                    )
+                    Spacer(modifier = Modifier.width(spacing.gutterSm))
+                    Column(modifier = Modifier.weight(1f)) {
+                        KlickText(
+                            text = pageTitle,
+                            style = KlickTextStyle.TitleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        KlickText(
+                            text = when {
+                                isLoading -> stringResource(R.string.mini_apps_web_progress, progress)
+                                entry.desktopMode -> stringResource(R.string.mini_apps_web_desktop_mode)
+                                else -> MiniAppUrl.hostOf(entry.url) ?: entry.url
+                            },
+                            style = KlickTextStyle.LabelSmall,
+                            muted = true,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(spacing.gutterSm))
+                    KlickIconButton(
+                        icon = if (entry.desktopMode) {
+                            Icons.Rounded.Smartphone
+                        } else {
+                            Icons.Rounded.DesktopWindows
+                        },
+                        contentDescription = stringResource(
+                            if (entry.desktopMode) {
+                                R.string.mini_apps_web_switch_to_mobile
+                            } else {
+                                R.string.mini_apps_web_switch_to_desktop
+                            }
+                        ),
+                        backgroundColor = if (entry.desktopMode) colors.accentYellow else colors.surface,
+                        onClick = {
                             onToggleDesktopMode()
                             showToast(
                                 if (entry.desktopMode) {
@@ -401,37 +427,19 @@ fun MiniWebScreen(
                                     R.string.mini_apps_web_desktop_enabled
                                 }
                             )
-                        }) {
-                            Icon(
-                                imageVector = if (entry.desktopMode) {
-                                    Icons.Rounded.Smartphone
-                                } else {
-                                    Icons.Rounded.DesktopWindows
-                                },
-                                contentDescription = stringResource(
-                                    if (entry.desktopMode) {
-                                        R.string.mini_apps_web_switch_to_mobile
-                                    } else {
-                                        R.string.mini_apps_web_switch_to_desktop
-                                    }
-                                ),
-                                tint = if (entry.desktopMode) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
                         }
-
-                        IconButton(onClick = { webView.reload() }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = stringResource(R.string.mini_apps_web_refresh),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        IconButton(onClick = {
+                    )
+                    Spacer(modifier = Modifier.width(spacing.gutterXs))
+                    KlickIconButton(
+                        icon = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.mini_apps_web_refresh),
+                        onClick = { webView.reload() }
+                    )
+                    Spacer(modifier = Modifier.width(spacing.gutterXs))
+                    KlickIconButton(
+                        icon = Icons.Rounded.CleaningServices,
+                        contentDescription = stringResource(R.string.mini_apps_web_clear),
+                        onClick = {
                             scope.launch {
                                 val cleared = try {
                                     WebViewDataCleaner.clearForSite(
@@ -448,33 +456,27 @@ fun MiniWebScreen(
                                         R.string.mini_apps_web_clear_done
                                     } else {
                                         R.string.mini_apps_web_clear_failed
-                                    }
+                                    },
+                                    tone = if (cleared) KlickToastTone.Success else KlickToastTone.Error
                                 )
                             }
-                        }) {
-                            Icon(
-                                imageVector = Icons.Rounded.CleaningServices,
-                                contentDescription = stringResource(R.string.mini_apps_web_clear),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer
                     )
-                )
+                }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                ) {
-                    if (isLoading) {
-                        LinearProgressIndicator(
-                            progress = { progress / 100f },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                Spacer(modifier = Modifier.height(spacing.gutterXs))
+                if (isLoading) {
+                    KlickProgressBar(
+                        progress = progress / 100f,
+                        accent = KlickAccent.Blue,
+                        height = 6.dp,
+                        shadowEnabled = false
+                    )
+                } else {
+                    KlickDivider(
+                        thickness = 1.dp,
+                        color = colors.outline.copy(alpha = 0.2f)
+                    )
                 }
             }
         }
@@ -494,15 +496,16 @@ fun MiniWebScreen(
                     onRetry = { reloadToken++ },
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
+                        .background(colors.canvas)
                 )
             }
         }
     }
 
-    val permissionRequest = pendingPermission
-    if (permissionDialogVisible && permissionRequest != null) {
+    val permissionRequest = cachedPermission
+    if (permissionRequest != null) {
         MiniAppPermissionDialog(
+            visible = permissionDialogVisible && pendingPermission != null,
             permissions = permissionRequest.permissions,
             onAllow = {
                 permissionDialogVisible = false
@@ -526,9 +529,10 @@ fun MiniWebScreen(
         )
     }
 
-    val menuImageUrl = imageMenuUrl
+    val menuImageUrl = cachedImageMenuUrl
     if (menuImageUrl != null) {
         MiniAppImageMenuSheet(
+            visible = imageMenuUrl != null,
             imageUrl = menuImageUrl,
             canOpenDirectly = MiniAppDownloader.isHttpUrl(menuImageUrl),
             onDismissRequest = { imageMenuUrl = null },
@@ -554,47 +558,18 @@ private fun MiniWebErrorContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Box(
+        modifier = modifier.padding(KlickTheme.spacing.pageMargin),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Rounded.ErrorOutline,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(56.dp)
+        KlickEmptyState(
+            title = stringResource(R.string.mini_apps_web_error_title),
+            subtitle = stringResource(R.string.mini_apps_web_error_desc),
+            icon = Icons.Rounded.ErrorOutline,
+            accent = KlickAccent.Coral,
+            actionText = stringResource(R.string.mini_apps_web_retry),
+            onAction = onRetry
         )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = stringResource(R.string.mini_apps_web_error_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.mini_apps_web_error_desc),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Button(onClick = onRetry) {
-            Icon(
-                imageVector = Icons.Rounded.Refresh,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.size(6.dp))
-            Text(stringResource(R.string.mini_apps_web_retry))
-        }
     }
 }
 

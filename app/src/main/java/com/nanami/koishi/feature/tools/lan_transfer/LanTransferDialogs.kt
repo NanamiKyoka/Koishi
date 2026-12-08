@@ -2,16 +2,13 @@ package com.nanami.koishi.feature.tools.lan_transfer
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,215 +18,216 @@ import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconBadge
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickListItem
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.lan_transfer.engine.model.LanDevice
 import com.nanami.koishi.feature.tools.lan_transfer.engine.model.LanDeviceType
+import kotlinx.coroutines.launch
 import java.security.SecureRandom
 import java.util.Locale
 
 @Composable
 internal fun PinSetupDialog(
+    visible: Boolean,
     initialPin: String,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
-    var pin by remember(initialPin) {
+    var pin by remember(visible, initialPin) {
         mutableStateOf(initialPin.ifBlank { generatePin() })
     }
-    var showLengthError by remember { mutableStateOf(false) }
+    var showLengthError by remember(visible) { mutableStateOf(false) }
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.lan_transfer_pin_setup_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.lan_transfer_pin_setup_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = {
-                        pin = it.filterNot(Char::isWhitespace).uppercase(Locale.US).take(16)
-                        showLengthError = false
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.lan_transfer_pin)) },
-                    singleLine = true,
-                    isError = showLengthError,
-                    supportingText = if (showLengthError) {
-                        { Text(stringResource(R.string.lan_transfer_pin_length_error)) }
-                    } else {
-                        null
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { pin = generatePin() }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = stringResource(R.string.lan_transfer_pin_generate)
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Characters,
-                        imeAction = ImeAction.Done
-                    )
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val normalized = pin.trim()
-                    if (normalized.length < 4) {
-                        showLengthError = true
-                    } else {
-                        onSave(normalized)
-                    }
-                }
-            ) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
+        title = stringResource(R.string.lan_transfer_pin_setup_title),
+        confirmText = stringResource(R.string.dialog_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmAccent = KlickAccent.Blue,
+        onConfirm = {
+            val normalized = pin.trim()
+            if (normalized.length < 4) {
+                showLengthError = true
+            } else {
+                onSave(normalized)
             }
         }
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)) {
+            KlickText(
+                text = stringResource(R.string.lan_transfer_pin_setup_desc),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
+            KlickTextField(
+                value = pin,
+                onValueChange = {
+                    pin = it.filterNot(Char::isWhitespace).uppercase(Locale.US).take(16)
+                    showLengthError = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.lan_transfer_pin),
+                singleLine = true,
+                isError = showLengthError,
+                supportingText = if (showLengthError) {
+                    stringResource(R.string.lan_transfer_pin_length_error)
+                } else {
+                    null
+                },
+                trailingIcon = {
+                    KlickIconButton(
+                        icon = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.lan_transfer_pin_generate),
+                        size = 30.dp,
+                        iconSize = 16.dp,
+                        backgroundColor = KlickTheme.colors.canvas,
+                        onClick = { pin = generatePin() }
+                    )
+                },
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    imeAction = ImeAction.Done
+                )
+            )
+        }
+    }
 }
 
 @Composable
 internal fun PinPromptDialog(
-    prompt: PinPromptUi,
+    visible: Boolean,
+    prompt: PinPromptUi?,
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit
 ) {
-    var pin by remember(prompt.deviceId, prompt.attempt) { mutableStateOf("") }
+    val activePrompt = prompt ?: return
+    var pin by remember(visible, activePrompt.deviceId, activePrompt.attempt) { mutableStateOf("") }
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.lan_transfer_pin_prompt_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.lan_transfer_pin_prompt_desc, prompt.deviceAlias),
-                    style = MaterialTheme.typography.bodyMedium
+        title = stringResource(R.string.lan_transfer_pin_prompt_title),
+        confirmText = stringResource(R.string.dialog_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmEnabled = pin.isNotBlank(),
+        confirmAccent = KlickAccent.Blue,
+        onConfirm = { onSubmit(pin.trim()) }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)) {
+            KlickText(
+                text = stringResource(R.string.lan_transfer_pin_prompt_desc, activePrompt.deviceAlias),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
+            KlickTextField(
+                value = pin,
+                onValueChange = { pin = it.filterNot(Char::isWhitespace).uppercase(Locale.US).take(16) },
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.lan_transfer_pin),
+                singleLine = true,
+                isError = activePrompt.invalid,
+                supportingText = if (activePrompt.invalid) {
+                    stringResource(R.string.lan_transfer_pin_prompt_invalid)
+                } else {
+                    null
+                },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Characters,
+                    imeAction = ImeAction.Done
                 )
-                OutlinedTextField(
-                    value = pin,
-                    onValueChange = { pin = it.filterNot(Char::isWhitespace).uppercase(Locale.US).take(16) },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.lan_transfer_pin)) },
-                    singleLine = true,
-                    isError = prompt.invalid,
-                    supportingText = if (prompt.invalid) {
-                        { Text(stringResource(R.string.lan_transfer_pin_prompt_invalid)) }
-                    } else {
-                        null
-                    },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Characters,
-                        imeAction = ImeAction.Done
-                    )
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSubmit(pin.trim()) },
-                enabled = pin.isNotBlank()
-            ) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
+            )
         }
-    )
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LanTransferSettingsSheet(
+    visible: Boolean,
     settings: LanTransferSettingsUi,
     onDismiss: () -> Unit,
     onSave: (LanTransferSettingsUi) -> Unit
 ) {
-    var alias by remember(settings.alias) { mutableStateOf(settings.alias) }
-    var saveDirectory by remember(settings.saveDirectory) { mutableStateOf(settings.saveDirectory) }
-    var autoAccept by remember(settings.autoAccept) { mutableStateOf(settings.autoAccept) }
-    var computeChecksums by remember(settings.computeChecksums) { mutableStateOf(settings.computeChecksums) }
-    var verifyChecksums by remember(settings.verifyChecksums) { mutableStateOf(settings.verifyChecksums) }
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    var alias by remember(visible, settings.alias) { mutableStateOf(settings.alias) }
+    var saveDirectory by remember(visible, settings.saveDirectory) { mutableStateOf(settings.saveDirectory) }
+    var autoAccept by remember(visible, settings.autoAccept) { mutableStateOf(settings.autoAccept) }
+    var computeChecksums by remember(visible, settings.computeChecksums) { mutableStateOf(settings.computeChecksums) }
+    var verifyChecksums by remember(visible, settings.verifyChecksums) { mutableStateOf(settings.verifyChecksums) }
 
-    ModalBottomSheet(
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        title = stringResource(R.string.lan_transfer_settings_advanced),
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.dialog_confirm),
+                variant = KlickButtonVariant.Accent,
+                accent = KlickAccent.Blue,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    onSave(
+                        settings.copy(
+                            alias = alias,
+                            saveDirectory = saveDirectory,
+                            autoAccept = autoAccept,
+                            computeChecksums = computeChecksums,
+                            verifyChecksums = verifyChecksums
+                        )
+                    )
+                }
+            )
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .heightIn(max = 420.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)
         ) {
-            Text(
-                text = stringResource(R.string.lan_transfer_settings_advanced),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-            OutlinedTextField(
+            KlickTextField(
                 value = alias,
                 onValueChange = { alias = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.lan_transfer_device_name)) },
+                label = stringResource(R.string.lan_transfer_device_name),
                 singleLine = true
             )
-            OutlinedTextField(
+            KlickTextField(
                 value = saveDirectory,
                 onValueChange = { saveDirectory = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.lan_transfer_save_directory)) },
+                label = stringResource(R.string.lan_transfer_save_directory),
                 singleLine = true
             )
             SettingsToggleRow(
@@ -247,22 +245,6 @@ internal fun LanTransferSettingsSheet(
                 checked = verifyChecksums,
                 onCheckedChange = { verifyChecksums = it }
             )
-            Button(
-                onClick = {
-                    onSave(
-                        settings.copy(
-                            alias = alias,
-                            saveDirectory = saveDirectory,
-                            autoAccept = autoAccept,
-                            computeChecksums = computeChecksums,
-                            verifyChecksums = verifyChecksums
-                        )
-                    )
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
         }
     }
 }
@@ -273,231 +255,203 @@ private fun SettingsToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
+    KlickListItem(
+        headline = title,
+        trailing = {
+            KlickSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                checkedAccent = KlickAccent.Blue
+            )
+        },
+        onClick = { onCheckedChange(!checked) },
+        shadowEnabled = false,
+        backgroundColor = KlickTheme.colors.canvas,
+        contentPadding = PaddingValues(
+            horizontal = KlickTheme.spacing.gutterMd,
+            vertical = KlickTheme.spacing.gutterSm
         )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
+    )
 }
 
 @Composable
 internal fun SendTextTargetDialog(
+    visible: Boolean,
     devices: List<LanDevice>,
     onDismiss: () -> Unit,
     onSelect: (LanDevice) -> Unit
 ) {
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.lan_transfer_text_target_title)) },
-        text = {
+        title = stringResource(R.string.lan_transfer_text_target_title),
+        subtitle = stringResource(R.string.lan_transfer_text_target_desc),
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.dialog_cancel),
+                variant = KlickButtonVariant.Surface,
+                onClick = onDismiss
+            )
+        }
+    ) {
+        if (devices.isEmpty()) {
+            KlickEmptyState(
+                subtitle = stringResource(R.string.lan_transfer_devices_none),
+                accent = KlickAccent.Blue,
+                bordered = false
+            )
+        } else {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 420.dp)
-                    .verticalScroll(rememberScrollState())
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
             ) {
-                Text(
-                    text = stringResource(R.string.lan_transfer_text_target_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                if (devices.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.lan_transfer_devices_none),
-                        modifier = Modifier.padding(vertical = 20.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    devices.forEach { device ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(device) }
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = if (device.deviceType == LanDeviceType.MOBILE) {
+                devices.forEach { device ->
+                    KlickListItem(
+                        headline = device.alias,
+                        supportingText = device.deviceModel ?: device.host,
+                        leading = {
+                            KlickIconBadge(
+                                icon = if (device.deviceType == LanDeviceType.MOBILE) {
                                     Icons.Rounded.PhoneAndroid
                                 } else {
                                     Icons.Rounded.Computer
                                 },
-                                contentDescription = null
+                                accent = KlickAccent.Blue,
+                                size = 36.dp,
+                                iconSize = 18.dp
                             )
-                            Spacer(modifier = Modifier.size(12.dp))
-                            Column {
-                                Text(device.alias)
-                                Text(
-                                    text = device.deviceModel ?: device.host,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        HorizontalDivider()
-                    }
+                        },
+                        onClick = { onSelect(device) },
+                        shadowEnabled = false
+                    )
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
         }
-    )
+    }
 }
 
 @Composable
 internal fun SendTextDialog(
+    visible: Boolean,
     deviceAlias: String,
     onDismiss: () -> Unit,
     onSend: (String) -> Unit
 ) {
-    var text by remember { mutableStateOf("") }
+    var text by remember(visible, deviceAlias) { mutableStateOf("") }
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.lan_transfer_send_text)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.lan_transfer_send_text_to, deviceAlias),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.lan_transfer_text_hint)) },
-                    minLines = 3,
-                    maxLines = 8
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { onSend(text) },
-                enabled = text.isNotBlank()
-            ) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
-        }
-    )
+        title = stringResource(R.string.lan_transfer_send_text),
+        subtitle = stringResource(R.string.lan_transfer_send_text_to, deviceAlias),
+        confirmText = stringResource(R.string.dialog_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmEnabled = text.isNotBlank(),
+        confirmAccent = KlickAccent.Blue,
+        onConfirm = { onSend(text) }
+    ) {
+        KlickTextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp),
+            label = stringResource(R.string.lan_transfer_text_hint),
+            singleLine = false,
+            maxLines = 8
+        )
+    }
 }
 
 @Composable
 internal fun IncomingFileRequestDialog(
-    request: IncomingRequestUi.Files,
+    visible: Boolean,
+    request: IncomingRequestUi.Files?,
     onAccept: () -> Unit,
     onReject: () -> Unit
 ) {
-    AlertDialog(
+    val activeRequest = request ?: return
+
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onReject,
-        title = { Text(stringResource(R.string.lan_transfer_incoming_title)) },
-        text = {
-            Text(
-                stringResource(
-                    R.string.lan_transfer_incoming_desc,
-                    request.peerAlias,
-                    request.fileCount,
-                    formatBytes(request.totalBytes)
-                )
-            )
-        },
-        confirmButton = {
-            Button(onClick = onAccept) {
-                Text(stringResource(R.string.lan_transfer_accept))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onReject) {
-                Text(stringResource(R.string.lan_transfer_reject))
-            }
-        }
-    )
+        title = stringResource(R.string.lan_transfer_incoming_title),
+        confirmText = stringResource(R.string.lan_transfer_accept),
+        dismissText = stringResource(R.string.lan_transfer_reject),
+        confirmAccent = KlickAccent.Mint,
+        onConfirm = onAccept
+    ) {
+        KlickText(
+            text = stringResource(
+                R.string.lan_transfer_incoming_desc,
+                activeRequest.peerAlias,
+                activeRequest.fileCount,
+                formatBytes(activeRequest.totalBytes)
+            ),
+            style = KlickTextStyle.BodyMedium,
+            muted = true
+        )
+    }
 }
 
 @Composable
 internal fun IncomingTextDialog(
-    request: IncomingRequestUi.Text,
+    visible: Boolean,
+    request: IncomingRequestUi.Text?,
     onCopy: () -> Unit,
     onReject: () -> Unit
 ) {
+    val activeRequest = request ?: return
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
     val copiedMessage = stringResource(R.string.lan_transfer_text_copied)
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onReject,
-        title = { Text(stringResource(R.string.lan_transfer_incoming_text_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(
-                        R.string.lan_transfer_incoming_text_from,
-                        request.peerAlias
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                ) {
-                    Text(
-                        text = request.text,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 72.dp, max = 320.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(12.dp),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
+        title = stringResource(R.string.lan_transfer_incoming_text_title),
+        subtitle = stringResource(R.string.lan_transfer_incoming_text_from, activeRequest.peerAlias),
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.lan_transfer_reject),
+                variant = KlickButtonVariant.Surface,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                onClick = onReject
+            )
+            KlickButton(
+                text = stringResource(R.string.lan_transfer_copy_text),
+                variant = KlickButtonVariant.Accent,
+                accent = KlickAccent.Blue,
+                leadingIcon = Icons.Rounded.ContentCopy,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 onClick = {
                     val clipboard = context.getSystemService(ClipboardManager::class.java)
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Koishi LAN Transfer", request.text))
-                    Toast.makeText(
-                        context,
-                        copiedMessage,
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Koishi LAN Transfer", activeRequest.text))
+                    coroutineScope.launch {
+                        toastHost?.showToast(message = copiedMessage, tone = KlickToastTone.Success)
+                    }
                     onCopy()
                 }
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.size(6.dp))
-                Text(stringResource(R.string.lan_transfer_copy_text))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onReject) {
-                Text(stringResource(R.string.lan_transfer_reject))
-            }
+            )
         }
-    )
+    ) {
+        KlickSurface(
+            shape = KlickTheme.shapes.medium,
+            backgroundColor = KlickTheme.colors.canvas,
+            shadowEnabled = false,
+            contentPadding = PaddingValues(KlickTheme.spacing.gutterMd)
+        ) {
+            KlickText(
+                text = activeRequest.text,
+                style = KlickTextStyle.BodyMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 72.dp, max = 280.dp)
+                    .verticalScroll(rememberScrollState())
+            )
+        }
+    }
 }
 
 internal fun formatBytes(bytes: Long): String {
