@@ -150,6 +150,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.materialIcons)
     implementation(libs.materialKolor)
+    implementation(libs.klick.ui)
 
     // Navigation & Serialization
     implementation("androidx.navigation:navigation-compose:2.8.8")
