@@ -6,17 +6,16 @@
   <img src="app/src/main/res/icon.png" alt="Koishi" width="128" height="128"/>
 </p>
 
-**轻量、优雅的现代 Material 3 工具箱**
+**基于 Kotlin 与 Jetpack Compose 的本地 Android 工具箱**
 
-一个完全基于 Kotlin 与 Jetpack Compose 构建的本地工具集合，把日常高频用到的小工具收进同一个 App，
-开箱即用、无需登录、不收集任何数据。
+收录日常常用的图片、文件、文本、传感器、生活与计算工具，无需登录，打开即用。
 
 [![Release](https://img.shields.io/github/v/release/NanamiKyoka/Koishi?include_prereleases&label=release)](https://github.com/NanamiKyoka/Koishi/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
-![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+![Compose](https://img.shields.io/badge/Jetpack%20Compose-KlickUI-4285F4?logo=jetpackcompose&logoColor=white)
 
 [功能特性](#功能特性) · [工具一览](#工具一览) · [设计系统](#设计系统) · [下载安装](#下载安装) · [从源码构建](#从源码构建) · [项目结构](#项目结构)
 
@@ -26,32 +25,27 @@
 
 ## 简介
 
-Koishi 是一个**纯本地**的 Android 工具箱。大部分工具处理都在设备端完成
-少数工具会按需访问第三方公开接口，部分工具的 API Key 需要由用户自行填写并保存在本机。
+Koishi 大部分功能在设备本地完成，不上传用户数据；仅汇率、以图搜图、历史上的今天、邮编（海外查询及首次下载离线库）等联网工具会访问对应的第三方公开接口，其中部分服务支持自行填入本机保存的 API Key。
 
-- 🎨 **10 套主题** 恋恋、动态取色（Monet）、Catppuccin、Nord、Tokyo Night、Gruvbox、Rosé Pine、Everforest、薰衣草、黑白
-- 🌗 **深色 / 浅色 / 跟随系统** · 额外支持 OLED 纯黑模式
-- 🧩 **模块化工具** · 每个工具独立成一个 feature 包，新增工具不影响既有代码
+- 🎨 **10 套主题**：恋恋、动态取色（Monet）、Catppuccin、Nord、Tokyo Night、Gruvbox、Rosé Pine、Everforest、薰衣草、黑白
+- 🌗 **明暗切换**：支持浅色、深色、跟随系统，以及深色模式下的 OLED 纯黑背景
 
 ## 界面预览
 
-| ![主页](/res/pic/home.jpg) | ![抽签喵](/res/pic/chouqian.jpg) |
-| ------------------------------------------------------------ | ------------------------------------------------------------ |
-| ![转盘喵](/res/pic/zhuanpan.jpg) | ![搜图喵](/res/pic/soutu.jpg) |
-
-
-
+| ![浅色模式](/res/pic/light.jpg) | ![深色模式](/res/pic/dark.jpg) |
+| :----------------------------------------------------------: | :----------------------------------------------------------: |
+| 浅色模式 | 深色模式 |
 
 ## 功能特性
 
 | 能力 | 说明 |
 | --- | --- |
-| 工具箱主页 | 分类浏览 + 关键词搜索 + 搜索历史，支持收藏置顶 |
-| 收藏夹 | 长按工具卡片即可加入/移出收藏 |
-| 主题系统 | 10 套预设配色 + Material You 动态取色，全 App 生效 |
-| 统一存储 | Room 支撑的 JSON 键值存储，工具配置集中管理、统一迁移 |
-| 崩溃兜底 | 独立进程的崩溃页，展示版本号/系统信息并支持一键复制日志 |
-| 相册输出 | 处理结果按工具分目录写入 `Pictures/Koishi/<工具名>`，无侵入系统相册 |
+| 工具箱 | 分类浏览、关键词搜索、搜索历史与顶部最近使用快捷条 |
+| 收藏 | 长按工具芯片或点击收藏图标，将常用工具收进收藏页 |
+| 主题与外观 | 10 套预设配色 + Android 12+ 动态取色 + 纯黑模式，支持中英文切换 |
+| 备份与同步 | 基于 Room 的统一配置与工具数据存储，支持 WebDAV 同步与本地导入导出 |
+| 相册输出 | 导出图片按工具分目录写入 `Pictures/Koishi/<工具名>` |
+| 崩溃页 | 独立进程展示异常堆栈与版本信息，支持一键复制日志 |
 
 ## 工具一览
 
@@ -59,102 +53,99 @@ Koishi 是一个**纯本地**的 Android 工具箱。大部分工具处理都在
 
 | 工具 | 简介 |
 | --- | --- |
-| 🖼️ **图片拼接** | 横向 / 纵向 / 影视台词无缝拼接，支持去黑边、间距、背景色与压缩输出 |
-| 🔢 **多格切图** | 切方格与自定义行列切割，一键九宫格，批量写入相册 |
-| 🌀 **图片混淆** | 番茄空间曲线（广义希尔伯特 + 黄金分割）、Logistic 混沌（PicEncrypt）、MD5 置乱四类算法，混淆与解混淆严格互逆 |
-| 👻 **幻影坦克** | 基于 Alpha 通道合成表里双图，白底与黑底呈现完全不同的画面，支持彩色模式、棋盘格空间调和与还原 |
-| 🔆 **光棱坦克** | 亮度分层加斜纹交织藏入里图，调高亮度与曝光即可显影，支持制作与还原 |
-| 📱 **二维码工具** | 生成 + 美化（数据点样式/颜色/Logo/背景图/边距），并支持相机实时与相册图片扫描识别 |
-| 🔍 **以图搜图** | SauceNAO、trace.moe、Google Lens 多源并发反向识图，支持自带 SauceNAO API Key |
-| 💧 **水印图** | 文字与图片水印全屏平铺，字体族、颜色、旋转、缩放、间距自由微调 |
-| ✏️ **图片素描** | 灰度 → 反相 → 高斯模糊 → 颜色减淡，一键生成铅笔线稿，模糊半径可调 |
-| 🎞️ **视频转GIF** | 视频区间裁剪、分辨率缩放与帧率调整，快速生成小体积 GIF 动图 |
-| 📺 **B站封面获取** | 粘贴 av号、BV号或视频、专栏、直播链接，一键提取未压缩原图封面 |
-| 🩵 **表情包制作** | 柴郡猫头贴纸与文字贴图自由叠加，支持底图前景置顶、画笔/钢笔、拖动缩放旋转，一键导出成图 |
-| 🎨 **取色器** | 上传图片实时取色，支持光标微调、高倍放大镜与收藏颜色 |
+| 🖼️ **图片拼接** | 支持横向、纵向拼接与影视台词拼图，可调间距、背景色、去黑边与压缩 |
+| 🔢 **多格切图** | 按方格或自定义行列切分图片，支持九宫格与批量保存 |
+| 🌀 **图片混淆** | 基于番茄空间曲线（广义希尔伯特 + 黄金分割）、Logistic 混沌（PicEncrypt）与 MD5 置乱的无损混淆与还原 |
+| 👻 **幻影坦克** | 基于 Alpha 通道合成白底与黑底双图，支持彩色模式、棋盘格空间调和与还原 |
+| 🔆 **光棱坦克** | 通过亮度分层与斜纹交织隐藏图像，调高曝光即可显影，支持制作与还原 |
+| 📱 **二维码工具** | 生成与美化二维码（点样式、颜色、Logo、背景图、边距），支持相机与相册扫码 |
+| 🔍 **以图搜图** | 通过 SauceNAO、trace.moe 与 Google Lens 以图搜图，支持配置 SauceNAO API Key |
+| 💧 **水印图** | 为图片平铺文字或图片水印，可调字体、颜色、旋转、缩放与间距 |
+| ✏️ **图片素描** | 将照片转为铅笔素描线稿，可调模糊半径 |
+| 🎞️ **视频转GIF** | 裁剪视频片段并调整分辨率与帧率，导出为 GIF |
+| 📺 **B站封面获取** | 提取 B 站视频、专栏、图文与直播的原图封面 |
+| 🩵 **表情包制作** | 在底图上叠加贴纸与文字，支持前景置顶遮罩（画笔/钢笔）与导出 |
+| 🎨 **取色器** | 从图片中取色并放大微调，支持多格式复制与色值收藏 |
 
-> 🩵 表情包制作的柴郡贴纸素材不随应用打包，首次使用时从仓库 `res/meme` 按需下载到本地。
+> 🩵 表情包制作的柴郡贴纸素材不随安装包内置，首次使用时从仓库 `res/meme` 按需下载到本地。
 
 ### 文件应用
 
 | 工具 | 简介 |
 | --- | --- |
-| 📡 **局域网快传** | 兼容 LocalSend v2.2 协议，默认 HTTPS/mTLS 证书指纹校验，在同一局域网内发现附近设备并互传文件与纯文本，支持时间戳还原、SHA-256 校验、失败重试与系统分享入口 |
+| 📡 **局域网快传** | 局域网内设备直连互传文件与文本，兼容 LocalSend v2.2 协议，支持 HTTPS/mTLS、SHA-256 校验与断点重试 |
 
 ### 文本应用
 
 | 工具 | 简介 |
 | --- | --- |
-| 🧾 **JSON 格式化** | 校验、格式化与压缩 JSON，支持 2/4 空格缩进、错误提示与一键复制 |
-| 🔤 **Base64 / URL 编解码** | 支持 Base64 标准与 URL-safe、padding 控制，以及 URL 组件与表单模式 |
-| #️⃣ **MD5 / SHA 哈希** | 同时计算 MD5、SHA-1、SHA-256 与 SHA-512 摘要，支持大小写切换和逐项复制 |
-| 🔎 **正则提取替换** | 提取匹配与捕获组，或使用捕获组引用完成首个或全局替换 |
-| 🧹 **文本整理** | 大小写转换、按行去重、自然排序与多维度字符统计 |
-| 🆚 **文本对比** | 行级比较两段文本，支持忽略大小写与空白，并以颜色标记增删内容 |
-| 🔑 **随机密码生成器** | 按长度与字符类型生成密码学安全随机密码，可排除易混字符并显示熵强度 |
+| 🧾 **JSON 格式化** | 校验、格式化与压缩 JSON，支持 2/4 空格缩进与大文件流式处理 |
+| 🔤 **Base64 / URL 编解码** | 进行 Base64（标准 / URL-safe / padding）与 URL 编码解码 |
+| #️⃣ **MD5 / SHA 哈希** | 计算文本与文件的 MD5、SHA-1、SHA-256 与 SHA-512 摘要 |
+| 🔎 **正则提取替换** | 正则匹配提取与捕获组替换 |
+| 🧹 **文本整理** | 大小写转换、按行去重、排序与字数统计 |
+| 🆚 **文本对比** | 逐行对比两段文本的新增与删除差异 |
+| 🔑 **随机密码生成器** | 按长度与字符集生成随机密码，显示熵与强度 |
 
 ### 设备应用
 
 | 工具 | 简介 |
 | --- | --- |
-| 🧭 **指南针** | 基于方向与姿态传感器显示实时方位角、方向和倾斜状态，支持读数锁定与校准提示 |
-| 🫧 **水平仪** | 平面水平与倾斜角双模式，支持气泡找平、角度测量、零点校准和读数锁定 |
-| 🔊 **噪音测量** | 实时测量环境噪音，近似 dB(A) 读数，支持校准偏移与噪音等级描述 |
+| 🧭 **指南针** | 显示方向、方位角与设备俯仰横滚角度，支持锁定读数 |
+| 🫧 **水平仪** | 检测平面水平度与边角倾斜度，支持零点校准与锁定读数 |
+| 🔊 **噪音测量** | 测量环境声压分贝并记录峰值与等效声级，支持校准偏移与计权切换 |
 
 ### 生活应用
 
 | 工具 | 简介 |
 | --- | --- |
-| 📅 **历史上的今天** | 时间轴浏览当日历史事件，支持日期跳转、详情展开与配图，可配置 ShowAPI 提升数据稳定性 |
-| 🎲 **做个决定** | 大转盘与摇签筒双模式，选项权重可调，主题支持增删改与 JSON 导入导出 |
-| 📏 **尺子** | 屏幕直尺与量角器，基于 ID-1 卡完成像素校准，配合相机测量实物角度 |
+| 📅 **历史上的今天** | 按时间轴浏览当日历史事件与详情，支持配置 ShowAPI appKey |
+| 🎲 **做个决定** | 转盘与摇签筒随机抽选，支持自定义主题、权重与 JSON 导入导出 |
+| 📏 **尺子** | 屏幕直尺与相机量角器，支持按 ID-1 卡片校准尺寸 |
 
 ### 计算应用
 
 | 工具 | 简介 |
 | --- | --- |
-| 💱 **汇率换算** | 多币种同时实时换算，支持货币与贵金属搜索、汇率即时更新 |
-| 🔄 **万能单位换算** | 覆盖长度、面积、体积、质量、温度、速度、时间、数据存储、压力、能量、功率、角度与频率，支持离线高精度实时换算 |
-| 🕒 **日期时间计算器** | 计算日期间隔、日期推算、年龄生日与时区换算，支持包含时间与夏令时规则 |
-| ⚖️ **BMI 计算** | 多次记录身高体重并绘制 BMI 变化曲线，分级区间着色，支持单条删除与一键清空 |
-| 💼 **工作性价比计算** | 综合薪资、工时、通勤与工作环境多维度测算工作真实性价比 |
+| 💱 **汇率换算** | 多币种与贵金属汇率换算，支持同步最新汇率 |
+| 🔄 **万能单位换算** | 支持长度、面积、质量、温度、数据等 13 类常用单位换算 |
+| 🕒 **日期时间计算器** | 日期间隔、日期推算、年龄计算与时区换算 |
+| ⚖️ **BMI 计算** | 计算 BMI 并记录历史变化趋势 |
+| 💼 **工作性价比计算** | 结合薪资、工时、通勤与环境评估工作性价比 |
 
 ### 查询应用
 
 | 工具 | 简介 |
 | --- | --- |
-| 📮 **邮编查询** | 邮编与地区双向互查，覆盖全国区县并支持十余个国家/地区 |
+| 📮 **邮编查询** | 双向查询邮政编码与地区，支持中国大陆离线库及多国邮编查询 |
 
 ### 其他应用
 
 | 工具 | 简介 |
 | --- | --- |
-| 📦 **轻应用** | 把常用网页收进应用，内置轻量 WebView 浏览与广告追踪拦截，支持长按拖动排序、手机 / 电脑模式切换，缓存、Cookie 与本地存储一键清理 |
+| 📦 **轻应用** | 收藏常用网页并在内置 WebView 中打开，支持桌面模式、拖动排序与数据清理 |
 
-> 新增工具只需在 `core/data/repository/ToolRepository.kt` 注册 `ToolItem`，
-> 并在 `navigation/KoishiNavHost.kt` 挂载对应路由，主页与搜索会自动收录。
+> 新增工具时在 `core/data/repository/ToolRepository.kt` 注册 `ToolItem`，并在 `navigation/Destinations.kt` 与 `navigation/KoishiNavHost.kt` 添加对应路由即可。
 
 ## 设计系统
 
-主题能力集中在 `core/designsystem`，通过 `KoishiTheme(appTheme, amoled, darkTheme)` 统一注入：
+界面组件与视觉令牌来自 `libs/KlickUI`，主题配置集中在 `core/designsystem`：
 
-- **多主题** · `AppTheme` 枚举驱动配色方案，每套主题在 `colorscheme/` 下独立成文件
-- **动态取色** · Android 12+ 使用 Monet API，更低版本自动回退到 preset
-- **纯黑模式** · 基于当前主题映射出 OLED 友好的纯黑表面色
-- **统一形状与组件** · `component/` 下沉淀 PillShape、工具卡片等可复用外观
+- **配色方案**：`AppTheme` 枚举映射 10 套主题，每套主题定义在 `core/designsystem/theme/colorscheme/`
+- **动态取色**：Android 12+ 支持系统 Monet 取色
+- **纯黑模式**：深色模式下可切换为 OLED 纯黑表面色
 
 ## 下载安装
 
-前往 [Releases](https://github.com/NanamiKyoka/Koishi/releases) 下载最新版 APK：
+前往 [Releases](https://github.com/NanamiKyoka/Koishi/releases) 下载 APK：
 
 | 文件 | 说明 |
 | --- | --- |
-| `Koishi-v{版本号}.apk` | 正式签名包，用于日常安装与覆盖升级 |
-| `app-debug.apk` | 由 CI 构建的调试包（applicationId 带 `.debug` 后缀，可与正式包共存） |
+| `Koishi-v{版本号}.apk` | 正式签名包 |
+| `app-debug.apk` | CI 构建的调试包（`applicationId` 带 `.debug` 后缀，可与正式包共存） |
 
 - 系统要求：**Android 8.0（API 26）及以上**
-- 首次安装需在系统设置中允许「安装未知来源应用」
-- 正式包使用固定密钥签名，可直接覆盖安装后续版本
+- 首次安装需在系统设置中允许安装未知来源应用
 
 ## 从源码构建
 
@@ -164,14 +155,14 @@ Koishi 是一个**纯本地**的 Android 工具箱。大部分工具处理都在
 | --- | --- |
 | JDK | 17 及以上 |
 | Android SDK | Platform 37（`compileSdk = 37`） |
-| Android Gradle Plugin | 9.3.1 |
+| Android Gradle Plugin | 9.4.1 |
 | Gradle | 9.6.1 |
-| Kotlin | 2.4.10 |
+| Kotlin | 2.4.21 |
 
 ### 克隆与构建
 
 ```bash
-git clone https://github.com/NanamiKyoka/Koishi.git
+git clone --recursive https://github.com/NanamiKyoka/Koishi.git
 cd Koishi
 
 # 指向本机 Android SDK
@@ -188,8 +179,7 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 
 ### 配置签名
 
-Release 构建会读取项目根目录下的 `keystore.properties`（该文件已被 `.gitignore` 排除，不会进入版本库）。
-若文件不存在，Release 任务会跳过签名，产出未签名包：
+Release 构建会读取项目根目录的 `keystore.properties`（已列入 `.gitignore`）。若文件不存在，Release 任务将产出未签名包：
 
 ```properties
 storeFile=koishi.keystore
@@ -198,11 +188,12 @@ keyAlias=koishi
 keyPassword=你的密钥口令
 ```
 
-> 也可以直接用命令行生成密钥库：
-> ```bash
-> keytool -genkeypair -v -keystore koishi.keystore -alias koishi \
->   -keyalg RSA -keysize 2048 -validity 36500
-> ```
+生成密钥库示例：
+
+```bash
+keytool -genkeypair -v -keystore koishi.keystore -alias koishi \
+  -keyalg RSA -keysize 2048 -validity 36500
+```
 
 ## 项目结构
 
@@ -212,32 +203,34 @@ Koishi/
 │   └── src/main/
 │       ├── java/com/nanami/koishi/
 │       │   ├── core/                  # 基础设施
-│       │   │   ├── crash/             # 崩溃捕获与兜底页
-│       │   │   ├── data/              # Room 统一存储、缓存、仓储
-│       │   │   ├── designsystem/      # 主题、配色方案、通用组件
+│       │   │   ├── crash/             # 崩溃捕获与崩溃页
+│       │   │   ├── data/              # Room 存储、缓存、备份同步、仓储
+│       │   │   ├── designsystem/      # 主题、配色、自适应布局、Toast 宿主
 │       │   │   ├── di/                # Koin 依赖注入模块
-│       │   │   ├── image/             # 裁剪、预览等图片基础能力
-│       │   │   ├── model/             # ToolItem / ToolCategory 等模型
-│       │   │   └── util/              # 语言包装、相册目录等工具
+│       │   │   ├── image/             # 图片裁剪、预览、选图组件
+│       │   │   ├── model/             # ToolItem / ToolCategory 模型
+│       │   │   ├── sensor/            # 传感器辅助
+│       │   │   └── util/              # 语言切换、相册目录等工具
 │       │   ├── feature/
-│       │   │   ├── home/              # 工具箱主页与底部导航
-│       │   │   ├── favorites/         # 收藏夹
-│       │   │   ├── settings/          # 设置页（外观 / 语言 / 关于）
-│       │   │   └── tools/             # 每个工具一个独立子包
-│       │   └── navigation/            # 类型安全路由与 NavHost
-│       └── res/                       # 字符串（中/英）、主题、图标
+│       │   │   ├── home/              # 工具箱主页、搜索、一言、最近使用
+│       │   │   ├── favorites/         # 收藏页
+│       │   │   ├── settings/          # 设置页（外观 / 语言 / 工具可见性 / 备份 / 更新）
+│       │   │   └── tools/             # 各独立工具子包
+│       │   └── navigation/            # 路由定义、自适应导航壳层与 NavHost
+│       └── res/                       # 字符串（values / values-en）、图标等资源
+├── libs/KlickUI/                      # UI 组件库子模块
 └── gradle/libs.versions.toml          # 依赖版本目录
 ```
 
-### 技术栈
+### 主要依赖
 
-`Kotlin` · `Jetpack Compose` · `Material 3` · `Navigation Compose` · `Room` · `Koin` · `Coroutines / Flow` ·
-`kotlinx.serialization` · `OkHttp` · `Jsoup` · `Coil` · `material-kolor` · `qrcode-kotlin` ·
-`ML Kit Barcode Scanning` · `CameraX` · `Media3 Transformer` · `AndroidX Browser (Custom Tabs)`
+`Kotlin` · `Jetpack Compose` · `KlickUI` · `Navigation Compose` · `Room` · `Koin` · `Coroutines / Flow` ·
+`kotlinx.serialization` · `OkHttp` · `Ktor` · `BouncyCastle` · `Jsoup` · `Coil` · `material-kolor` ·
+`qrcode-kotlin` · `ML Kit Barcode Scanning` · `CameraX` · `Media3` · `AndroidX Browser / WebKit`
 
 ## 开源协议
 
-基于 [Apache License 2.0](LICENSE) 发布，可自由使用、修改与分发，但请保留原始版权声明。
+基于 [Apache License 2.0](LICENSE) 发布，可自由使用、修改与分发，请保留原始版权声明。
 
 ---
 

@@ -1,12 +1,22 @@
-# Feature Tools 模块规划
+# Feature Tools
 
-本目录存放 `Koishi` 的具体独立小工具组件，遵循高内聚、低耦合原则。
+本目录按工具拆分子包，每个工具独立维护自己的 UI、状态与处理逻辑。
 
-## 推荐子包划分：
-- `ruler/`: 屏幕尺子与高精度测距
-- `converter/`: 货币汇率、度量衡单位转换
-- `dev/`: Base64/URL 编解码、哈希校验、系统开发者调试
-- `device/`: 硬件与传感器信息、手电筒、坏点检测
-- `media/`: 调色板、取色器、文本字数统计分析
+## 目录约定
 
-每个小工具为一个独立的 Composable 页面，通过强类型路由挂载至 `navigation/KoishiNavHost.kt`。
+每个工具子包通常包含：
+
+- `*Contract.kt`：UI 状态（`UiState`）与用户事件（`UiEvent`）
+- `*ViewModel.kt`：状态管理与异步任务调度
+- `*Screen.kt`：页面 Composable（使用 `KlickUI` 组件与 `LocalKoishiToastHost`）
+- `components/`：仅当前工具使用的子组件或弹窗
+- `engine/`：纯计算逻辑、协议实现、本地仓储或数据模型
+
+现有子包：`bili_cover`、`bmi_calculator`、`color_picker`、`compass`、`currency_converter`、`date_time_calculator`、`decision_maker`、`grid_split`、`image_obfuscation`、`image_search`、`image_sketch`、`image_stitching`、`lan_transfer`、`meme_maker`、`mini_apps`、`mirage_tank`、`noise_meter`、`postal_code`、`prism_tank`、`qr_tool`、`ruler`、`spirit_level`、`text_apps`、`today_in_history`、`unit_converter`、`video_to_gif`、`watermark`、`worth_calculator`。
+
+## 接入流程
+
+1. 在 `app/src/main/res/values/` 与 `values-en/` 添加工具名称、描述与页面文案
+2. 在 `core/data/repository/ToolRepository.kt` 注册 `ToolItem`
+3. 如有仓储或 ViewModel，分别注册到 `core/di/FeatureModule.kt` 与 `core/di/ViewModelModule.kt`
+4. 在 `navigation/Destinations.kt` 定义路由，并在 `navigation/KoishiNavHost.kt` 挂载页面入口
