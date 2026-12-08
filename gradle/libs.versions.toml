@@ -54,7 +54,7 @@ androidx-compose-materialIcons = { module = "androidx.compose.material:material-
 
 # Dynamic color
 materialKolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
-klick-ui = { module = "com.klickui:klick-ui", version.ref = "klick-ui" }
+klick-ui = { module = "com.nanami.klickui:klick-ui", version.ref = "klick-ui" }
 
 # Coroutines & Serialization
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
