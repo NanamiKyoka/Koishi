@@ -7,134 +7,170 @@ import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastHostState
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.ToolCardShape
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun PoetryDetailDialog(
     sentence: Hitokoto,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    visible: Boolean = true,
 ) {
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val failedText = stringResource(R.string.hitokoto_browser_failed)
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.hitokoto_dialog_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+        title = stringResource(R.string.hitokoto_dialog_title),
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.hitokoto_open_website),
+                variant = KlickButtonVariant.Surface,
+                leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                onClick = {
+                    openHitokotoWebsite(
+                        context = context,
+                        url = sentence.websiteUrl,
+                        failedText = failedText,
+                        toastHost = toastHost,
+                        scope = scope,
+                    )
+                },
+            )
+            KlickButton(
+                text = stringResource(R.string.hitokoto_refresh),
+                variant = KlickButtonVariant.Primary,
+                leadingIcon = if (isRefreshing) null else Icons.Rounded.Refresh,
+                loading = isRefreshing,
+                enabled = !isRefreshing,
+                onClick = onRefresh,
             )
         },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                SelectionContainer {
-                    Text(
-                        text = sentence.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd),
+        ) {
+            SelectionContainer {
+                KlickText(
+                    text = sentence.text,
+                    style = KlickTextStyle.TitleMedium,
+                    color = colors.onSurface,
+                )
+            }
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            KlickSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = KlickTheme.shapes.small,
+                backgroundColor = colors.canvas,
+                borderColor = colors.outline,
+                shadowEnabled = false,
+                contentPadding = PaddingValues(spacing.gutterMd),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                ) {
                     PoetryMetaRow(
                         label = stringResource(R.string.hitokoto_author_label),
-                        value = sentence.author.ifBlank { stringResource(R.string.hitokoto_unknown) }
+                        value = sentence.author.ifBlank { stringResource(R.string.hitokoto_unknown) },
+                    )
+                    KlickDivider(
+                        thickness = 1.dp,
+                        color = colors.outline.copy(alpha = 0.2f),
                     )
                     PoetryMetaRow(
                         label = stringResource(R.string.hitokoto_source_label),
-                        value = sentence.source.ifBlank { stringResource(R.string.hitokoto_unknown) }
+                        value = sentence.source.ifBlank { stringResource(R.string.hitokoto_unknown) },
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onRefresh, enabled = !isRefreshing) {
-                if (isRefreshing) {
-                    CircularProgressIndicator(
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.hitokoto_refresh))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { openHitokotoWebsite(context, sentence.websiteUrl) }) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.hitokoto_open_website))
-            }
-        },
-        shape = ToolCardShape
-    )
+        }
+    }
 }
 
 @Composable
 private fun PoetryMetaRow(label: String, value: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        KlickText(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = KlickTextStyle.LabelMedium,
+            muted = true,
         )
         Spacer(modifier = Modifier.width(10.dp))
-        Text(
+        KlickText(
             text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
+            style = KlickTextStyle.BodyMedium,
+            color = KlickTheme.colors.onSurface,
         )
     }
 }
 
-private fun openHitokotoWebsite(context: Context, url: String) {
+private fun openHitokotoWebsite(
+    context: Context,
+    url: String,
+    failedText: String,
+    toastHost: KlickToastHostState?,
+    scope: CoroutineScope,
+) {
     try {
         CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url))
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         try {
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             )
-        } catch (e: Exception) {
-            Toast.makeText(context, R.string.hitokoto_browser_failed, Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            if (toastHost != null) {
+                scope.launch {
+                    toastHost.showToast(
+                        message = failedText,
+                        tone = KlickToastTone.Error,
+                    )
+                }
+            } else {
+                Toast.makeText(context, R.string.hitokoto_browser_failed, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }
