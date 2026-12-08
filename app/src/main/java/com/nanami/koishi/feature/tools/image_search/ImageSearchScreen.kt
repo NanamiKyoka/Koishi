@@ -3,75 +3,47 @@ package com.nanami.koishi.feature.tools.image_search
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +52,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -89,16 +61,39 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickDividerOrientation
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconBadge
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickListItem
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickExpandableCard
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.PillShape
-import com.nanami.koishi.core.designsystem.ToolCardShape
 import com.nanami.koishi.core.designsystem.adaptive.LocalWindowLayoutMode
 import com.nanami.koishi.core.designsystem.adaptive.WindowLayoutMode
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.core.image.crop.rememberCropImageLauncher
 import com.nanami.koishi.feature.tools.image_search.model.EngineSearchState
 import com.nanami.koishi.feature.tools.image_search.model.EngineSearchStatus
 import com.nanami.koishi.feature.tools.image_search.model.SearchEngineEnum
 import com.nanami.koishi.feature.tools.image_search.model.SearchResultItem
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 @Composable
 fun ImageSearchRoute(
@@ -115,7 +110,6 @@ fun ImageSearchRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ImageSearchScreen(
     state: ImageSearchUiState,
@@ -124,16 +118,18 @@ fun ImageSearchScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val scrollState = rememberScrollState()
     val controlsScrollState = rememberScrollState()
     val resultsScrollState = rememberScrollState()
 
-    // 接入升级后的自由全图裁剪启动器 (默认不裁剪全选，四周自由拉伸)
     val cropLauncher = rememberCropImageLauncher { uri ->
         onEvent(ImageSearchUiEvent.OnImageSelected(uri))
     }
 
-    // 在 composable 作用域内解析文案，避免在 LaunchedEffect 中调用 stringResource
     val userMessage = state.userMessageRes?.let { msgRes ->
         if (state.userMessageArgs.isNotEmpty()) {
             stringResource(msgRes, *state.userMessageArgs.toTypedArray())
@@ -144,40 +140,35 @@ fun ImageSearchScreen(
 
     LaunchedEffect(state.userMessageRes, userMessage) {
         if (userMessage != null) {
-            Toast.makeText(context, userMessage, Toast.LENGTH_SHORT).show()
+            val tone = resolveImageSearchToastTone(state.userMessageRes)
             onEvent(ImageSearchUiEvent.OnDismissMessage)
+            coroutineScope.launch {
+                toastHost?.showToast(message = userMessage, tone = tone)
+            }
         }
     }
 
-    Scaffold(
+    val showToastError: (String) -> Unit = { errorMsg ->
+        coroutineScope.launch {
+            toastHost?.showToast(message = errorMsg, tone = KlickToastTone.Error)
+        }
+    }
+
+    KlickScaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.image_search_title),
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back)
-                        )
-                    }
-                },
+            KlickTopBar(
+                title = stringResource(R.string.image_search_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back),
                 actions = {
-                    IconButton(onClick = { onEvent(ImageSearchUiEvent.OnShowApiKeyDialog(true)) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Key,
-                            contentDescription = stringResource(R.string.image_search_saucenao_api_key)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
+                    KlickIconButton(
+                        icon = Icons.Rounded.Key,
+                        contentDescription = stringResource(R.string.image_search_saucenao_api_key),
+                        onClick = { onEvent(ImageSearchUiEvent.OnShowApiKeyDialog(true)) }
+                    )
+                }
             )
         }
     ) { paddingValues ->
@@ -185,9 +176,9 @@ fun ImageSearchScreen(
         val onPickImage = {
             cropLauncher.launch(isSquare = false, target = "image_search")
         }
-        val onOpenUrl: (String) -> Unit = { url -> openWebUrl(context, url) }
+        val onOpenUrl: (String) -> Unit = { url -> openWebUrl(context, url, showToastError) }
         val onSearchGoogleLens = {
-            launchGoogleLens(context, state.selectedImageUri)
+            launchGoogleLens(context, state.selectedImageUri, showToastError)
         }
 
         if (isExpanded) {
@@ -201,8 +192,9 @@ fun ImageSearchScreen(
                         .weight(0.9f)
                         .fillMaxHeight()
                         .verticalScroll(controlsScrollState)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .navigationBarsPadding()
+                        .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
                 ) {
                     ImageSearchControls(
                         state = state,
@@ -211,15 +203,16 @@ fun ImageSearchScreen(
                     )
                 }
 
-                VerticalDivider()
+                KlickDivider(orientation = KlickDividerOrientation.Vertical)
 
                 Column(
                     modifier = Modifier
                         .weight(1.1f)
                         .fillMaxHeight()
                         .verticalScroll(resultsScrollState)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .navigationBarsPadding()
+                        .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
                 ) {
                     ImageSearchResults(
                         state = state,
@@ -227,7 +220,7 @@ fun ImageSearchScreen(
                         onOpenUrl = onOpenUrl,
                         onSearchGoogleLens = onSearchGoogleLens
                     )
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(spacing.gutterLg))
                 }
             }
         } else {
@@ -236,8 +229,9 @@ fun ImageSearchScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
                     .verticalScroll(scrollState)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .navigationBarsPadding()
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
             ) {
                 ImageSearchControls(
                     state = state,
@@ -250,22 +244,20 @@ fun ImageSearchScreen(
                     onOpenUrl = onOpenUrl,
                     onSearchGoogleLens = onSearchGoogleLens
                 )
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(spacing.gutterLg))
             }
         }
     }
 
-    // SauceNAO API Key 配置弹窗
-    if (state.showApiKeyDialog) {
-        ApiKeyConfigDialog(
-            currentKey = state.sauceNaoApiKey,
-            onDismiss = { onEvent(ImageSearchUiEvent.OnShowApiKeyDialog(false)) },
-            onSave = { onEvent(ImageSearchUiEvent.OnSaveSauceNaoApiKey(it)) },
-            onGetKey = {
-                openWebUrl(context, "https://saucenao.com/user.php?page=search-api")
-            }
-        )
-    }
+    ApiKeyConfigDialog(
+        visible = state.showApiKeyDialog,
+        currentKey = state.sauceNaoApiKey,
+        onDismiss = { onEvent(ImageSearchUiEvent.OnShowApiKeyDialog(false)) },
+        onSave = { onEvent(ImageSearchUiEvent.OnSaveSauceNaoApiKey(it)) },
+        onGetKey = {
+            openWebUrl(context, "https://saucenao.com/user.php?page=search-api", showToastError)
+        }
+    )
 }
 
 @Composable
@@ -274,9 +266,11 @@ private fun ImageSearchControls(
     onEvent: (ImageSearchUiEvent) -> Unit,
     onPickImage: () -> Unit,
 ) {
+    val spacing = KlickTheme.spacing
+
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterLg),
     ) {
         ImagePreviewCard(
             state = state,
@@ -290,41 +284,19 @@ private fun ImageSearchControls(
             onConfigureKey = { onEvent(ImageSearchUiEvent.OnShowApiKeyDialog(true)) }
         )
 
-        Button(
-            onClick = { onEvent(ImageSearchUiEvent.OnStartSearch) },
+        KlickButton(
+            text = stringResource(
+                if (state.isSearching) R.string.image_search_searching else R.string.image_search_btn_search
+            ),
+            variant = KlickButtonVariant.Accent,
+            accent = KlickAccent.Coral,
             enabled = state.canSearch,
-            shape = PillShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary
-            )
-        ) {
-            if (state.isSearching) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.5.dp
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.image_search_searching),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Rounded.ImageSearch,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.image_search_btn_search),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            }
-        }
+            loading = state.isSearching,
+            leadingIcon = Icons.Rounded.ImageSearch,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            onClick = { onEvent(ImageSearchUiEvent.OnStartSearch) }
+        )
     }
 }
 
@@ -335,14 +307,16 @@ private fun ImageSearchResults(
     onOpenUrl: (String) -> Unit,
     onSearchGoogleLens: () -> Unit,
 ) {
+    val spacing = KlickTheme.spacing
+
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterLg),
     ) {
         AnimatedVisibility(visible = state.engineStates.isNotEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterLg),
             ) {
                 for (engine in state.selectedEngines) {
                     val engineState = state.engineStates[engine]
@@ -365,34 +339,40 @@ private fun ImageSearchResults(
     }
 }
 
-
 @Composable
 private fun ImagePreviewCard(
     state: ImageSearchUiState,
     onPickImage: () -> Unit,
     onClearImage: () -> Unit
 ) {
-    Card(
-        shape = ToolCardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        val bitmap = state.previewBitmap
-        if (bitmap != null) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val bitmap = state.previewBitmap
+
+    if (bitmap != null) {
+        KlickSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = KlickTheme.shapes.large,
+            backgroundColor = colors.surface,
+            borderColor = colors.outline,
+            contentPadding = PaddingValues(spacing.gutterLg)
+        ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(220.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clip(KlickTheme.shapes.medium)
+                        .background(colors.canvas)
+                        .border(
+                            width = KlickTheme.elevation.borderWidth,
+                            color = colors.outline,
+                            shape = KlickTheme.shapes.medium
+                        )
                 ) {
                     Image(
                         bitmap = bitmap.asImageBitmap(),
@@ -402,97 +382,38 @@ private fun ImagePreviewCard(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(
-                        onClick = onPickImage,
-                        shape = PillShape,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AddPhotoAlternate,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.image_search_change_image))
-                    }
-
-                    TextButton(
-                        onClick = onClearImage,
-                        shape = PillShape
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Clear,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(stringResource(R.string.image_search_clear_image))
-                    }
-                }
-            }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onPickImage)
-                    .padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(64.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.AddPhotoAlternate,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = stringResource(R.string.image_search_empty_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = stringResource(R.string.image_search_empty_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Button(
-                    onClick = onPickImage,
-                    shape = PillShape
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AddPhotoAlternate,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                    KlickButton(
+                        text = stringResource(R.string.image_search_change_image),
+                        variant = KlickButtonVariant.Surface,
+                        leadingIcon = Icons.Rounded.AddPhotoAlternate,
+                        modifier = Modifier.weight(1f),
+                        onClick = onPickImage
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.image_search_select_image))
+
+                    KlickButton(
+                        text = stringResource(R.string.image_search_clear_image),
+                        variant = KlickButtonVariant.Ghost,
+                        leadingIcon = Icons.Rounded.Clear,
+                        onClick = onClearImage
+                    )
                 }
             }
         }
+    } else {
+        KlickEmptyState(
+            title = stringResource(R.string.image_search_empty_title),
+            subtitle = stringResource(R.string.image_search_empty_desc),
+            icon = Icons.Rounded.AddPhotoAlternate,
+            accent = KlickAccent.Coral,
+            actionText = stringResource(R.string.image_search_select_image),
+            actionVariant = KlickButtonVariant.Accent,
+            onAction = onPickImage
+        )
     }
 }
 
@@ -503,86 +424,59 @@ private fun SearchEnginesCard(
     onToggleEngine: (SearchEngineEnum) -> Unit,
     onConfigureKey: () -> Unit
 ) {
-    Card(
-        shape = ToolCardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier.fillMaxWidth()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        borderColor = colors.outline,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                KlickText(
                     text = stringResource(R.string.image_search_engines_label),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                    style = KlickTextStyle.TitleMedium,
+                    color = colors.onSurface
                 )
 
                 if (state.selectedEngines.contains(SearchEngineEnum.SAUCENAO)) {
                     val hasKey = state.sauceNaoApiKey.isNotBlank()
-                    AssistChip(
-                        onClick = onConfigureKey,
-                        shape = PillShape,
-                        label = {
-                            Text(
-                                text = stringResource(
-                                    if (hasKey) R.string.image_search_saucenao_key_configured
-                                    else R.string.image_search_saucenao_key_not_configured
-                                ),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Key,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        },
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = if (hasKey) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            labelColor = if (hasKey) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            leadingIconContentColor = if (hasKey) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    KlickChip(
+                        label = stringResource(
+                            if (hasKey) R.string.image_search_saucenao_key_configured
+                            else R.string.image_search_saucenao_key_not_configured
+                        ),
+                        selected = hasKey,
+                        leadingIcon = Icons.Rounded.Key,
+                        selectedAccent = KlickAccent.Mint,
+                        onClick = onConfigureKey
                     )
                 }
             }
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 for (engine in SearchEngineEnum.entries) {
                     val isSelected = state.selectedEngines.contains(engine)
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(engine.displayNameRes),
                         selected = isSelected,
-                        onClick = { onToggleEngine(engine) },
-                        shape = PillShape,
-                        label = {
-                            Text(stringResource(engine.displayNameRes))
-                        },
-                        leadingIcon = if (isSelected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        } else null,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        leadingIcon = if (isSelected) Icons.Rounded.Check else null,
+                        selectedAccent = KlickAccent.Coral,
+                        onClick = { onToggleEngine(engine) }
                     )
                 }
             }
@@ -599,250 +493,182 @@ private fun EngineResultSection(
     onConfigureEngine: () -> Unit,
     onSearchGoogleLens: () -> Unit
 ) {
-    Card(
-        shape = ToolCardShape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ),
-        modifier = Modifier.fillMaxWidth()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickExpandableCard(
+        title = stringResource(engineState.engine.displayNameRes),
+        expanded = !isCollapsed,
+        onExpandedChange = { onToggleCollapse() },
+        count = engineState.results.size.takeIf { it > 0 },
+        badgeAccent = KlickAccent.Coral,
+        shape = KlickTheme.shapes.large
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // 引擎标题栏：支持点击折叠/展开，并去除了右侧多余说明小字
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onToggleCollapse)
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(engineState.engine.displayNameRes),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                    )
+        when (engineState.status) {
+            EngineSearchStatus.IDLE -> {
+                KlickText(
+                    text = stringResource(R.string.image_search_engine_status_idle),
+                    style = KlickTextStyle.BodyMedium,
+                    muted = true
+                )
+            }
 
-                    if (engineState.results.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Surface(
-                            shape = PillShape,
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = "${engineState.results.size}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-
-                IconButton(
-                    onClick = onToggleCollapse,
-                    modifier = Modifier.size(28.dp)
+            EngineSearchStatus.SEARCHING -> {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = spacing.gutterMd),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (isCollapsed) Icons.Rounded.ExpandMore else Icons.Rounded.ExpandLess,
-                        contentDescription = stringResource(
-                            if (isCollapsed) R.string.image_search_expand else R.string.image_search_collapse
-                        ),
-                        modifier = Modifier.size(20.dp)
+                    KlickLoadingIndicator(
+                        size = 20.dp,
+                        strokeWidth = 2.5.dp,
+                        accent = KlickAccent.Coral
+                    )
+                    Spacer(modifier = Modifier.width(spacing.gutterMd))
+                    KlickText(
+                        text = stringResource(R.string.image_search_engine_status_searching),
+                        style = KlickTextStyle.BodyMedium,
+                        muted = true
                     )
                 }
             }
 
-            AnimatedVisibility(
-                visible = !isCollapsed,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Column(
+            EngineSearchStatus.SUCCESS -> {
+                if (engineState.engine == SearchEngineEnum.GOOGLE_LENS) {
+                    GoogleLensActionCard(onSearchLens = onSearchGoogleLens)
+                } else if (engineState.results.isEmpty()) {
+                    KlickText(
+                        text = stringResource(R.string.image_search_engine_status_empty),
+                        style = KlickTextStyle.BodyMedium,
+                        muted = true
+                    )
+                } else {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+                    ) {
+                        for (item in engineState.results) {
+                            SearchResultCard(
+                                item = item,
+                                onOpenUrl = onOpenUrl
+                            )
+                        }
+                    }
+                }
+            }
+
+            EngineSearchStatus.EMPTY -> {
+                KlickText(
+                    text = stringResource(R.string.image_search_engine_status_empty),
+                    style = KlickTextStyle.BodyMedium,
+                    muted = true
+                )
+            }
+
+            EngineSearchStatus.ERROR -> {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                    val errorMsg = engineState.errorMessageRes?.let { stringResource(it) }
+                        ?: engineState.errorMessage
+                        ?: stringResource(R.string.image_search_error_network)
+                    KlickText(
+                        text = stringResource(R.string.image_search_engine_status_error, errorMsg),
+                        style = KlickTextStyle.BodyMedium,
+                        color = colors.accentCoral
+                    )
+                    engineState.fallbackUrl?.let { url ->
+                        KlickButton(
+                            text = stringResource(R.string.image_search_fallback_web),
+                            variant = KlickButtonVariant.Surface,
+                            leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                            onClick = { onOpenUrl(url) }
+                        )
+                    }
+                }
+            }
+
+            EngineSearchStatus.CONFIG_REQUIRED -> {
+                KlickSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    shape = KlickTheme.shapes.medium,
+                    backgroundColor = colors.canvas,
+                    borderColor = colors.outline,
+                    shadowEnabled = false,
+                    contentPadding = PaddingValues(spacing.gutterMd)
                 ) {
-                    when (engineState.status) {
-                        EngineSearchStatus.IDLE -> {
-                            Text(
-                                text = stringResource(R.string.image_search_engine_status_idle),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KlickIconBadge(
+                                icon = Icons.Rounded.Key,
+                                accent = KlickAccent.Yellow,
+                                size = 32.dp,
+                                iconSize = 18.dp,
+                                bordered = true
+                            )
+                            Spacer(modifier = Modifier.width(spacing.gutterSm))
+                            KlickText(
+                                text = engineState.errorMessageRes?.let { stringResource(it) }
+                                    ?: stringResource(R.string.image_search_engine_status_config_required),
+                                style = KlickTextStyle.LabelSmall,
+                                color = colors.onSurface,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                        EngineSearchStatus.SEARCHING -> {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Text(
-                                    text = stringResource(R.string.image_search_engine_status_searching),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                        }
-                        EngineSearchStatus.SUCCESS -> {
-                            if (engineState.engine == SearchEngineEnum.GOOGLE_LENS) {
-                                GoogleLensActionCard(
-                                    onSearchLens = onSearchGoogleLens
-                                )
-                            } else if (engineState.results.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.image_search_engine_status_empty),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            } else {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    for (item in engineState.results) {
-                                        SearchResultCard(
-                                            item = item,
-                                            onOpenUrl = onOpenUrl
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        EngineSearchStatus.EMPTY -> {
-                            Text(
-                                text = stringResource(R.string.image_search_engine_status_empty),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                        KlickButton(
+                            text = stringResource(R.string.image_search_saucenao_configure_action),
+                            variant = KlickButtonVariant.Accent,
+                            accent = KlickAccent.Coral,
+                            leadingIcon = Icons.Rounded.Key,
+                            onClick = onConfigureEngine
+                        )
+                    }
+                }
+            }
+
+            EngineSearchStatus.FALLBACK_REQUIRED -> {
+                KlickSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = KlickTheme.shapes.medium,
+                    backgroundColor = colors.canvas,
+                    borderColor = colors.accentCoral,
+                    shadowEnabled = false,
+                    contentPadding = PaddingValues(spacing.gutterMd)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            KlickIconBadge(
+                                icon = Icons.Rounded.WarningAmber,
+                                accent = KlickAccent.Coral,
+                                size = 32.dp,
+                                iconSize = 18.dp,
+                                bordered = true
+                            )
+                            Spacer(modifier = Modifier.width(spacing.gutterSm))
+                            val fallbackText = engineState.errorMessageRes?.let { stringResource(it) }
+                                ?: engineState.errorMessage
+                                ?: stringResource(R.string.image_search_engine_status_fallback)
+                            KlickText(
+                                text = fallbackText,
+                                style = KlickTextStyle.LabelSmall,
+                                color = colors.onSurface,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                        EngineSearchStatus.ERROR -> {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                val errorMsg = engineState.errorMessageRes?.let { stringResource(it) }
-                                    ?: engineState.errorMessage
-                                    ?: stringResource(R.string.image_search_error_network)
-                                Text(
-                                    text = stringResource(R.string.image_search_engine_status_error, errorMsg),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                                engineState.fallbackUrl?.let { url ->
-                                    OutlinedButton(
-                                        onClick = { onOpenUrl(url) },
-                                        shape = PillShape
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.image_search_fallback_web))
-                                    }
-                                }
-                            }
-                        }
-                        EngineSearchStatus.CONFIG_REQUIRED -> {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Key,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = engineState.errorMessageRes?.let { stringResource(it) }
-                                                ?: stringResource(R.string.image_search_engine_status_config_required),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                                        )
-                                    }
 
-                                    Button(
-                                        onClick = onConfigureEngine,
-                                        shape = PillShape
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Key,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(stringResource(R.string.image_search_saucenao_configure_action))
-                                    }
-                                }
-                            }
-                        }
-                        EngineSearchStatus.FALLBACK_REQUIRED -> {
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.WarningAmber,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        val fallbackText = engineState.errorMessageRes?.let { stringResource(it) }
-                                            ?: engineState.errorMessage
-                                            ?: stringResource(R.string.image_search_engine_status_fallback)
-                                        Text(
-                                            text = fallbackText,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onErrorContainer
-                                        )
-                                    }
-
-                                    engineState.fallbackUrl?.let { url ->
-                                        Button(
-                                            onClick = { onOpenUrl(url) },
-                                            shape = PillShape,
-                                            colors = ButtonDefaults.buttonColors(
-                                                containerColor = MaterialTheme.colorScheme.error
-                                            )
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text(stringResource(R.string.image_search_fallback_web))
-                                        }
-                                    }
-                                }
-                            }
+                        engineState.fallbackUrl?.let { url ->
+                            KlickButton(
+                                text = stringResource(R.string.image_search_fallback_web),
+                                variant = KlickButtonVariant.Destructive,
+                                leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                onClick = { onOpenUrl(url) }
+                            )
                         }
                     }
                 }
@@ -856,20 +682,21 @@ private fun SearchResultCard(
     item: SearchResultItem,
     onOpenUrl: (String) -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        modifier = Modifier.fillMaxWidth()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = colors.canvas,
+        borderColor = colors.outline,
+        onClick = item.sourceUrl?.let { url -> { onOpenUrl(url) } },
+        contentPadding = PaddingValues(spacing.gutterMd)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
-            // 缩略图 (Coil 异步加载)
             if (!item.thumbnailUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
@@ -881,16 +708,20 @@ private fun SearchResultCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(88.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clip(KlickTheme.shapes.small)
+                        .background(colors.surface)
+                        .border(
+                            width = KlickTheme.elevation.borderWidth,
+                            color = colors.outline,
+                            shape = KlickTheme.shapes.small
+                        )
                 )
             }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterXs)
             ) {
-                // 相似度标签与标题
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -902,9 +733,10 @@ private fun SearchResultCard(
                             else -> stringResource(R.string.image_search_unknown_title)
                         }
                     }
-                    Text(
+                    KlickText(
                         text = displayTitle,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = KlickTextStyle.TitleMedium,
+                        color = colors.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -916,51 +748,40 @@ private fun SearchResultCard(
                     }
                 }
 
-                // 作者
                 if (!item.author.isNullOrBlank()) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.image_search_author, item.author),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                // 额外信息 (如番剧集数时间轴、Pixiv ID 等，使用 StringRes 本地化)
                 for (extra in item.extraInfo) {
-                    Text(
+                    KlickText(
                         text = "${stringResource(extra.first)}: ${extra.second}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                // 来源链接按钮
                 if (!item.sourceUrl.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
-                    TextButton(
-                        onClick = { onOpenUrl(item.sourceUrl) },
-                        shape = PillShape,
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (item.engine == SearchEngineEnum.TRACE_MOE) {
-                                stringResource(R.string.image_search_open_anilist)
-                            } else {
-                                stringResource(R.string.image_search_open_source)
-                            },
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
+                    KlickButton(
+                        text = if (item.engine == SearchEngineEnum.TRACE_MOE) {
+                            stringResource(R.string.image_search_open_anilist)
+                        } else {
+                            stringResource(R.string.image_search_open_source)
+                        },
+                        variant = KlickButtonVariant.Ghost,
+                        leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.align(Alignment.End),
+                        onClick = { onOpenUrl(item.sourceUrl) }
+                    )
                 }
             }
         }
@@ -969,140 +790,115 @@ private fun SearchResultCard(
 
 @Composable
 private fun SimilarityBadge(similarity: Float) {
-    val (bgColor, textColor) = when {
-        similarity >= 85f -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-        similarity >= 65f -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = when {
+        similarity >= 85f -> KlickAccent.Mint
+        similarity >= 65f -> KlickAccent.Yellow
+        else -> null
     }
 
-    Surface(
-        shape = PillShape,
-        color = bgColor
-    ) {
-        Text(
-            text = String.format(java.util.Locale.US, "%.1f%%", similarity),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = textColor,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-        )
-    }
+    KlickStatusBadge(
+        text = String.format(Locale.US, "%.1f%%", similarity),
+        accent = accent,
+        backgroundColor = if (accent == null) KlickTheme.colors.surface else null
+    )
 }
 
 @Composable
 private fun GoogleLensActionCard(
     onSearchLens: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = onSearchLens,
-                shape = PillShape,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.image_search_google_lens_action))
-            }
-        }
-    }
+    KlickListItem(
+        headline = stringResource(R.string.image_search_google_lens_action),
+        supportingText = stringResource(R.string.image_search_engine_google_lens),
+        leading = {
+            KlickIconBadge(
+                icon = Icons.Rounded.ImageSearch,
+                accent = KlickAccent.Coral,
+                size = 38.dp,
+                iconSize = 20.dp,
+                bordered = true
+            )
+        },
+        trailing = {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+        },
+        backgroundColor = KlickTheme.colors.canvas,
+        onClick = onSearchLens
+    )
 }
 
 @Composable
 private fun ApiKeyConfigDialog(
+    visible: Boolean,
     currentKey: String,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
     onGetKey: () -> Unit
 ) {
-    var keyInput by remember { mutableStateOf(currentKey) }
+    val spacing = KlickTheme.spacing
+    var keyInput by remember(currentKey, visible) { mutableStateOf(currentKey) }
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = {
-            Text(stringResource(R.string.image_search_api_key_dialog_title))
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = stringResource(R.string.image_search_api_key_dialog_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+        title = stringResource(R.string.image_search_api_key_dialog_title),
+        confirmText = stringResource(R.string.image_search_api_key_save),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmEnabled = keyInput.isNotBlank(),
+        confirmAccent = KlickAccent.Coral,
+        onConfirm = { onSave(keyInput) }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+            KlickText(
+                text = stringResource(R.string.image_search_api_key_dialog_desc),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
 
-                OutlinedTextField(
-                    value = keyInput,
-                    onValueChange = { keyInput = it },
-                    label = { Text(stringResource(R.string.image_search_saucenao_api_key)) },
-                    placeholder = { Text(stringResource(R.string.image_search_api_key_hint)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        focusedLabelColor = MaterialTheme.colorScheme.primary,
-                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
+            KlickTextField(
+                value = keyInput,
+                onValueChange = { keyInput = it },
+                label = stringResource(R.string.image_search_saucenao_api_key),
+                placeholder = stringResource(R.string.image_search_api_key_hint),
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
 
-                TextButton(
-                    onClick = onGetKey,
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.image_search_api_key_get))
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(keyInput) },
-                shape = PillShape,
-                enabled = keyInput.isNotBlank()
-            ) {
-                Text(stringResource(R.string.image_search_api_key_save))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shape = PillShape
-            ) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
+            KlickButton(
+                text = stringResource(R.string.image_search_api_key_get),
+                variant = KlickButtonVariant.Ghost,
+                leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.align(Alignment.End),
+                onClick = onGetKey
+            )
         }
-    )
+    }
 }
 
-/**
- * 唤起系统 Google 应用或 Google Lens 应用直接以图搜图
- */
-private fun launchGoogleLens(context: Context, imageUri: Uri?) {
+private fun resolveImageSearchToastTone(@StringRes messageRes: Int?): KlickToastTone = when (messageRes) {
+    R.string.image_search_key_saved -> KlickToastTone.Success
+    R.string.image_search_need_image,
+    R.string.image_search_need_engine -> KlickToastTone.Warning
+    R.string.image_search_error_read_image,
+    R.string.image_search_error_load_image -> KlickToastTone.Error
+    else -> KlickToastTone.Default
+}
+
+private fun launchGoogleLens(
+    context: Context,
+    imageUri: Uri?,
+    onError: (String) -> Unit
+) {
     if (imageUri != null) {
         val shareUri = if (imageUri.scheme == "file") {
             try {
@@ -1112,14 +908,13 @@ private fun launchGoogleLens(context: Context, imageUri: Uri?) {
                     "${context.packageName}.fileprovider",
                     file
                 )
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 imageUri
             }
         } else {
             imageUri
         }
 
-        // 1. 尝试直接拉起独立 Google Lens 应用 (com.google.ar.lens)
         val lensIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/*"
             putExtra(Intent.EXTRA_STREAM, shareUri)
@@ -1131,7 +926,6 @@ private fun launchGoogleLens(context: Context, imageUri: Uri?) {
             return
         }
 
-        // 2. 尝试拉起 Google 主应用内置 Lens (com.google.android.googlequicksearchbox)
         val googleAppIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/*"
             putExtra(Intent.EXTRA_STREAM, shareUri)
@@ -1143,7 +937,6 @@ private fun launchGoogleLens(context: Context, imageUri: Uri?) {
             return
         }
 
-        // 3. 尝试通用分享选择器 (允许用户选择 Lens 或其他搜图应用)
         try {
             val chooser = Intent.createChooser(
                 Intent(Intent.ACTION_SEND).apply {
@@ -1160,17 +953,17 @@ private fun launchGoogleLens(context: Context, imageUri: Uri?) {
         } catch (_: Exception) {}
     }
 
-    // 4. 网页版降级唤起
-    openWebUrl(context, "https://lens.google.com/")
+    openWebUrl(context, "https://lens.google.com/", onError)
 }
 
-/**
- * 使用 Custom Tabs 打开链接，如不支持则唤起系统浏览器
- */
-private fun openWebUrl(context: Context, url: String) {
-    // 防御：解析层已过滤非 http(s) 候选，这里再兜一层，避免把自然语言文本当成网址
+private fun openWebUrl(
+    context: Context,
+    url: String,
+    onError: (String) -> Unit
+) {
+    val errorText = context.getString(R.string.image_search_error_browser)
     if (!url.startsWith("http://", ignoreCase = true) && !url.startsWith("https://", ignoreCase = true)) {
-        Toast.makeText(context, context.getString(R.string.image_search_error_browser), Toast.LENGTH_SHORT).show()
+        onError(errorText)
         return
     }
     try {
@@ -1186,7 +979,7 @@ private fun openWebUrl(context: Context, url: String) {
             }
             context.startActivity(intent)
         } catch (_: Exception) {
-            Toast.makeText(context, context.getString(R.string.image_search_error_browser), Toast.LENGTH_SHORT).show()
+            onError(errorText)
         }
     }
 }

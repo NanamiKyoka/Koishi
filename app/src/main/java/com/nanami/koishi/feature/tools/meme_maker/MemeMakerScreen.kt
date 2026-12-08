@@ -1,16 +1,18 @@
 package com.nanami.koishi.feature.tools.meme_maker
 
+import android.content.Context
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,36 +23,19 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.TextFields
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,13 +43,30 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.PillShape
 import com.nanami.koishi.core.designsystem.adaptive.LocalWindowLayoutMode
 import com.nanami.koishi.core.designsystem.adaptive.WindowLayoutMode
 import com.nanami.koishi.core.designsystem.component.ClassicColorPickerDialog
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.core.image.preview.ImagePreviewDialog
 import com.nanami.koishi.core.util.AlbumFolders
 import com.nanami.koishi.feature.tools.meme_maker.components.ForegroundMaskPanel
@@ -72,6 +74,7 @@ import com.nanami.koishi.feature.tools.meme_maker.components.StickerCanvas
 import com.nanami.koishi.feature.tools.meme_maker.components.StickerLibraryPanel
 import com.nanami.koishi.feature.tools.meme_maker.components.StickerTuningPanel
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeTextFont
+import kotlinx.coroutines.launch
 
 @Composable
 fun MemeMakerRoute(
@@ -81,11 +84,16 @@ fun MemeMakerRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { message ->
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+            val tone = resolveMemeMakerToastTone(context, message)
             viewModel.onEvent(MemeMakerUiEvent.OnDismissMessage)
+            coroutineScope.launch {
+                toastHost?.showToast(message = message, tone = tone)
+            }
         }
     }
 
@@ -119,7 +127,6 @@ fun MemeMakerRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MemeMakerScreen(
     state: MemeMakerUiState,
@@ -129,29 +136,29 @@ fun MemeMakerScreen(
     onPickLocalSticker: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val selectedSticker = state.selectedSticker
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
 
-    Scaffold(
+    KlickScaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.meme_maker_title)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(imageVector = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-                    }
-                },
+            KlickTopBar(
+                title = stringResource(R.string.meme_maker_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back),
                 actions = {
-                    IconButton(onClick = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(true)) }) {
-                        Icon(imageVector = Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null)
-                    }
-                    IconButton(onClick = { onEvent(MemeMakerUiEvent.OnSavePng) }) {
-                        Icon(imageVector = Icons.Rounded.Save, contentDescription = null)
-                    }
+                    KlickIconButton(
+                        icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = stringResource(R.string.meme_help_title),
+                        onClick = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(true)) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.Save,
+                        contentDescription = stringResource(R.string.image_preview_save),
+                        backgroundColor = colors.accentCoral,
+                        onClick = { onEvent(MemeMakerUiEvent.OnSavePng) }
+                    )
                 }
             )
         }
@@ -160,13 +167,13 @@ fun MemeMakerScreen(
         val contentModifier = Modifier
             .fillMaxSize()
             .padding(padding)
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = spacing.pageMargin)
             .navigationBarsPadding()
 
         if (isExpanded) {
             Row(
                 modifier = contentModifier,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd),
             ) {
                 MemeCanvasArea(
                     state = state,
@@ -180,7 +187,7 @@ fun MemeMakerScreen(
                     modifier = Modifier
                         .width(380.dp)
                         .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                 ) {
                     Box(
                         modifier = Modifier
@@ -206,7 +213,7 @@ fun MemeMakerScreen(
         } else {
             Column(
                 modifier = contentModifier,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm),
             ) {
                 MemeCanvasArea(
                     state = state,
@@ -232,21 +239,22 @@ fun MemeMakerScreen(
     }
 
     val editingStickerId = state.textEditorStickerId
-    if (editingStickerId != null) {
-        TextStickerEditorDialog(
-            text = state.editorText,
-            font = state.editorFont,
-            strokeEnabled = state.editorStrokeEnabled,
-            color = state.editorColor,
-            strokeColor = state.editorStrokeColor,
-            onTextChanged = { onEvent(MemeMakerUiEvent.OnEditorTextChanged(it)) },
-            onFontChanged = { onEvent(MemeMakerUiEvent.OnEditorFontChanged(it)) },
-            onStrokeToggled = { onEvent(MemeMakerUiEvent.OnEditorStrokeToggled(it)) },
-            onPickColor = { onEvent(MemeMakerUiEvent.OnOpenColorPicker(it)) },
-            onDeleteSticker = { onEvent(MemeMakerUiEvent.OnDeleteSticker(editingStickerId)) },
-            onDismiss = { onEvent(MemeMakerUiEvent.OnCloseTextEditor) }
-        )
-    }
+    TextStickerEditorDialog(
+        visible = editingStickerId != null,
+        text = state.editorText,
+        font = state.editorFont,
+        strokeEnabled = state.editorStrokeEnabled,
+        color = state.editorColor,
+        strokeColor = state.editorStrokeColor,
+        onTextChanged = { onEvent(MemeMakerUiEvent.OnEditorTextChanged(it)) },
+        onFontChanged = { onEvent(MemeMakerUiEvent.OnEditorFontChanged(it)) },
+        onStrokeToggled = { onEvent(MemeMakerUiEvent.OnEditorStrokeToggled(it)) },
+        onPickColor = { onEvent(MemeMakerUiEvent.OnOpenColorPicker(it)) },
+        onDeleteSticker = {
+            editingStickerId?.let { onEvent(MemeMakerUiEvent.OnDeleteSticker(it)) }
+        },
+        onDismiss = { onEvent(MemeMakerUiEvent.OnCloseTextEditor) }
+    )
 
     state.colorTarget?.let { target ->
         ClassicColorPickerDialog(
@@ -261,16 +269,19 @@ fun MemeMakerScreen(
         )
     }
 
-    if (state.showHelpDialog) {
-        AlertDialog(
-            onDismissRequest = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(false)) },
-            title = { Text(stringResource(R.string.meme_help_title)) },
-            text = { Text(stringResource(R.string.meme_help_content)) },
-            confirmButton = {
-                TextButton(onClick = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(false)) }) {
-                    Text(stringResource(R.string.meme_confirm))
-                }
-            }
+    KlickModalDialog(
+        visible = state.showHelpDialog,
+        onDismissRequest = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(false)) },
+        title = stringResource(R.string.meme_help_title),
+        confirmText = stringResource(R.string.meme_confirm),
+        showDismissButton = false,
+        confirmAccent = KlickAccent.Coral,
+        onConfirm = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(false)) }
+    ) {
+        KlickText(
+            text = stringResource(R.string.meme_help_content),
+            style = KlickTextStyle.BodyMedium,
+            muted = true
         )
     }
 
@@ -283,12 +294,16 @@ fun MemeMakerScreen(
         )
     }
 
-    if (state.isProcessing && state.progressStage.isNotBlank()) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(state.progressStage) },
-            text = { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) },
-            confirmButton = {}
+    KlickModalDialog(
+        visible = state.isProcessing && state.progressStage.isNotBlank(),
+        onDismissRequest = {},
+        title = state.progressStage.ifBlank { stringResource(R.string.meme_maker_title) },
+        dismissOnClickOutside = false,
+        footer = {}
+    ) {
+        KlickProgressBar(
+            accent = KlickAccent.Coral,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -391,11 +406,13 @@ private fun MemeToolbar(
     onEvent: (MemeMakerUiEvent) -> Unit,
     onPickBackground: () -> Unit,
 ) {
+    val spacing = KlickTheme.spacing
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(bottom = spacing.gutterSm),
+        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
     ) {
         ToolBarButton(
             icon = Icons.Rounded.Layers,
@@ -430,7 +447,6 @@ private fun MemeToolbar(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ToolBarButton(
     icon: ImageVector,
@@ -440,44 +456,48 @@ private fun ToolBarButton(
     emphasized: Boolean = false,
     onLongClick: (() -> Unit)? = null
 ) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (emphasized) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
-        contentColor = if (emphasized) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        modifier = modifier
-            .height(58.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+    val colors = KlickTheme.colors
+    val backgroundColor = if (emphasized) colors.accentCoral else colors.surface
+    val contentColor = colors.contentColorFor(backgroundColor)
+    val borderColor = if (emphasized) colors.outlineAccent else colors.outline
+
+    KlickSurface(
+        modifier = modifier.height(56.dp),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = backgroundColor,
+        contentColor = contentColor,
+        borderColor = borderColor,
+        onClick = onClick,
+        onLongClick = onLongClick,
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
+                tint = contentColor,
                 modifier = Modifier.size(20.dp)
             )
-            Text(
+            KlickText(
                 text = stringResource(labelRes),
-                style = MaterialTheme.typography.labelSmall,
+                style = KlickTextStyle.LabelSmall,
+                color = contentColor,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TextStickerEditorDialog(
+    visible: Boolean,
     text: String,
     font: MemeTextFont,
     strokeEnabled: Boolean,
@@ -490,74 +510,85 @@ private fun TextStickerEditorDialog(
     onDeleteSticker: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    val spacing = KlickTheme.spacing
+
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.meme_text_editor_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        title = stringResource(R.string.meme_text_editor_title),
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.meme_text_delete_sticker),
+                variant = KlickButtonVariant.Destructive,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                onClick = onDeleteSticker
+            )
+            KlickButton(
+                text = stringResource(R.string.meme_confirm),
+                variant = KlickButtonVariant.Accent,
+                accent = KlickAccent.Coral,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                onClick = onDismiss
+            )
+        }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+            KlickTextField(
+                value = text,
+                onValueChange = onTextChanged,
+                label = stringResource(R.string.meme_text_hint),
+                singleLine = false,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            KlickText(
+                text = stringResource(R.string.meme_text_font),
+                style = KlickTextStyle.LabelMedium
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = onTextChanged,
-                    label = { Text(stringResource(R.string.meme_text_hint)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Text(
-                    text = stringResource(R.string.meme_text_font),
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MemeTextFont.entries.forEach { item ->
-                        FilterChip(
-                            selected = font == item,
-                            onClick = { onFontChanged(item) },
-                            label = { Text(stringResource(item.labelRes)) }
-                        )
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.meme_text_stroke),
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(checked = strokeEnabled, onCheckedChange = onStrokeToggled)
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ColorButton(
-                        label = stringResource(R.string.meme_text_color),
-                        color = color,
-                        onClick = { onPickColor(MemeColorTarget.TEXT) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    ColorButton(
-                        label = stringResource(R.string.meme_text_stroke_color),
-                        color = strokeColor,
-                        onClick = { onPickColor(MemeColorTarget.STROKE) },
-                        modifier = Modifier.weight(1f)
+                MemeTextFont.entries.forEach { item ->
+                    KlickChip(
+                        label = stringResource(item.labelRes),
+                        selected = font == item,
+                        selectedAccent = KlickAccent.Coral,
+                        onClick = { onFontChanged(item) }
                     )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.meme_confirm))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                KlickText(
+                    text = stringResource(R.string.meme_text_stroke),
+                    style = KlickTextStyle.LabelMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                KlickSwitch(
+                    checked = strokeEnabled,
+                    onCheckedChange = onStrokeToggled,
+                    checkedAccent = KlickAccent.Coral
+                )
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDeleteSticker) {
-                Text(
-                    text = stringResource(R.string.meme_text_delete_sticker),
-                    color = MaterialTheme.colorScheme.error
+
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+                ColorButton(
+                    label = stringResource(R.string.meme_text_color),
+                    color = color,
+                    onClick = { onPickColor(MemeColorTarget.TEXT) },
+                    modifier = Modifier.weight(1f)
+                )
+                ColorButton(
+                    label = stringResource(R.string.meme_text_stroke_color),
+                    color = strokeColor,
+                    onClick = { onPickColor(MemeColorTarget.STROKE) },
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -567,13 +598,50 @@ private fun ColorButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedButton(onClick = onClick, shape = PillShape, modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .size(18.dp)
-                .background(Color(color), PillShape)
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(label, maxLines = 1)
+    val colors = KlickTheme.colors
+
+    KlickSurface(
+        modifier = modifier,
+        shape = CircleShape,
+        backgroundColor = colors.surface,
+        borderColor = colors.outline,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .background(Color(color), CircleShape)
+                    .border(
+                        width = KlickTheme.elevation.borderWidth,
+                        color = colors.outline,
+                        shape = CircleShape
+                    )
+            )
+            Spacer(Modifier.width(6.dp))
+            KlickText(
+                text = label,
+                style = KlickTextStyle.LabelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
+}
+
+private fun resolveMemeMakerToastTone(context: Context, message: String): KlickToastTone = when {
+    message == context.getString(R.string.meme_saved_image_success) ||
+        message.contains("已下载") -> KlickToastTone.Success
+    message == context.getString(R.string.meme_need_background) ||
+        message == context.getString(R.string.meme_need_content) -> KlickToastTone.Warning
+    message == context.getString(R.string.meme_image_read_failed) ||
+        message == context.getString(R.string.meme_sticker_unavailable) ||
+        message == context.getString(R.string.meme_asset_download_failed) ||
+        message == context.getString(R.string.meme_save_failed) -> KlickToastTone.Error
+    else -> KlickToastTone.Default
 }
