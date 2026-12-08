@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,20 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -54,16 +42,22 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import kotlin.math.roundToInt
 
 /**
  * 经典专业 2D 平面色板 (Classic 2D Area) + 单轴滑杆 (Hue & Alpha) + RGB/HEX 双向输入
- * 严格遵循 Material 3 设计规范与主题自适应
  */
 @Composable
 fun ClassicColorPicker(
@@ -71,7 +65,9 @@ fun ClassicColorPicker(
     onColorChanged: (Color) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 提取初始 HSV 与 Alpha
+    val colors = KlickTheme.colors
+    val elevation = KlickTheme.elevation
+
     val initialHsv = remember(initialColor) {
         val hsv = FloatArray(3)
         AndroidColor.colorToHSV(initialColor.toArgb(), hsv)
@@ -83,25 +79,21 @@ fun ClassicColorPicker(
     var value by remember { mutableFloatStateOf(initialHsv[2]) }
     var alpha by remember { mutableFloatStateOf(initialColor.alpha) }
 
-    // 计算当前颜色
     val currentColor = remember(hue, saturation, value, alpha) {
         Color.hsv(hue.coerceIn(0f, 360f), saturation.coerceIn(0f, 1f), value.coerceIn(0f, 1f), alpha.coerceIn(0f, 1f))
     }
 
-    // 触发外部回调
     LaunchedEffect(currentColor) {
         onColorChanged(currentColor)
     }
 
-    // 数值输入状态
-    var inputMode by remember { mutableIntStateOf(0) } // 0: HEX, 1: RGB
+    var inputMode by remember { mutableIntStateOf(0) }
     var hexText by remember { mutableStateOf(formatHex(currentColor)) }
     var rText by remember { mutableStateOf((currentColor.red * 255).roundToInt().toString()) }
     var gText by remember { mutableStateOf((currentColor.green * 255).roundToInt().toString()) }
     var bText by remember { mutableStateOf((currentColor.blue * 255).roundToInt().toString()) }
     var aText by remember { mutableStateOf((currentColor.alpha * 100).roundToInt().toString()) }
 
-    // 当滑块/色板改变时更新输入框显示
     LaunchedEffect(currentColor) {
         val newHex = formatHex(currentColor)
         if (hexText.uppercase() != newHex.uppercase()) {
@@ -114,12 +106,9 @@ fun ClassicColorPicker(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. 2D 平面色板 (X: 饱和度 0~1, Y: 明暗度 1~0)
         ClassicColorArea2D(
             hue = hue,
             saturation = saturation,
@@ -131,25 +120,26 @@ fun ClassicColorPicker(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(160.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(KlickTheme.shapes.medium)
+                .border(elevation.borderWidth, colors.outline, KlickTheme.shapes.medium)
         )
 
-        // 2. 色相 (Hue) 滑块 (白环滑块位于彩虹条正中)
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                KlickText(
                     text = stringResource(R.string.classic_color_picker_hue),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = KlickTextStyle.LabelMedium,
+                    color = colors.onSurface
                 )
-                Text(
+                KlickText(
                     text = "${hue.roundToInt()}°",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    style = KlickTextStyle.LabelLarge,
+                    color = colors.primary,
+                    fontFamily = FontFamily.Monospace
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -171,22 +161,22 @@ fun ClassicColorPicker(
             )
         }
 
-        // 3. 透明度 (Alpha) 滑块 (白环滑块位于透明渐变条正中)
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                KlickText(
                     text = stringResource(R.string.classic_color_picker_alpha),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = KlickTextStyle.LabelMedium,
+                    color = colors.onSurface
                 )
-                Text(
+                KlickText(
                     text = "${(alpha * 100).roundToInt()}%",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
+                    style = KlickTextStyle.LabelLarge,
+                    color = colors.primary,
+                    fontFamily = FontFamily.Monospace
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -204,43 +194,21 @@ fun ClassicColorPicker(
             )
         }
 
-        // 4. RGB 与 HEX 输入切换及文本框 (适配当前主题色)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = inputMode == 0,
-                    onClick = { inputMode = 0 },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                ) {
-                    Text("HEX", fontWeight = FontWeight.Medium)
-                }
-                SegmentedButton(
-                    selected = inputMode == 1,
-                    onClick = { inputMode = 1 },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                ) {
-                    Text("RGB", fontWeight = FontWeight.Medium)
-                }
-            }
+            KlickSegmentedControl(
+                options = listOf("HEX", "RGB"),
+                selectedOption = if (inputMode == 0) "HEX" else "RGB",
+                onOptionSelected = { selected ->
+                    inputMode = if (selected == "HEX") 0 else 1
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
 
             if (inputMode == 0) {
-                // HEX 输入框
-                OutlinedTextField(
+                KlickTextField(
                     value = hexText,
                     onValueChange = { input ->
                         val clean = input.filter { it.isLetterOrDigit() || it == '#' }.take(9)
@@ -256,18 +224,10 @@ fun ClassicColorPicker(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.classic_color_picker_hex_label)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                    )
+                    label = stringResource(R.string.classic_color_picker_hex_label),
+                    singleLine = true
                 )
             } else {
-                // RGB 输入栏 (R, G, B, A 并排)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -345,9 +305,6 @@ fun ClassicColorPicker(
     }
 }
 
-/**
- * 专为色彩条设计的单轴滑块：滑块正正位于条形轨道正上方，完美贴合参考设计
- */
 @Composable
 private fun ColorBarSlider(
     value: Float,
@@ -357,6 +314,9 @@ private fun ColorBarSlider(
     isCheckerboard: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val elevation = KlickTheme.elevation
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -395,12 +355,13 @@ private fun ColorBarSlider(
                 },
             contentAlignment = Alignment.CenterStart
         ) {
-            // 1. 轨道 (Track) - 高度 18.dp，居中对齐
+            val trackShape = RoundedCornerShape(9.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(18.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(trackShape)
+                    .border(elevation.borderWidth, colors.outline, trackShape)
             ) {
                 if (isCheckerboard) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -414,28 +375,23 @@ private fun ColorBarSlider(
                 )
             }
 
-            // 2. MD3 垂直主题标线滑块 (Vertical Thumb Bar) - 随当前主题色变化
-            val barWidth = 6.dp
+            val barWidth = 7.dp
             val barHeight = 26.dp
-            val barShape = RoundedCornerShape(3.dp)
+            val barShape = RoundedCornerShape(3.5.dp)
             val halfBarWidthPx = with(density) { (barWidth / 2).toPx() }
 
             Box(
                 modifier = Modifier
                     .offset { IntOffset((thumbCenterXPx - halfBarWidthPx).roundToInt(), 0) }
                     .size(barWidth, barHeight)
-                    .shadow(3.dp, barShape)
                     .clip(barShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .border(1.dp, Color.White.copy(alpha = 0.9f), barShape)
+                    .background(colors.primary)
+                    .border(elevation.borderWidth, colors.outline, barShape)
             )
         }
     }
 }
 
-/**
- * 2D 矩形色彩空间 (X: 饱和度 0~1, Y: 明暗度 1~0)
- */
 @Composable
 private fun ClassicColorArea2D(
     hue: Float,
@@ -477,10 +433,8 @@ private fun ClassicColorArea2D(
             val w = size.width
             val h = size.height
 
-            // 1. 底层：当前色相纯色
             drawRect(color = baseHueColor, size = size)
 
-            // 2. 水平渐变：从左侧纯白向右侧透明过渡
             drawRect(
                 brush = Brush.horizontalGradient(
                     colors = listOf(Color.White, Color.Transparent),
@@ -490,7 +444,6 @@ private fun ClassicColorArea2D(
                 size = size
             )
 
-            // 3. 垂直渐变：从顶部透明向底部纯黑过渡
             drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(Color.Transparent, Color.Black),
@@ -500,19 +453,16 @@ private fun ClassicColorArea2D(
                 size = size
             )
 
-            // 4. 当前选中点指示器光标 (双层高对比圆环)
             val thumbX = (saturation.coerceIn(0f, 1f) * w)
             val thumbY = ((1f - value.coerceIn(0f, 1f)) * h)
             val thumbRadius = 10.dp.toPx()
 
-            // 外层黑色轮廓
             drawCircle(
                 color = Color.Black.copy(alpha = 0.6f),
                 radius = thumbRadius + 1.5.dp.toPx(),
                 center = Offset(thumbX, thumbY),
                 style = Stroke(width = 2.dp.toPx())
             )
-            // 内层白色圆环
             drawCircle(
                 color = Color.White,
                 radius = thumbRadius,
@@ -523,9 +473,6 @@ private fun ClassicColorArea2D(
     }
 }
 
-/**
- * RGB 单通道输入小组件
- */
 @Composable
 private fun RgbChannelField(
     label: String,
@@ -533,29 +480,19 @@ private fun RgbChannelField(
     modifier: Modifier = Modifier,
     onValueChange: (String) -> Unit
 ) {
-    OutlinedTextField(
+    KlickTextField(
         value = value,
         onValueChange = { input ->
             val digits = input.filter { it.isDigit() }.take(3)
             onValueChange(digits)
         },
         modifier = modifier,
-        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+        label = label,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        singleLine = true,
-        shape = RoundedCornerShape(10.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-        )
+        singleLine = true
     )
 }
 
-/**
- * 绘制棋盘格透明指示纹理
- */
 private fun DrawScope.drawCheckerboard(size: Size, checkSize: Float) {
     val cols = (size.width / checkSize).toInt() + 1
     val rows = (size.height / checkSize).toInt() + 1
@@ -574,9 +511,6 @@ private fun DrawScope.drawCheckerboard(size: Size, checkSize: Float) {
     }
 }
 
-/**
- * 格式化输出十六进制色彩
- */
 internal fun formatHex(color: Color): String {
     val a = (color.alpha * 255).roundToInt().coerceIn(0, 255)
     val r = (color.red * 255).roundToInt().coerceIn(0, 255)
@@ -589,9 +523,6 @@ internal fun formatHex(color: Color): String {
     }
 }
 
-/**
- * 解析十六进制色彩 (支持 #RRGGBB, RRGGBB, #AARRGGBB, AARRGGBB)
- */
 internal fun parseHexColor(hex: String): Color? {
     val clean = hex.removePrefix("#").trim()
     return try {
@@ -611,9 +542,6 @@ internal fun parseHexColor(hex: String): Color? {
     }
 }
 
-/**
- * Material 3 经典专业色彩选择器弹窗 (ClassicColorPickerDialog)
- */
 @Composable
 fun ClassicColorPickerDialog(
     title: String,
@@ -622,67 +550,70 @@ fun ClassicColorPickerDialog(
     onColorSelected: (Color) -> Unit
 ) {
     var selectedColor by remember { mutableStateOf(initialColor) }
+    val colors = KlickTheme.colors
+    val elevation = KlickTheme.elevation
+    val spacing = KlickTheme.spacing
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = true,
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        title = {
-            Row(
+        title = title,
+        confirmText = stringResource(R.string.dialog_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        onConfirm = {
+            onColorSelected(selectedColor)
+            onDismissRequest()
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = elevation.shadowOffset, bottom = elevation.shadowOffset),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+        ) {
+            KlickSurface(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                shape = KlickTheme.shapes.small,
+                backgroundColor = colors.canvas,
+                borderColor = colors.outline,
+                shadowEnabled = false,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                // 实时预览色彩胶囊 (带透明棋盘底)
-                Box(
-                    modifier = Modifier
-                        .size(40.dp, 28.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        drawCheckerboard(size, checkSize = 8f)
-                    }
+                    val previewShape = RoundedCornerShape(10.dp)
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(selectedColor)
+                            .size(48.dp, 28.dp)
+                            .clip(previewShape)
+                            .border(elevation.borderWidth, colors.outline, previewShape)
+                    ) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            drawCheckerboard(size, checkSize = 8f)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(selectedColor)
+                        )
+                    }
+
+                    KlickText(
+                        text = formatHex(selectedColor),
+                        style = KlickTextStyle.LabelLarge,
+                        color = colors.onSurface,
+                        fontFamily = FontFamily.Monospace
                     )
                 }
             }
-        },
-        text = {
+
             ClassicColorPicker(
                 initialColor = initialColor,
                 onColorChanged = { selectedColor = it }
             )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onColorSelected(selectedColor)
-                    onDismissRequest()
-                }
-            ) {
-                Text(
-                    text = stringResource(R.string.dialog_confirm),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(
-                    text = stringResource(R.string.dialog_cancel),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
-    )
+    }
 }

@@ -7,21 +7,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.theme.KlickTheme
 import kotlin.math.abs
 import kotlin.math.min
-import kotlin.math.roundToInt
 
 /**
  * 经典相机级标尺刻度滑动器 (Ruler Dial Slider)
@@ -34,9 +32,10 @@ fun RulerSlider(
     step: Float = 1f,
     modifier: Modifier = Modifier
 ) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVariantColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = KlickTheme.colors
+    val primaryColor = colors.primary
+    val onSurfaceColor = colors.onSurface
+    val onSurfaceMutedColor = colors.onSurfaceMuted
 
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
@@ -63,7 +62,6 @@ fun RulerSlider(
                         val pointer = event.changes.find { it.id == down.id } ?: break
 
                         if (!pointer.pressed) {
-                            // 手指抬起，若未发生拖拽则响应点击
                             if (!isDragging) {
                                 val centerX = size.width / 2f
                                 val deltaX = pointer.position.x - centerX
@@ -103,13 +101,11 @@ fun RulerSlider(
             val centerX = w / 2f
             val fadeWidth = 44.dp.toPx()
 
-            // 当前中心值对应的刻度位置索引
             val centerIndex = currentValue / step
             val visibleCount = (w / (2f * spacingPx)).toInt() + 4
             val startIndex = (centerIndex - visibleCount).toInt()
             val endIndex = (centerIndex + visibleCount).toInt()
 
-            // 绘制所有可见刻度线
             for (i in startIndex..endIndex) {
                 val x = centerX + (i - centerIndex) * spacingPx
                 if (x in 0f..w) {
@@ -122,12 +118,11 @@ fun RulerSlider(
                         else -> h * 0.28f
                     }
 
-                    // 左右边缘淡出渐隐 (Fade Out)
                     val distToEdge = min(x, w - x)
                     val edgeAlpha = (distToEdge / fadeWidth).coerceIn(0f, 1f)
 
                     val baseAlpha = if (isMajor) 0.8f else 0.35f
-                    val tickColor = (if (isMajor) onSurfaceColor else onSurfaceVariantColor)
+                    val tickColor = (if (isMajor) onSurfaceColor else onSurfaceMutedColor)
                         .copy(alpha = baseAlpha * edgeAlpha)
 
                     val startY = (h - tickHeight) / 2f
@@ -143,7 +138,6 @@ fun RulerSlider(
                 }
             }
 
-            // 绘制中央指示标针 (高亮主题色，圆角胶囊状)
             val indicatorHeight = h * 0.65f
             val indStartY = (h - indicatorHeight) / 2f
             val indEndY = indStartY + indicatorHeight

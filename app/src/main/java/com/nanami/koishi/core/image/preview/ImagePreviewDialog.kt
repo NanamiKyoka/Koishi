@@ -24,6 +24,7 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,11 +40,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,7 +61,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -73,11 +69,17 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toBitmap
-import coil.ImageLoader
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.data.cache.TempImageStore
 import com.nanami.koishi.core.util.AlbumFolders
@@ -178,21 +180,16 @@ fun ImagePreviewDialog(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
+                    KlickIconButton(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.image_preview_close),
                         onClick = onDismissRequest,
+                        size = 40.dp,
+                        iconSize = 22.dp,
                         shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.5f),
-                        contentColor = Color.White,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.image_preview_close),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
+                        backgroundColor = Color.Black.copy(alpha = 0.6f),
+                        iconTint = Color.White
+                    )
 
                     Spacer(modifier = Modifier.size(12.dp))
 
@@ -202,10 +199,10 @@ fun ImagePreviewDialog(
                         resolvedTitle
                     }
 
-                    Text(
+                    KlickText(
                         text = displayTitle,
                         color = Color.White,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = KlickTextStyle.TitleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -214,8 +211,9 @@ fun ImagePreviewDialog(
                     if (showSaveButton) {
                         Spacer(modifier = Modifier.size(12.dp))
 
-                        // 保存当前显示的图片到相册
-                        Surface(
+                        KlickIconButton(
+                            icon = Icons.Rounded.Download,
+                            contentDescription = stringResource(R.string.image_preview_save),
                             onClick = {
                                 val currentItem = images.getOrNull(pagerState.currentPage)
                                 if (currentItem != null) {
@@ -229,23 +227,18 @@ fun ImagePreviewDialog(
                                     }
                                 }
                             },
+                            size = 40.dp,
+                            iconSize = 20.dp,
                             shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.5f),
-                            contentColor = Color.White,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Download,
-                                    contentDescription = stringResource(R.string.image_preview_save),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                            backgroundColor = Color.Black.copy(alpha = 0.6f),
+                            iconTint = Color.White
+                        )
 
                         Spacer(modifier = Modifier.size(12.dp))
 
-                        Surface(
+                        KlickIconButton(
+                            icon = Icons.Rounded.Share,
+                            contentDescription = stringResource(R.string.image_preview_share),
                             onClick = {
                                 val currentItem = images.getOrNull(pagerState.currentPage)
                                 if (currentItem != null) {
@@ -262,38 +255,34 @@ fun ImagePreviewDialog(
                                     }
                                 }
                             },
+                            size = 40.dp,
+                            iconSize = 20.dp,
                             shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.5f),
-                            contentColor = Color.White,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = stringResource(R.string.image_preview_share),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                            backgroundColor = Color.Black.copy(alpha = 0.6f),
+                            iconTint = Color.White
+                        )
                     }
                 }
             }
 
-            // 底部缩放提示条 (放大时展示当前倍率)
             if (currentPageScale > 1.05f) {
-                Surface(
+                KlickSurface(
                     shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.6f),
+                    backgroundColor = Color.Black.copy(alpha = 0.72f),
                     contentColor = Color.White,
+                    borderColor = Color.White.copy(alpha = 0.35f),
+                    shadowEnabled = false,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
                         .padding(bottom = 24.dp)
                 ) {
-                    Text(
+                    KlickText(
                         text = String.format(LocalConfiguration.current.locales[0], "%.1fx", currentPageScale),
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        style = KlickTextStyle.LabelMedium,
+                        color = Color.White,
+                        fontFamily = FontFamily.Monospace
                     )
                 }
             }
@@ -619,16 +608,18 @@ private fun ZoomableImagePage(
                     contentScale = ContentScale.Fit
                 )
             } else if (isLoading) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(48.dp)
+                KlickLoadingIndicator(
+                    size = 42.dp,
+                    strokeWidth = 3.5.dp,
+                    accent = KlickAccent.Yellow,
+                    trackColor = Color.White.copy(alpha = 0.2f),
+                    borderColor = Color.White.copy(alpha = 0.5f)
                 )
             } else {
-                Text(
+                KlickText(
                     text = stringResource(R.string.image_preview_load_failed),
                     color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodyLarge
+                    style = KlickTextStyle.TitleMedium
                 )
             }
         }
