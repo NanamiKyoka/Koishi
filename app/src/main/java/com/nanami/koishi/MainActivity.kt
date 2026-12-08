@@ -8,8 +8,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -18,6 +19,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.nanami.klickui.theme.KlickTheme
+import com.nanami.klickui.theme.KlickThemeRevealHost
+import com.nanami.klickui.theme.rememberKlickThemeRevealState
 import com.nanami.koishi.core.designsystem.theme.KoishiTheme
 import com.nanami.koishi.core.designsystem.theme.isDarkTheme
 import com.nanami.koishi.core.util.LocaleHelper
@@ -95,13 +99,19 @@ class MainActivity : ComponentActivity() {
                 KoishiTheme(
                     appTheme = settingsState.appTheme,
                     amoled = settingsState.amoled,
-                    darkTheme = settingsState.themeMode.isDarkTheme
+                    darkTheme = settingsState.themeMode.isDarkTheme,
+                    animateThemeChanges = false,
                 ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        androidx.compose.runtime.key(settingsState.refreshKey) {
-                            KoishiNavHost(settingsViewModel = settingsViewModel)
+                    val themeRevealState = rememberKlickThemeRevealState()
+                    KlickThemeRevealHost(state = themeRevealState) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(KlickTheme.colors.canvas)
+                        ) {
+                            androidx.compose.runtime.key(settingsState.refreshKey) {
+                                KoishiNavHost(settingsViewModel = settingsViewModel)
+                            }
                         }
                     }
                 }

@@ -84,7 +84,8 @@ fun HomeRoute(
     poetryViewModel: PoetryViewModel,
     settingsViewModel: SettingsViewModel,
     onNavigateToTool: (ToolItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
@@ -102,7 +103,8 @@ fun HomeRoute(
                 onEvent = settingsViewModel::onEvent
             )
         },
-        modifier = modifier
+        modifier = modifier,
+        contentPadding = contentPadding
     )
 }
 
@@ -114,7 +116,8 @@ fun HomeScreen(
     onPoetryEvent: (PoetryUiEvent) -> Unit,
     onToolClick: (ToolItem) -> Unit,
     settingsContent: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
     var isRecentExpanded by rememberSaveable { mutableStateOf(true) }
     var isFavoritesExpanded by rememberSaveable { mutableStateOf(true) }

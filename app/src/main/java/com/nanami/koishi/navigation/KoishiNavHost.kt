@@ -108,7 +108,7 @@ fun KoishiNavHost(
             }
         },
         modifier = modifier,
-    ) {
+    ) { shellPadding ->
         NavHost(
             navController = navController,
             startDestination = HomeRoute,
@@ -120,6 +120,7 @@ fun KoishiNavHost(
                     viewModel = homeViewModel,
                     poetryViewModel = poetryViewModel,
                     settingsViewModel = settingsViewModel,
+                    contentPadding = shellPadding,
                     onNavigateToTool = { tool ->
                         homeViewModel.recordToolUsage(tool.id)
                         when (tool.id) {
