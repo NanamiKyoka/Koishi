@@ -1,6 +1,15 @@
 package com.nanami.koishi.feature.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +69,9 @@ import com.nanami.klickui.components.KlickText
 import com.nanami.klickui.components.KlickTextStyle
 import com.nanami.klickui.components.KlickTopBar
 import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickMotion
 import com.nanami.klickui.theme.KlickTheme
+import kotlin.math.roundToInt
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.core.designsystem.adaptive.LocalBottomBarVisibilityController
@@ -129,33 +142,52 @@ fun HomeScreen(
             .fillMaxSize()
             .background(KlickTheme.colors.canvas),
     ) {
-        when (uiState.currentTab) {
-            MainTab.FAVORITES -> {
-                FavoritesScreen(
-                    favoriteTools = uiState.favoriteTools,
-                    recentTools = uiState.recentTools,
-                    isRecentExpanded = isRecentExpanded,
-                    isFavoritesExpanded = isFavoritesExpanded,
-                    onToolClick = onToolClick,
-                    onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
-                    onToggleRecentExpanded = { isRecentExpanded = !isRecentExpanded },
-                    onToggleFavoritesExpanded = { isFavoritesExpanded = !isFavoritesExpanded },
-                    onNavigateToToolbox = { onEvent(HomeUiEvent.OnSelectTab(MainTab.TOOLBOX)) },
-                    contentPadding = contentPadding,
-                )
-            }
-            MainTab.TOOLBOX -> {
-                ToolboxTabContent(
-                    uiState = uiState,
-                    onEvent = onEvent,
-                    poetryState = poetryState,
-                    onPoetryEvent = onPoetryEvent,
-                    onToolClick = onToolClick,
-                    contentPadding = contentPadding,
-                )
-            }
-            MainTab.SETTINGS -> {
-                settingsContent()
+        AnimatedContent(
+            targetState = uiState.currentTab,
+            transitionSpec = {
+                val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                (slideInHorizontally(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    initialOffsetX = { fullWidth -> direction * (fullWidth * 0.06f).roundToInt() },
+                ) + fadeIn(
+                    animationSpec = tween(durationMillis = 140, easing = KlickMotion.StandardEasing),
+                )) togetherWith (slideOutHorizontally(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    targetOffsetX = { fullWidth -> -direction * (fullWidth * 0.06f).roundToInt() },
+                ) + fadeOut(
+                    animationSpec = tween(durationMillis = 110, easing = KlickMotion.StandardEasing),
+                ))
+            },
+            label = "homeMainTabSwitch",
+        ) { tab ->
+            when (tab) {
+                MainTab.FAVORITES -> {
+                    FavoritesScreen(
+                        favoriteTools = uiState.favoriteTools,
+                        recentTools = uiState.recentTools,
+                        isRecentExpanded = isRecentExpanded,
+                        isFavoritesExpanded = isFavoritesExpanded,
+                        onToolClick = onToolClick,
+                        onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
+                        onToggleRecentExpanded = { isRecentExpanded = !isRecentExpanded },
+                        onToggleFavoritesExpanded = { isFavoritesExpanded = !isFavoritesExpanded },
+                        onNavigateToToolbox = { onEvent(HomeUiEvent.OnSelectTab(MainTab.TOOLBOX)) },
+                        contentPadding = contentPadding,
+                    )
+                }
+                MainTab.TOOLBOX -> {
+                    ToolboxTabContent(
+                        uiState = uiState,
+                        onEvent = onEvent,
+                        poetryState = poetryState,
+                        onPoetryEvent = onPoetryEvent,
+                        onToolClick = onToolClick,
+                        contentPadding = contentPadding,
+                    )
+                }
+                MainTab.SETTINGS -> {
+                    settingsContent()
+                }
             }
         }
     }
@@ -181,22 +213,66 @@ private fun ToolboxTabContent(
     onToolClick: (ToolItem) -> Unit,
     contentPadding: PaddingValues,
 ) {
-    if (uiState.isSearchActive) {
-        ToolSearchContent(
-            uiState = uiState,
-            onEvent = onEvent,
-            onToolClick = onToolClick,
-            contentPadding = contentPadding,
-        )
-    } else {
-        ToolboxOverview(
-            uiState = uiState,
-            onEvent = onEvent,
-            poetryState = poetryState,
-            onPoetryEvent = onPoetryEvent,
-            onToolClick = onToolClick,
-            contentPadding = contentPadding,
-        )
+    val density = LocalDensity.current
+    val verticalShiftPx = with(density) { 12.dp.roundToPx() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(uiState.isSearchActive) {
+        if (!uiState.isSearchActive) {
+            runCatching { focusManager.clearFocus() }
+            keyboardController?.hide()
+        }
+    }
+
+    AnimatedContent(
+        targetState = uiState.isSearchActive,
+        transitionSpec = {
+            if (targetState) {
+                (slideInVertically(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    initialOffsetY = { verticalShiftPx },
+                ) + fadeIn(
+                    animationSpec = tween(durationMillis = 160, easing = KlickMotion.StandardEasing),
+                )) togetherWith (slideOutVertically(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    targetOffsetY = { -verticalShiftPx },
+                ) + fadeOut(
+                    animationSpec = tween(durationMillis = 120, easing = KlickMotion.StandardEasing),
+                ))
+            } else {
+                (slideInVertically(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    initialOffsetY = { -verticalShiftPx },
+                ) + fadeIn(
+                    animationSpec = tween(durationMillis = 160, easing = KlickMotion.StandardEasing),
+                )) togetherWith (slideOutVertically(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    targetOffsetY = { verticalShiftPx },
+                ) + fadeOut(
+                    animationSpec = tween(durationMillis = 120, easing = KlickMotion.StandardEasing),
+                ))
+            }
+        },
+        label = "toolboxSearchSwitch",
+    ) { isSearchActive ->
+        if (isSearchActive) {
+            ToolSearchContent(
+                uiState = uiState,
+                onEvent = onEvent,
+                onToolClick = onToolClick,
+                contentPadding = contentPadding,
+            )
+        } else {
+            ToolboxOverview(
+                uiState = uiState,
+                onEvent = onEvent,
+                poetryState = poetryState,
+                onPoetryEvent = onPoetryEvent,
+                onToolClick = onToolClick,
+                contentPadding = contentPadding,
+            )
+        }
     }
 }
 
@@ -208,20 +284,26 @@ private fun ToolSearchContent(
     contentPadding: PaddingValues,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val bottomBarVisibilityController = LocalBottomBarVisibilityController.current
     val scrollModifier = Modifier.nestedScroll(bottomBarVisibilityController.nestedScrollConnection)
     val spacing = KlickTheme.spacing
     val bottomClearance = 24.dp + contentPadding.calculateBottomPadding()
 
-    BackHandler(enabled = true) {
+    BackHandler(enabled = uiState.currentTab == MainTab.TOOLBOX && uiState.isSearchActive) {
+        runCatching { focusManager.clearFocus() }
         keyboardController?.hide()
         onEvent(HomeUiEvent.OnSearchActiveChange(false))
     }
 
-    LaunchedEffect(Unit) {
-        withFrameNanos { }
-        runCatching { focusRequester.requestFocus() }
+    LaunchedEffect(uiState.isSearchActive, uiState.currentTab) {
+        if (uiState.isSearchActive && uiState.currentTab == MainTab.TOOLBOX) {
+            withFrameNanos { }
+            if (uiState.isSearchActive && uiState.currentTab == MainTab.TOOLBOX) {
+                runCatching { focusRequester.requestFocus() }
+            }
+        }
     }
 
     Column(
@@ -234,6 +316,7 @@ private fun ToolSearchContent(
             onValueChange = { onEvent(HomeUiEvent.OnSearchQueryChange(it)) },
             focusRequester = focusRequester,
             onBack = {
+                runCatching { focusManager.clearFocus() }
                 keyboardController?.hide()
                 onEvent(HomeUiEvent.OnSearchActiveChange(false))
             },
@@ -288,6 +371,7 @@ private fun ToolSearchContent(
                         query = uiState.searchQuery,
                         tools = results,
                         onToolClick = { tool ->
+                            runCatching { focusManager.clearFocus() }
                             keyboardController?.hide()
                             onEvent(HomeUiEvent.OnSearchActiveChange(false))
                             onToolClick(tool)

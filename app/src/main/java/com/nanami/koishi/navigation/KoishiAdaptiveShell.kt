@@ -1,5 +1,6 @@
 package com.nanami.koishi.navigation
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +36,7 @@ import com.nanami.klickui.components.KlickNavRailItem
 import com.nanami.klickui.components.KlickNavigationRail
 import com.nanami.klickui.components.KlickToastHost
 import com.nanami.klickui.components.KlickToastHostState
+import com.nanami.klickui.theme.KlickMotion
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.BottomBarVisibilityController
@@ -90,38 +93,38 @@ fun KoishiAdaptiveShell(
                         icon = tab.icon(),
                     )
                 }
+                val isBottomBarVisible = showBottomNavigation && bottomBarVisibilityController.isVisible
+                val toastBottomPadding by animateDpAsState(
+                    targetValue = if (isBottomBarVisible) 96.dp else 16.dp,
+                    animationSpec = KlickMotion.navDockSlideSpec(),
+                    label = "koishiToastBottomPadding",
+                )
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(KlickTheme.colors.canvas),
                 ) {
-                    content(
-                        PaddingValues(
-                            bottom = if (showBottomNavigation) navBarBottom + 96.dp else 0.dp
-                        )
-                    )
+                    content(PaddingValues(bottom = navBarBottom + 96.dp))
 
                     KlickToastHost(
                         hostState = toastHostState,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
-                            .padding(bottom = if (showBottomNavigation) 96.dp else 16.dp),
+                            .padding(bottom = toastBottomPadding),
                     )
 
-                    if (showBottomNavigation) {
-                        KlickFloatingBottomBar(
-                            items = bottomItems,
-                            selectedIndex = selectedIndex,
-                            onSelect = { index -> onSelectTab(tabs[index]) },
-                            visible = bottomBarVisibilityController.isVisible,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .widthIn(max = 520.dp)
-                                .navigationBarsPadding()
-                                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
-                        )
-                    }
+                    KlickFloatingBottomBar(
+                        items = bottomItems,
+                        selectedIndex = selectedIndex,
+                        onSelect = { index -> onSelectTab(tabs[index]) },
+                        visible = isBottomBarVisible,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .widthIn(max = 520.dp)
+                            .navigationBarsPadding()
+                            .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+                    )
                 }
             } else {
                 val railItems = tabs.map { tab ->
