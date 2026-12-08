@@ -3,32 +3,31 @@ package com.nanami.koishi.feature.settings.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
+import com.nanami.koishi.core.designsystem.theme.toKlickAccent
 import com.nanami.koishi.core.model.ToolCategory
 import com.nanami.koishi.core.model.ToolItem
 
@@ -49,70 +48,59 @@ fun ToolVisibilityDialog(
                     ?.let { category to it }
             }
     }
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = true,
         onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = Icons.Rounded.VisibilityOff,
-                contentDescription = null
+        title = stringResource(R.string.settings_tool_visibility_dialog_title),
+        subtitle = stringResource(R.string.settings_tool_visibility_dialog_desc),
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.settings_tool_visibility_show_all),
+                variant = KlickButtonVariant.Ghost,
+                enabled = hiddenToolIds.isNotEmpty(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                onClick = onShowAll,
+            )
+            KlickButton(
+                text = stringResource(R.string.settings_tool_visibility_done),
+                variant = KlickButtonVariant.Primary,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                onClick = onDismiss,
             )
         },
-        title = { Text(stringResource(R.string.settings_tool_visibility_dialog_title)) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(R.string.settings_tool_visibility_dialog_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = KlickTheme.elevation.shadowOffset, bottom = KlickTheme.elevation.shadowOffset),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+        ) {
+            groupedTools.forEachIndexed { groupIndex, (category, categoryTools) ->
+                if (groupIndex > 0) {
+                    KlickDivider(
+                        thickness = 1.dp,
+                        color = colors.outline.copy(alpha = 0.2f),
+                    )
+                }
+                KlickText(
+                    text = stringResource(category.titleRes),
+                    style = KlickTextStyle.LabelMedium,
+                    color = colors.primary,
+                    modifier = Modifier.padding(top = if (groupIndex == 0) 0.dp else 4.dp),
                 )
-
-                Spacer(modifier = Modifier.padding(top = 12.dp))
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 480.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    groupedTools.forEach { (category, categoryTools) ->
-                        item(key = "header_${category.name}") {
-                            Text(
-                                text = stringResource(category.titleRes),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 4.dp)
-                            )
-                        }
-                        items(
-                            items = categoryTools,
-                            key = { it.id }
-                        ) { tool ->
-                            ToolVisibilityRow(
-                                tool = tool,
-                                hidden = hiddenToolIds.contains(tool.id),
-                                onHiddenChange = { hidden -> onToolHiddenChange(tool.id, hidden) }
-                            )
-                        }
-                    }
+                categoryTools.forEach { tool ->
+                    ToolVisibilityRow(
+                        tool = tool,
+                        hidden = hiddenToolIds.contains(tool.id),
+                        onHiddenChange = { hidden -> onToolHiddenChange(tool.id, hidden) },
+                    )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.settings_tool_visibility_done))
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onShowAll,
-                enabled = hiddenToolIds.isNotEmpty()
-            ) {
-                Text(stringResource(R.string.settings_tool_visibility_show_all))
-            }
         }
-    )
+    }
 }
 
 @Composable
@@ -121,37 +109,43 @@ private fun ToolVisibilityRow(
     hidden: Boolean,
     onHiddenChange: (Boolean) -> Unit
 ) {
+    val colors = KlickTheme.colors
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onHiddenChange(!hidden) }
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = tool.icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp)
+            tint = colors.onSurfaceMuted,
+            modifier = Modifier.size(20.dp),
         )
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            KlickText(
                 text = stringResource(tool.nameRes),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = stringResource(tool.descriptionRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = KlickTextStyle.TitleMedium,
+                color = colors.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+            )
+            KlickText(
+                text = stringResource(tool.descriptionRes),
+                style = KlickTextStyle.LabelSmall,
+                muted = true,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Switch(
+        Spacer(modifier = Modifier.width(8.dp))
+        KlickSwitch(
             checked = hidden,
-            onCheckedChange = onHiddenChange
+            onCheckedChange = onHiddenChange,
+            checkedAccent = tool.category.toKlickAccent(),
         )
     }
 }

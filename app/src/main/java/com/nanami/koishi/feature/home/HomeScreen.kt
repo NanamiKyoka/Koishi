@@ -102,6 +102,7 @@ fun HomeRoute(
             SettingsScreen(
                 uiState = settingsState,
                 onEvent = settingsViewModel::onEvent,
+                contentPadding = contentPadding,
             )
         },
         modifier = modifier,
