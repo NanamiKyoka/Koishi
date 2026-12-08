@@ -140,6 +140,7 @@ fun HomeScreen(
                     onToggleRecentExpanded = { isRecentExpanded = !isRecentExpanded },
                     onToggleFavoritesExpanded = { isFavoritesExpanded = !isFavoritesExpanded },
                     onNavigateToToolbox = { onEvent(HomeUiEvent.OnSelectTab(MainTab.TOOLBOX)) },
+                    contentPadding = contentPadding,
                 )
             }
             MainTab.TOOLBOX -> {
