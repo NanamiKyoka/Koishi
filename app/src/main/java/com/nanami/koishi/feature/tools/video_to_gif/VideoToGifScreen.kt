@@ -1,8 +1,8 @@
 package com.nanami.koishi.feature.tools.video_to_gif
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -21,58 +22,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Gif
-import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
@@ -86,9 +62,30 @@ import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickRangeSlider
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickFileDropzone
+import com.nanami.klickui.components.composite.KlickResultCard
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
-import com.nanami.koishi.core.designsystem.ToolCardShape
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
@@ -99,11 +96,17 @@ fun VideoToGifRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
+    val userMessage = uiState.userMessage
 
-    LaunchedEffect(uiState.userMessage) {
-        uiState.userMessage?.let { message ->
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    LaunchedEffect(userMessage) {
+        if (userMessage != null) {
+            val tone = resolveVideoToGifToastTone(context, userMessage)
             viewModel.onEvent(VideoToGifUiEvent.OnDismissMessage)
+            coroutineScope.launch {
+                toastHost?.showToast(message = userMessage, tone = tone)
+            }
         }
     }
 
@@ -115,7 +118,7 @@ fun VideoToGifRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, UnstableApi::class)
+@OptIn(ExperimentalLayoutApi::class, UnstableApi::class)
 @Composable
 fun VideoToGifScreen(
     state: VideoToGifUiState,
@@ -124,10 +127,19 @@ fun VideoToGifScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
     val pickVisualMediaLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         uri?.let { onEvent(VideoToGifUiEvent.OnVideoSelected(it)) }
+    }
+
+    val pickVideo = {
+        pickVisualMediaLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+        )
     }
 
     val gifImageLoader = remember(context) {
@@ -172,596 +184,493 @@ fun VideoToGifScreen(
         }
     }
 
-    Scaffold(
+    KlickScaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.video_to_gif_title),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back)
-                        )
-                    }
-                },
+            KlickTopBar(
+                title = stringResource(R.string.video_to_gif_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back),
                 actions = {
-                    IconButton(onClick = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(true)) }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
-                            contentDescription = stringResource(R.string.help)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+                    KlickIconButton(
+                        icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = stringResource(R.string.help),
+                        onClick = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(true)) }
+                    )
+                }
             )
         }
     ) { innerPadding ->
         AdaptiveContentWidth(maxWidth = 1200.dp) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (!state.hasVideo) {
-                OutlinedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp),
-                    shape = ToolCardShape,
-                    colors = CardDefaults.outlinedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
+            ) {
+                if (!state.hasVideo) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(32.dp),
+                            .padding(vertical = spacing.gutterLg),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MovieFilter,
-                                contentDescription = null,
-                                modifier = Modifier.size(36.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = stringResource(R.string.video_to_gif_pick_video),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                        KlickFileDropzone(
+                            selectedFile = null,
+                            onPickFile = pickVideo,
+                            onClearFile = {},
+                            emptyTitle = stringResource(R.string.video_to_gif_pick_video),
+                            emptyAccent = KlickAccent.Coral
                         )
-
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        Text(
+                        KlickText(
                             text = stringResource(R.string.video_to_gif_pick_tip),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = KlickTextStyle.LabelSmall,
+                            muted = true
                         )
-
-                        Spacer(modifier = Modifier.height(20.dp))
-
-                        Button(
-                            onClick = {
-                                pickVisualMediaLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                                )
-                            },
-                            shape = CircleShape
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Videocam,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.video_to_gif_pick_video))
-                        }
                     }
-                }
-            } else {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ToolCardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(16f / 9f)
-                                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                                .background(MaterialTheme.colorScheme.surfaceDim)
-                        ) {
-                            AndroidView(
-                                factory = { ctx ->
-                                    PlayerView(ctx).apply {
-                                        player = exoPlayer
-                                        useController = true
-                                    }
-                                },
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = state.videoName.ifBlank { stringResource(R.string.video_to_gif_title) },
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.video_to_gif_dimension_format,
-                                        state.videoWidth,
-                                        state.videoHeight
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            FilledTonalButton(
-                                onClick = {
-                                    pickVisualMediaLauncher.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
-                                    )
-                                },
-                                shape = CircleShape
+                } else {
+                    KlickSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = KlickTheme.shapes.large,
+                        backgroundColor = colors.surface,
+                        borderColor = colors.outline,
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(16f / 9f)
+                                    .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                                    .background(colors.ink)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Refresh,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.video_to_gif_reselect))
-                            }
-                        }
-                    }
-                }
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ToolCardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ContentCut,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = stringResource(R.string.video_to_gif_trim_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        Text(
-                            text = stringResource(
-                                R.string.video_to_gif_trim_format,
-                                state.trimDurationMs / 1000f,
-                                formatTime(state.startTrimMs),
-                                formatTime(state.endTrimMs)
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        RangeSlider(
-                            value = state.startTrimMs.toFloat()..state.endTrimMs.toFloat(),
-                            onValueChange = { range ->
-                                onEvent(
-                                    VideoToGifUiEvent.OnTrimRangeChanged(
-                                        range.start.toLong(),
-                                        range.endInclusive.toLong()
-                                    )
-                                )
-                            },
-                            valueRange = 0f..state.videoDurationMs.toFloat().coerceAtLeast(1f),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            SuggestionChip(
-                                onClick = { onEvent(VideoToGifUiEvent.OnQuickDurationSelected(3)) },
-                                label = { Text(stringResource(R.string.video_to_gif_quick_3s)) }
-                            )
-                            SuggestionChip(
-                                onClick = { onEvent(VideoToGifUiEvent.OnQuickDurationSelected(5)) },
-                                label = { Text(stringResource(R.string.video_to_gif_quick_5s)) }
-                            )
-                            SuggestionChip(
-                                onClick = { onEvent(VideoToGifUiEvent.OnQuickDurationSelected(10)) },
-                                label = { Text(stringResource(R.string.video_to_gif_quick_10s)) }
-                            )
-                            SuggestionChip(
-                                onClick = {
-                                    onEvent(
-                                        VideoToGifUiEvent.OnTrimRangeChanged(
-                                            0L,
-                                            state.videoDurationMs
-                                        )
-                                    )
-                                },
-                                label = { Text(stringResource(R.string.video_to_gif_quick_all)) }
-                            )
-                        }
-                    }
-                }
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ToolCardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.video_to_gif_resolution_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
-
-                            val (calcW, calcH) = state.selectedResolution.calculateTargetDimensions(
-                                state.videoWidth,
-                                state.videoHeight
-                            )
-                            Text(
-                                text = "${calcW} × ${calcH}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            ResolutionScale.entries.forEach { res ->
-                                val isSelected = state.selectedResolution == res
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { onEvent(VideoToGifUiEvent.OnResolutionChanged(res)) },
-                                    label = { Text(stringResource(res.labelRes)) },
-                                    leadingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
-                                            )
+                                AndroidView(
+                                    factory = { ctx ->
+                                        PlayerView(ctx).apply {
+                                            player = exoPlayer
+                                            useController = true
                                         }
-                                    } else null,
-                                    colors = FilterChipDefaults.filterChipColors()
+                                    },
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+
+                            KlickDivider()
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(spacing.gutterLg),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    KlickText(
+                                        text = state.videoName.ifBlank { stringResource(R.string.video_to_gif_title) },
+                                        style = KlickTextStyle.LabelLarge,
+                                        color = colors.onSurface
+                                    )
+                                    KlickText(
+                                        text = stringResource(
+                                            R.string.video_to_gif_dimension_format,
+                                            state.videoWidth,
+                                            state.videoHeight
+                                        ),
+                                        style = KlickTextStyle.LabelSmall,
+                                        fontFamily = FontFamily.Monospace,
+                                        muted = true
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.size(spacing.gutterSm))
+
+                                KlickButton(
+                                    text = stringResource(R.string.video_to_gif_reselect),
+                                    variant = KlickButtonVariant.Surface,
+                                    leadingIcon = Icons.Rounded.Refresh,
+                                    shape = CircleShape,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                                    onClick = pickVideo
                                 )
                             }
                         }
                     }
-                }
 
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = ToolCardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    KlickSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = KlickTheme.shapes.large,
+                        backgroundColor = colors.surface,
+                        borderColor = colors.outline,
+                        contentPadding = PaddingValues(spacing.gutterLg)
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Speed,
+                                    imageVector = Icons.Rounded.ContentCut,
                                     contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.primary
+                                    modifier = Modifier.size(20.dp),
+                                    tint = colors.accentCoral
                                 )
-                                Text(
-                                    text = stringResource(R.string.video_to_gif_fps_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                KlickText(
+                                    text = stringResource(R.string.video_to_gif_trim_title),
+                                    style = KlickTextStyle.TitleMedium,
+                                    color = colors.onSurface
                                 )
                             }
 
-                            Text(
+                            KlickText(
                                 text = stringResource(
-                                    R.string.video_to_gif_estimate_frames,
-                                    state.estimatedFrameCount
+                                    R.string.video_to_gif_trim_format,
+                                    state.trimDurationMs / 1000f,
+                                    formatTime(state.startTrimMs),
+                                    formatTime(state.endTrimMs)
                                 ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
+                                style = KlickTextStyle.BodyMedium,
+                                fontFamily = FontFamily.Monospace,
+                                muted = true
                             )
-                        }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf(
-                                10 to R.string.video_to_gif_fps_10,
-                                15 to R.string.video_to_gif_fps_15,
-                                24 to R.string.video_to_gif_fps_24
-                            ).forEach { (fpsValue, labelRes) ->
-                                val isSelected = state.selectedFps == fpsValue
-                                FilterChip(
-                                    selected = isSelected,
-                                    onClick = { onEvent(VideoToGifUiEvent.OnFpsChanged(fpsValue)) },
-                                    label = { Text(stringResource(labelRes)) },
-                                    leadingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    } else null,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Button(
-                    onClick = { onEvent(VideoToGifUiEvent.OnStartConvert) },
-                    enabled = state.canConvert,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Gif,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.video_to_gif_convert_btn),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            if (state.resultGifFile != null && state.resultGifUri != null) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    shape = ToolCardShape,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.video_to_gif_convert_success),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(220.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surface)
-                        ) {
-                            AsyncImage(
-                                model = state.resultGifFile,
-                                imageLoader = gifImageLoader,
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit
-                            )
-                        }
-
-                        Text(
-                            text = stringResource(
-                                R.string.video_to_gif_size_format,
-                                formatFileSize(state.resultGifSizeBytes)
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Button(
-                                onClick = { onEvent(VideoToGifUiEvent.OnSaveToGallery) },
-                                enabled = !state.isSaving,
-                                modifier = Modifier.weight(1f),
-                                shape = CircleShape
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.FileDownload,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.video_to_gif_save_action))
-                            }
-
-                            OutlinedButton(
-                                onClick = {
-                                    val shareUri = FileProvider.getUriForFile(
-                                        context,
-                                        "${context.packageName}.fileprovider",
-                                        state.resultGifFile
-                                    )
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "image/gif"
-                                        putExtra(Intent.EXTRA_STREAM, shareUri)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    context.startActivity(
-                                        Intent.createChooser(
-                                            shareIntent,
-                                            context.getString(R.string.video_to_gif_share_action)
+                            KlickRangeSlider(
+                                value = state.startTrimMs.toFloat()..state.endTrimMs.toFloat(),
+                                onValueChange = { range ->
+                                    onEvent(
+                                        VideoToGifUiEvent.OnTrimRangeChanged(
+                                            range.start.toLong(),
+                                            range.endInclusive.toLong()
                                         )
                                     )
                                 },
-                                modifier = Modifier.weight(1f),
-                                shape = CircleShape
+                                valueRange = 0f..state.videoDurationMs.toFloat().coerceAtLeast(1f),
+                                activeTrackColor = colors.accentCoral,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
+                                KlickChip(
+                                    label = stringResource(R.string.video_to_gif_quick_3s),
+                                    selected = false,
+                                    selectedAccent = KlickAccent.Coral,
+                                    onClick = { onEvent(VideoToGifUiEvent.OnQuickDurationSelected(3)) }
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.video_to_gif_share_action))
+                                KlickChip(
+                                    label = stringResource(R.string.video_to_gif_quick_5s),
+                                    selected = false,
+                                    selectedAccent = KlickAccent.Coral,
+                                    onClick = { onEvent(VideoToGifUiEvent.OnQuickDurationSelected(5)) }
+                                )
+                                KlickChip(
+                                    label = stringResource(R.string.video_to_gif_quick_10s),
+                                    selected = false,
+                                    selectedAccent = KlickAccent.Coral,
+                                    onClick = { onEvent(VideoToGifUiEvent.OnQuickDurationSelected(10)) }
+                                )
+                                KlickChip(
+                                    label = stringResource(R.string.video_to_gif_quick_all),
+                                    selected = state.startTrimMs == 0L && state.endTrimMs == state.videoDurationMs,
+                                    selectedAccent = KlickAccent.Coral,
+                                    onClick = {
+                                        onEvent(
+                                            VideoToGifUiEvent.OnTrimRangeChanged(
+                                                0L,
+                                                state.videoDurationMs
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    KlickSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = KlickTheme.shapes.large,
+                        backgroundColor = colors.surface,
+                        borderColor = colors.outline,
+                        contentPadding = PaddingValues(spacing.gutterLg)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                KlickText(
+                                    text = stringResource(R.string.video_to_gif_resolution_title),
+                                    style = KlickTextStyle.TitleMedium,
+                                    color = colors.onSurface
+                                )
+
+                                val (calcW, calcH) = state.selectedResolution.calculateTargetDimensions(
+                                    state.videoWidth,
+                                    state.videoHeight
+                                )
+                                KlickStatusBadge(
+                                    text = "${calcW} × ${calcH}",
+                                    accent = KlickAccent.Coral
+                                )
+                            }
+
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                ResolutionScale.entries.forEach { res ->
+                                    val isSelected = state.selectedResolution == res
+                                    KlickChip(
+                                        label = stringResource(res.labelRes),
+                                        selected = isSelected,
+                                        leadingIcon = if (isSelected) Icons.Rounded.Check else null,
+                                        selectedAccent = KlickAccent.Coral,
+                                        onClick = { onEvent(VideoToGifUiEvent.OnResolutionChanged(res)) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    KlickSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = KlickTheme.shapes.large,
+                        backgroundColor = colors.surface,
+                        borderColor = colors.outline,
+                        contentPadding = PaddingValues(spacing.gutterLg)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Speed,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = colors.accentCoral
+                                    )
+                                    KlickText(
+                                        text = stringResource(R.string.video_to_gif_fps_title),
+                                        style = KlickTextStyle.TitleMedium,
+                                        color = colors.onSurface
+                                    )
+                                }
+
+                                KlickStatusBadge(
+                                    text = stringResource(
+                                        R.string.video_to_gif_estimate_frames,
+                                        state.estimatedFrameCount
+                                    ),
+                                    accent = KlickAccent.Coral
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    10 to R.string.video_to_gif_fps_10,
+                                    15 to R.string.video_to_gif_fps_15,
+                                    24 to R.string.video_to_gif_fps_24
+                                ).forEach { (fpsValue, labelRes) ->
+                                    val isSelected = state.selectedFps == fpsValue
+                                    KlickChip(
+                                        label = stringResource(labelRes),
+                                        selected = isSelected,
+                                        leadingIcon = if (isSelected) Icons.Rounded.Check else null,
+                                        selectedAccent = KlickAccent.Coral,
+                                        onClick = { onEvent(VideoToGifUiEvent.OnFpsChanged(fpsValue)) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    KlickButton(
+                        text = stringResource(R.string.video_to_gif_convert_btn),
+                        variant = KlickButtonVariant.Accent,
+                        accent = KlickAccent.Coral,
+                        leadingIcon = Icons.Rounded.Gif,
+                        enabled = state.canConvert,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onEvent(VideoToGifUiEvent.OnStartConvert) }
+                    )
+                }
+
+                if (state.resultGifFile != null && state.resultGifUri != null) {
+                    val shareAction = {
+                        val shareUri = FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            state.resultGifFile
+                        )
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/gif"
+                            putExtra(Intent.EXTRA_STREAM, shareUri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(
+                            Intent.createChooser(
+                                shareIntent,
+                                context.getString(R.string.video_to_gif_share_action)
+                            )
+                        )
+                    }
+
+                    KlickResultCard(
+                        title = stringResource(R.string.video_to_gif_convert_success),
+                        onShare = shareAction,
+                        onExport = if (!state.isSaving) {
+                            { onEvent(VideoToGifUiEvent.OnSaveToGallery) }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(220.dp)
+                                    .clip(KlickTheme.shapes.medium)
+                                    .background(colors.surface)
+                            ) {
+                                AsyncImage(
+                                    model = state.resultGifFile,
+                                    imageLoader = gifImageLoader,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Fit
+                                )
+                            }
+
+                            KlickText(
+                                text = stringResource(
+                                    R.string.video_to_gif_size_format,
+                                    formatFileSize(state.resultGifSizeBytes)
+                                ),
+                                style = KlickTextStyle.BodyMedium,
+                                fontFamily = FontFamily.Monospace,
+                                color = colors.onSurface
+                            )
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                KlickButton(
+                                    text = stringResource(R.string.video_to_gif_save_action),
+                                    variant = KlickButtonVariant.Accent,
+                                    accent = KlickAccent.Coral,
+                                    leadingIcon = Icons.Rounded.FileDownload,
+                                    enabled = !state.isSaving,
+                                    loading = state.isSaving,
+                                    shape = CircleShape,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onEvent(VideoToGifUiEvent.OnSaveToGallery) }
+                                )
+
+                                KlickButton(
+                                    text = stringResource(R.string.video_to_gif_share_action),
+                                    variant = KlickButtonVariant.Surface,
+                                    leadingIcon = Icons.Rounded.Share,
+                                    shape = CircleShape,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = shareAction
+                                )
                             }
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(32.dp))
+            }
         }
-            }
-}
-
-    if (state.isProcessing) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = {
-                Text(
-                    text = stringResource(R.string.video_to_gif_title),
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(48.dp))
-
-                    Text(
-                        text = state.progressStage,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    LinearProgressIndicator(
-                        progress = { state.progressPercent.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Text(
-                        text = "${(state.progressPercent.coerceIn(0f, 1f) * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { onEvent(VideoToGifUiEvent.OnCancelConvert) }) {
-                    Text(stringResource(R.string.video_to_gif_cancel))
-                }
-            }
-        )
     }
 
-    if (state.isHelpDialogOpen) {
-        AlertDialog(
-            onDismissRequest = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(false)) },
-            title = {
-                Text(
-                    text = stringResource(R.string.video_to_gif_help_title),
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(R.string.video_to_gif_help_content),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(false)) }) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            }
+    KlickModalDialog(
+        visible = state.isProcessing,
+        onDismissRequest = {},
+        title = stringResource(R.string.video_to_gif_title),
+        dismissOnClickOutside = false,
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.video_to_gif_cancel),
+                variant = KlickButtonVariant.Destructive,
+                onClick = { onEvent(VideoToGifUiEvent.OnCancelConvert) }
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            KlickLoadingIndicator(size = 44.dp, accent = KlickAccent.Coral)
+
+            KlickText(
+                text = state.progressStage,
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
+
+            KlickProgressBar(
+                progress = state.progressPercent.coerceIn(0f, 1f),
+                accent = KlickAccent.Coral,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            KlickText(
+                text = "${(state.progressPercent.coerceIn(0f, 1f) * 100).toInt()}%",
+                style = KlickTextStyle.LabelLarge,
+                fontFamily = FontFamily.Monospace,
+                color = colors.onSurface
+            )
+        }
+    }
+
+    KlickModalDialog(
+        visible = state.isHelpDialogOpen,
+        onDismissRequest = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(false)) },
+        title = stringResource(R.string.video_to_gif_help_title),
+        confirmText = stringResource(android.R.string.ok),
+        showDismissButton = false,
+        confirmAccent = KlickAccent.Coral,
+        onConfirm = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(false)) }
+    ) {
+        KlickText(
+            text = stringResource(R.string.video_to_gif_help_content),
+            style = KlickTextStyle.BodyMedium,
+            color = colors.onSurface
         )
     }
 }
@@ -782,4 +691,16 @@ private fun formatFileSize(bytes: Long): String {
     }
     val mb = kb / 1024.0
     return String.format(Locale.getDefault(), "%.2f MB", mb)
+}
+
+private fun resolveVideoToGifToastTone(context: Context, message: String): KlickToastTone = when {
+    message == context.getString(R.string.video_to_gif_convert_success) ||
+        message == context.getString(R.string.video_to_gif_saved_to_gallery) -> KlickToastTone.Success
+    message == context.getString(R.string.video_to_gif_canceled) -> KlickToastTone.Warning
+    message == context.getString(R.string.video_to_gif_load_failed) ||
+        message == context.getString(R.string.video_to_gif_save_failed) ||
+        message.startsWith(context.getString(R.string.video_to_gif_convert_failed, "").substringBefore("%")) ||
+        message.contains("失败") ||
+        message.contains("异常") -> KlickToastTone.Error
+    else -> KlickToastTone.Default
 }

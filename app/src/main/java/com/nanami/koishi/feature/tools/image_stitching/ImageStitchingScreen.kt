@@ -1,14 +1,11 @@
 package com.nanami.koishi.feature.tools.image_stitching
 
+import android.content.Context
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -35,7 +31,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AutoAwesomeMotion
 import androidx.compose.material.icons.rounded.Check
@@ -47,40 +42,17 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TableRows
 import androidx.compose.material.icons.rounded.ViewColumn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -90,13 +62,35 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconBadge
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickRangeSlider
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickLabeledSlider
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -106,11 +100,17 @@ fun ImageStitchingRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
+    val userMessage = uiState.userMessage
 
-    LaunchedEffect(uiState.userMessage) {
-        uiState.userMessage?.let {
-            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+    LaunchedEffect(userMessage) {
+        if (userMessage != null) {
+            val tone = resolveImageStitchingToastTone(context, userMessage)
             viewModel.onEvent(ImageStitchingUiEvent.OnDismissMessage)
+            coroutineScope.launch {
+                toastHost?.showToast(message = userMessage, tone = tone)
+            }
         }
     }
 
@@ -121,13 +121,15 @@ fun ImageStitchingRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageStitchingScreen(
     uiState: ImageStitchingUiState,
     onEvent: (ImageStitchingUiEvent) -> Unit,
     onBack: () -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
     val pickImagesLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetMultipleContents()
     ) { uris: List<Uri> ->
@@ -136,48 +138,32 @@ fun ImageStitchingScreen(
         }
     }
 
-    Scaffold(
+    KlickScaffold(
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = when (uiState.stage) {
-                            StitchingPageStage.IMAGE_LIST -> stringResource(R.string.stitching_title)
-                            StitchingPageStage.SUBTITLE_EDITOR -> stringResource(R.string.stitching_subtitle_editor_title)
-                            StitchingPageStage.RESULT_PREVIEW -> stringResource(R.string.stitching_preview_title)
-                        },
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-                    )
+            KlickTopBar(
+                title = when (uiState.stage) {
+                    StitchingPageStage.IMAGE_LIST -> stringResource(R.string.stitching_title)
+                    StitchingPageStage.SUBTITLE_EDITOR -> stringResource(R.string.stitching_subtitle_editor_title)
+                    StitchingPageStage.RESULT_PREVIEW -> stringResource(R.string.stitching_preview_title)
                 },
-                navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            when (uiState.stage) {
-                                StitchingPageStage.IMAGE_LIST -> onBack()
-                                else -> onEvent(ImageStitchingUiEvent.OnBackToImageList)
-                            }
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back)
-                        )
+                onNavigateBack = {
+                    when (uiState.stage) {
+                        StitchingPageStage.IMAGE_LIST -> onBack()
+                        else -> onEvent(ImageStitchingUiEvent.OnBackToImageList)
                     }
                 },
+                navigationDescription = stringResource(R.string.btn_back),
                 actions = {
                     if (uiState.stage == StitchingPageStage.IMAGE_LIST && uiState.images.isNotEmpty()) {
-                        IconButton(onClick = { onEvent(ImageStitchingUiEvent.OnClearAllImages) }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Delete,
-                                contentDescription = stringResource(R.string.stitching_clear_all),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        KlickIconButton(
+                            icon = Icons.Rounded.Delete,
+                            contentDescription = stringResource(R.string.stitching_clear_all),
+                            backgroundColor = colors.accentCoral,
+                            onClick = { onEvent(ImageStitchingUiEvent.OnClearAllImages) }
+                        )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
+                }
             )
         }
     ) { paddingValues ->
@@ -187,60 +173,60 @@ fun ImageStitchingScreen(
                 .fillMaxSize()
                 .padding(paddingValues),
         ) {
-        Box(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            when (uiState.stage) {
-                StitchingPageStage.IMAGE_LIST -> {
-                    ImageListContent(
-                        images = uiState.images,
-                        onAddImages = { pickImagesLauncher.launch("image/*") },
-                        onRemoveImage = { onEvent(ImageStitchingUiEvent.OnRemoveImage(it)) },
-                        onMoveImage = { from, to -> onEvent(ImageStitchingUiEvent.OnMoveImage(from, to)) },
-                        onOpenModeSelector = { onEvent(ImageStitchingUiEvent.OnShowModeDialog(true)) }
-                    )
+            Box(modifier = Modifier.fillMaxSize()) {
+                when (uiState.stage) {
+                    StitchingPageStage.IMAGE_LIST -> {
+                        ImageListContent(
+                            images = uiState.images,
+                            onAddImages = { pickImagesLauncher.launch("image/*") },
+                            onRemoveImage = { onEvent(ImageStitchingUiEvent.OnRemoveImage(it)) },
+                            onMoveImage = { from, to -> onEvent(ImageStitchingUiEvent.OnMoveImage(from, to)) },
+                            onOpenModeSelector = { onEvent(ImageStitchingUiEvent.OnShowModeDialog(true)) }
+                        )
+                    }
+                    StitchingPageStage.SUBTITLE_EDITOR -> {
+                        SubtitleEditorContent(
+                            uiState = uiState,
+                            onUpdateSettings = { onEvent(ImageStitchingUiEvent.OnUpdateSubtitleSettings(it)) },
+                            onSave = { onEvent(ImageStitchingUiEvent.OnSaveResult) },
+                            onBackToList = { onEvent(ImageStitchingUiEvent.OnBackToImageList) }
+                        )
+                    }
+                    StitchingPageStage.RESULT_PREVIEW -> {
+                        ResultPreviewContent(
+                            uiState = uiState,
+                            onReconfigure = { onEvent(ImageStitchingUiEvent.OnShowSettingsDialog(true)) },
+                            onSave = { onEvent(ImageStitchingUiEvent.OnSaveResult) }
+                        )
+                    }
                 }
-                StitchingPageStage.SUBTITLE_EDITOR -> {
-                    SubtitleEditorContent(
-                        uiState = uiState,
-                        onUpdateSettings = { onEvent(ImageStitchingUiEvent.OnUpdateSubtitleSettings(it)) },
-                        onSave = { onEvent(ImageStitchingUiEvent.OnSaveResult) },
-                        onBackToList = { onEvent(ImageStitchingUiEvent.OnBackToImageList) }
-                    )
-                }
-                StitchingPageStage.RESULT_PREVIEW -> {
-                    ResultPreviewContent(
-                        uiState = uiState,
-                        onReconfigure = { onEvent(ImageStitchingUiEvent.OnShowSettingsDialog(true)) },
-                        onSave = { onEvent(ImageStitchingUiEvent.OnSaveResult) }
-                    )
-                }
-            }
 
-            if (uiState.isProcessing) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = Color.Black.copy(alpha = 0.45f)
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                if (uiState.isProcessing) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.scrim),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        KlickSurface(
+                            shape = KlickTheme.shapes.large,
+                            backgroundColor = colors.surface,
+                            borderColor = colors.outline,
+                            contentPadding = PaddingValues(spacing.gutterXl)
                         ) {
                             Row(
-                                modifier = Modifier.padding(24.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                horizontalArrangement = Arrangement.spacedBy(spacing.gutterLg)
                             ) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(28.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    strokeWidth = 3.dp
+                                KlickLoadingIndicator(
+                                    size = 28.dp,
+                                    strokeWidth = 3.dp,
+                                    accent = KlickAccent.Coral
                                 )
-                                Text(
+                                KlickText(
                                     text = stringResource(R.string.stitching_processing),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    style = KlickTextStyle.BodyMedium,
+                                    color = colors.onSurface
                                 )
                             }
                         }
@@ -248,25 +234,23 @@ fun ImageStitchingScreen(
                 }
             }
         }
-        }
     }
 
-    if (uiState.showModeDialog) {
-        SelectModeBottomSheet(
-            onDismiss = { onEvent(ImageStitchingUiEvent.OnShowModeDialog(false)) },
-            onSelectMode = { onEvent(ImageStitchingUiEvent.OnSelectMode(it)) }
-        )
-    }
+    SelectModeBottomDrawer(
+        visible = uiState.showModeDialog,
+        onDismiss = { onEvent(ImageStitchingUiEvent.OnShowModeDialog(false)) },
+        onSelectMode = { onEvent(ImageStitchingUiEvent.OnSelectMode(it)) }
+    )
 
-    if (uiState.showSettingsDialog && (uiState.selectedMode == StitchingMode.HORIZONTAL || uiState.selectedMode == StitchingMode.VERTICAL)) {
-        StitchingSettingsBottomSheet(
-            mode = uiState.selectedMode,
-            settings = uiState.commonSettings,
-            onDismiss = { onEvent(ImageStitchingUiEvent.OnShowSettingsDialog(false)) },
-            onUpdateSettings = { onEvent(ImageStitchingUiEvent.OnUpdateCommonSettings(it)) },
-            onStartStitching = { onEvent(ImageStitchingUiEvent.OnStartStitching) }
-        )
-    }
+    StitchingSettingsBottomDrawer(
+        visible = uiState.showSettingsDialog &&
+            (uiState.selectedMode == StitchingMode.HORIZONTAL || uiState.selectedMode == StitchingMode.VERTICAL),
+        mode = uiState.selectedMode,
+        settings = uiState.commonSettings,
+        onDismiss = { onEvent(ImageStitchingUiEvent.OnShowSettingsDialog(false)) },
+        onUpdateSettings = { onEvent(ImageStitchingUiEvent.OnUpdateCommonSettings(it)) },
+        onStartStitching = { onEvent(ImageStitchingUiEvent.OnStartStitching) }
+    )
 }
 
 @Composable
@@ -277,72 +261,31 @@ fun ImageListContent(
     onMoveImage: (Int, Int) -> Unit,
     onOpenModeSelector: () -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.canvas)
     ) {
         if (images.isEmpty()) {
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(32.dp),
+                    .padding(spacing.pageMargin),
                 contentAlignment = Alignment.Center
             ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 40.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.PhotoLibrary,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(18.dp))
-
-                        Text(
-                            text = stringResource(R.string.stitching_empty_tip),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Button(
-                            onClick = onAddImages,
-                            shape = RoundedCornerShape(20.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.stitching_add_image))
-                        }
-                    }
-                }
+                KlickEmptyState(
+                    title = stringResource(R.string.stitching_title),
+                    subtitle = stringResource(R.string.stitching_empty_tip),
+                    icon = Icons.Rounded.PhotoLibrary,
+                    accent = KlickAccent.Coral,
+                    actionText = stringResource(R.string.stitching_add_image),
+                    actionVariant = KlickButtonVariant.Accent,
+                    onAction = onAddImages
+                )
             }
         } else {
             LazyVerticalGrid(
@@ -350,7 +293,7 @@ fun ImageListContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(spacing.pageMargin),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -370,42 +313,31 @@ fun ImageListContent(
                 }
             }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 3.dp
+            KlickDivider()
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface)
+                    .navigationBarsPadding()
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Button(
-                        onClick = onOpenModeSelector,
-                        enabled = images.size >= 2,
-                        shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(imageVector = Icons.Rounded.AutoAwesomeMotion, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (images.size >= 2) {
-                                stringResource(R.string.stitching_btn_select_mode)
-                            } else {
-                                stringResource(R.string.stitching_need_at_least_two)
-                            },
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
-                }
+                KlickButton(
+                    text = if (images.size >= 2) {
+                        stringResource(R.string.stitching_btn_select_mode)
+                    } else {
+                        stringResource(R.string.stitching_need_at_least_two)
+                    },
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Coral,
+                    enabled = images.size >= 2,
+                    leadingIcon = Icons.Rounded.AutoAwesomeMotion,
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenModeSelector
+                )
             }
         }
     }
@@ -420,12 +352,16 @@ fun ImageGridCard(
     onMoveLeft: () -> Unit,
     onMoveRight: () -> Unit
 ) {
-    Card(
+    val colors = KlickTheme.colors
+
+    KlickSurface(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(0.85f),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = colors.surface,
+        borderColor = colors.outline,
+        contentPadding = PaddingValues(0.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Image(
@@ -435,47 +371,43 @@ fun ImageGridCard(
                 contentScale = ContentScale.Crop
             )
 
-            // 序号角标
-            Box(
+            KlickSurface(
                 modifier = Modifier
                     .padding(6.dp)
                     .align(Alignment.TopStart)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
                     .size(24.dp),
+                shape = CircleShape,
+                backgroundColor = colors.accentCoral,
+                borderColor = colors.outlineAccent,
+                shadowEnabled = false,
                 contentAlignment = Alignment.Center
             ) {
-                Text(
+                KlickText(
                     text = "#${index + 1}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onPrimary
+                    style = KlickTextStyle.LabelSmall,
+                    color = colors.contentColorFor(colors.accentCoral),
+                    fontFamily = FontFamily.Monospace
                 )
             }
 
-            // 单张删除按钮
-            IconButton(
+            KlickIconButton(
+                icon = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.btn_remove),
+                size = 28.dp,
+                iconSize = 16.dp,
+                shape = CircleShape,
+                backgroundColor = colors.accentCoral,
                 onClick = onRemove,
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(6.dp)
                     .align(Alignment.TopEnd)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f))
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = stringResource(R.string.btn_remove),
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+            )
 
-            // 底部移动排序快捷按钮与尺寸指示
-            Surface(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .align(Alignment.BottomCenter),
-                color = Color.Black.copy(alpha = 0.65f)
+                    .align(Alignment.BottomCenter)
+                    .background(colors.ink.copy(alpha = 0.72f))
             ) {
                 Row(
                     modifier = Modifier
@@ -497,10 +429,11 @@ fun ImageGridCard(
                         )
                     }
 
-                    Text(
+                    KlickText(
                         text = "${item.width}×${item.height}",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = KlickTextStyle.LabelSmall,
                         color = Color.White,
+                        fontFamily = FontFamily.Monospace,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -525,83 +458,63 @@ fun ImageGridCard(
 
 @Composable
 fun AddMoreCard(onClick: () -> Unit) {
-    Card(
+    val colors = KlickTheme.colors
+
+    KlickSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.85f)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            .aspectRatio(0.85f),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = colors.surface,
+        borderColor = colors.outline,
+        onClick = onClick
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AddPhotoAlternate,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            KlickIconBadge(
+                icon = Icons.Rounded.AddPhotoAlternate,
+                accent = KlickAccent.Coral,
+                size = 40.dp,
+                iconSize = 22.dp,
+                shape = CircleShape,
+                bordered = true
+            )
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
+            KlickText(
                 text = stringResource(R.string.stitching_add_image),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.LabelMedium,
+                muted = true
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectModeBottomSheet(
+private fun SelectModeBottomDrawer(
+    visible: Boolean,
     onDismiss: () -> Unit,
     onSelectMode: (StitchingMode) -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    val spacing = KlickTheme.spacing
 
-    ModalBottomSheet(
-        sheetMaxWidth = 640.dp,
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        title = stringResource(R.string.stitching_select_mode_title)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 12.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
-            Text(
-                text = stringResource(R.string.stitching_select_mode_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             ModeSelectionCard(
                 title = stringResource(R.string.stitching_mode_horizontal),
                 description = stringResource(R.string.stitching_mode_horizontal_desc),
                 icon = Icons.Rounded.ViewColumn,
                 onClick = { onSelectMode(StitchingMode.HORIZONTAL) }
             )
-
-            Spacer(modifier = Modifier.height(12.dp))
 
             ModeSelectionCard(
                 title = stringResource(R.string.stitching_mode_vertical),
@@ -610,16 +523,12 @@ fun SelectModeBottomSheet(
                 onClick = { onSelectMode(StitchingMode.VERTICAL) }
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
-
             ModeSelectionCard(
                 title = stringResource(R.string.stitching_mode_subtitle),
                 description = stringResource(R.string.stitching_mode_subtitle_desc),
                 icon = Icons.Rounded.Movie,
                 onClick = { onSelectMode(StitchingMode.SUBTITLE) }
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -631,260 +540,200 @@ fun ModeSelectionCard(
     icon: ImageVector,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.canvas,
+        borderColor = colors.outline,
+        onClick = onClick,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
+            KlickIconBadge(
+                icon = icon,
+                accent = KlickAccent.Coral,
+                size = 46.dp,
+                iconSize = 22.dp,
+                shape = CircleShape,
+                bordered = true
+            )
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(spacing.gutterLg))
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                KlickText(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = KlickTextStyle.TitleMedium,
+                    color = colors.onSurface
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                KlickText(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StitchingSettingsBottomSheet(
+private fun StitchingSettingsBottomDrawer(
+    visible: Boolean,
     mode: StitchingMode?,
     settings: StitchingCommonSettings,
     onDismiss: () -> Unit,
     onUpdateSettings: (StitchingCommonSettings) -> Unit,
     onStartStitching: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
 
-    ModalBottomSheet(
-        sheetMaxWidth = 640.dp,
+    val modeLabel = when (mode) {
+        StitchingMode.HORIZONTAL -> stringResource(R.string.stitching_mode_horizontal)
+        StitchingMode.VERTICAL -> stringResource(R.string.stitching_mode_vertical)
+        else -> null
+    }
+
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        title = stringResource(R.string.stitching_settings_title),
+        subtitle = modeLabel,
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.stitching_start),
+                variant = KlickButtonVariant.Accent,
+                accent = KlickAccent.Coral,
+                leadingIcon = Icons.Rounded.Check,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                onClick = onStartStitching
+            )
+        }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 10.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.stitching_settings_title),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = when (mode) {
-                        StitchingMode.HORIZONTAL -> stringResource(R.string.stitching_mode_horizontal)
-                        StitchingMode.VERTICAL -> stringResource(R.string.stitching_mode_vertical)
-                        else -> ""
-                    },
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 1. 尺寸缩放滑块 (10% - 100%)
             val scalePct = (settings.scaleRatio * 100).roundToInt()
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.stitching_scale_ratio, scalePct),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                KlickLabeledSlider(
+                    label = stringResource(R.string.stitching_scale_ratio, scalePct),
+                    value = settings.scaleRatio,
+                    onValueChange = { onUpdateSettings(settings.copy(scaleRatio = it)) },
+                    valueRange = 0.10f..1.00f,
+                    steps = 17,
+                    valueFormatter = { "${(it * 100).roundToInt()}%" },
+                    accent = KlickAccent.Coral
                 )
-                Text(
+                KlickText(
                     text = stringResource(R.string.stitching_scale_ratio_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
             }
-            val sliderColors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                activeTickColor = MaterialTheme.colorScheme.onPrimary,
-                inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-            )
 
-            Slider(
-                value = settings.scaleRatio,
-                onValueChange = { onUpdateSettings(settings.copy(scaleRatio = it)) },
-                valueRange = 0.10f..1.00f,
-                steps = 17,
-                colors = sliderColors,
-                modifier = Modifier.fillMaxWidth()
-            )
+            KlickDivider()
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // 2. 图片间距滑块 (0 - 100 px)
-            Text(
-                text = stringResource(R.string.stitching_gap, settings.gapPx),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Slider(
+            KlickLabeledSlider(
+                label = stringResource(R.string.stitching_gap, settings.gapPx),
                 value = settings.gapPx.toFloat(),
                 onValueChange = { onUpdateSettings(settings.copy(gapPx = it.roundToInt())) },
                 valueRange = 0f..80f,
-                colors = sliderColors,
-                modifier = Modifier.fillMaxWidth()
+                valueFormatter = { "${it.roundToInt()} px" },
+                accent = KlickAccent.Coral
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            KlickDivider()
 
-            // 3. 自动缩放大图到最小开关
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                    Text(
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = spacing.gutterLg)
+                ) {
+                    KlickText(
                         text = stringResource(R.string.stitching_auto_scale_to_min),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = KlickTextStyle.LabelLarge,
+                        color = colors.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.stitching_auto_scale_to_min_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true
                     )
                 }
-                Switch(
+                KlickSwitch(
                     checked = settings.autoScaleToMin,
-                    onCheckedChange = { onUpdateSettings(settings.copy(autoScaleToMin = it)) }
+                    onCheckedChange = { onUpdateSettings(settings.copy(autoScaleToMin = it)) },
+                    checkedAccent = KlickAccent.Coral
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            KlickDivider()
 
-            // 4. 背景色选择
-            Text(
-                text = stringResource(R.string.stitching_background_color),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StitchBackgroundColor.entries.forEach { bg ->
-                    val isSelected = settings.backgroundColor == bg
-                    val label = when (bg) {
-                        StitchBackgroundColor.WHITE -> stringResource(R.string.stitching_bg_white)
-                        StitchBackgroundColor.BLACK -> stringResource(R.string.stitching_bg_black)
-                        StitchBackgroundColor.TRANSPARENT -> stringResource(R.string.stitching_bg_transparent)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                KlickText(
+                    text = stringResource(R.string.stitching_background_color),
+                    style = KlickTextStyle.LabelLarge,
+                    color = colors.onSurface
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StitchBackgroundColor.entries.forEach { bg ->
+                        val label = when (bg) {
+                            StitchBackgroundColor.WHITE -> stringResource(R.string.stitching_bg_white)
+                            StitchBackgroundColor.BLACK -> stringResource(R.string.stitching_bg_black)
+                            StitchBackgroundColor.TRANSPARENT -> stringResource(R.string.stitching_bg_transparent)
+                        }
+                        KlickChip(
+                            label = label,
+                            selected = settings.backgroundColor == bg,
+                            onClick = { onUpdateSettings(settings.copy(backgroundColor = bg)) },
+                            selectedAccent = KlickAccent.Coral
+                        )
                     }
-
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { onUpdateSettings(settings.copy(backgroundColor = bg)) },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            KlickDivider()
 
-            // 5. 导出格式选择 (PNG / JPEG / WEBP)
-            Text(
-                text = stringResource(R.string.stitching_output_format),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutputFormat.entries.forEach { format ->
-                    val isSelected = settings.outputFormat == format
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { onUpdateSettings(settings.copy(outputFormat = format)) },
-                        label = { Text(format.name) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                KlickText(
+                    text = stringResource(R.string.stitching_output_format),
+                    style = KlickTextStyle.LabelLarge,
+                    color = colors.onSurface
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutputFormat.entries.forEach { format ->
+                        KlickChip(
+                            label = format.name,
+                            selected = settings.outputFormat == format,
+                            onClick = { onUpdateSettings(settings.copy(outputFormat = format)) },
+                            selectedAccent = KlickAccent.Coral
                         )
-                    )
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // 开始拼接按钮
-            Button(
-                onClick = onStartStitching,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(imageVector = Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.stitching_start),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -896,19 +745,20 @@ fun SubtitleEditorContent(
     onSave: () -> Unit,
     onBackToList: () -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     var scale by remember { mutableFloatStateOf(1f) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.canvas)
     ) {
-        // 实时预览视口
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(Color.Black)
+                .background(colors.ink)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ ->
@@ -928,56 +778,54 @@ fun SubtitleEditorContent(
                     contentScale = ContentScale.Fit
                 )
             } else {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                KlickLoadingIndicator(accent = KlickAccent.Coral)
             }
         }
 
-        // 底部常驻控制面板
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp
+        KlickDivider()
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.surface)
+                .navigationBarsPadding()
+                .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 val startPct = (uiState.subtitleSettings.cropRange.start * 100).roundToInt()
                 val endPct = (uiState.subtitleSettings.cropRange.endInclusive * 100).roundToInt()
 
-                // 1. 台词裁剪纵向百分比范围
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.stitching_subtitle_crop_range, startPct, endPct),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        style = KlickTextStyle.LabelLarge,
+                        color = colors.onSurface
+                    )
+                    KlickStatusBadge(
+                        text = "$startPct% - $endPct%",
+                        accent = KlickAccent.Coral
                     )
                 }
 
-                RangeSlider(
+                Spacer(modifier = Modifier.height(4.dp))
+
+                KlickRangeSlider(
                     value = uiState.subtitleSettings.cropRange,
                     onValueChange = { range ->
                         onUpdateSettings(uiState.subtitleSettings.copy(cropRange = range))
                     },
                     valueRange = 0.50f..1.00f,
                     steps = 49,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                        activeTickColor = MaterialTheme.colorScheme.onPrimary,
-                        inactiveTickColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                    ),
+                    activeTrackColor = colors.accentCoral,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // 2. 去除黑色边框与体积压缩开关
+                Spacer(modifier = Modifier.height(6.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -987,16 +835,21 @@ fun SubtitleEditorContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
+                        KlickText(
                             text = stringResource(R.string.stitching_remove_black_borders),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = KlickTextStyle.BodyMedium,
+                            color = colors.onSurface,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Switch(
+                        Spacer(modifier = Modifier.width(8.dp))
+                        KlickSwitch(
                             checked = uiState.subtitleSettings.removeBlackBorders,
                             onCheckedChange = {
                                 onUpdateSettings(uiState.subtitleSettings.copy(removeBlackBorders = it))
-                            }
+                            },
+                            checkedAccent = KlickAccent.Coral
                         )
                     }
 
@@ -1005,51 +858,46 @@ fun SubtitleEditorContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
+                        KlickText(
                             text = stringResource(R.string.stitching_compress_toggle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = KlickTextStyle.BodyMedium,
+                            color = colors.onSurface,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Switch(
+                        Spacer(modifier = Modifier.width(8.dp))
+                        KlickSwitch(
                             checked = uiState.subtitleSettings.isCompressed,
                             onCheckedChange = {
                                 onUpdateSettings(uiState.subtitleSettings.copy(isCompressed = it))
-                            }
+                            },
+                            checkedAccent = KlickAccent.Coral
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(spacing.gutterMd))
 
-                // 操作按钮组
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    OutlinedButton(
-                        onClick = onBackToList,
+                    KlickButton(
+                        text = stringResource(R.string.btn_back),
+                        variant = KlickButtonVariant.Surface,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text(stringResource(R.string.btn_back))
-                    }
+                        onClick = onBackToList
+                    )
 
-                    Button(
-                        onClick = onSave,
+                    KlickButton(
+                        text = stringResource(R.string.stitching_save_to_gallery),
+                        variant = KlickButtonVariant.Accent,
+                        accent = KlickAccent.Coral,
+                        leadingIcon = Icons.Rounded.Save,
                         modifier = Modifier.weight(1.6f),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(imageVector = Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.stitching_save_to_gallery),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                        )
-                    }
+                        onClick = onSave
+                    )
                 }
             }
         }
@@ -1062,18 +910,20 @@ fun ResultPreviewContent(
     onReconfigure: () -> Unit,
     onSave: () -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     var scale by remember { mutableFloatStateOf(1f) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.canvas)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(Color(0xFF1E1E1E))
+                .background(colors.ink)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ ->
@@ -1095,70 +945,67 @@ fun ResultPreviewContent(
             }
 
             uiState.resultDimensions?.let { (w, h) ->
-                Surface(
+                KlickSurface(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(16.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Black.copy(alpha = 0.65f)
+                    shape = CircleShape,
+                    backgroundColor = colors.surface,
+                    borderColor = colors.outline,
+                    shadowEnabled = false,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.stitching_dimensions, w, h),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        style = KlickTextStyle.LabelMedium,
+                        fontFamily = FontFamily.Monospace,
+                        color = colors.onSurface
                     )
                 }
             }
         }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 4.dp
+        KlickDivider()
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.surface)
+                .navigationBarsPadding()
+                .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedButton(
-                    onClick = onReconfigure,
+                KlickButton(
+                    text = stringResource(R.string.stitching_reconfigure),
+                    variant = KlickButtonVariant.Surface,
+                    leadingIcon = Icons.Rounded.Settings,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(imageVector = Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.stitching_reconfigure),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                    onClick = onReconfigure
+                )
 
-                Button(
-                    onClick = onSave,
+                KlickButton(
+                    text = stringResource(R.string.stitching_save_to_gallery),
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Coral,
+                    leadingIcon = Icons.Rounded.Save,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     modifier = Modifier.weight(1.15f),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Icon(imageVector = Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.stitching_save_to_gallery),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
+                    onClick = onSave
+                )
             }
         }
     }
+}
+
+private fun resolveImageStitchingToastTone(context: Context, message: String): KlickToastTone = when {
+    message == context.getString(R.string.stitching_saved_success) -> KlickToastTone.Success
+    message.contains("至少选择") || message.contains("无可保存") -> KlickToastTone.Warning
+    message.startsWith(context.getString(R.string.stitching_saved_failed, "")) ||
+        message.contains("失败") ||
+        message.contains("异常") -> KlickToastTone.Error
+    else -> KlickToastTone.Default
 }
