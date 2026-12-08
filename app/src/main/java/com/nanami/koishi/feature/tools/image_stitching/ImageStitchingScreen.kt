@@ -280,7 +280,6 @@ fun ImageListContent(
             ) {
                 KlickEmptyState(
                     title = stringResource(R.string.stitching_title),
-                    subtitle = stringResource(R.string.stitching_empty_tip),
                     icon = Icons.Rounded.PhotoLibrary,
                     accent = KlickAccent.Coral,
                     actionText = stringResource(R.string.stitching_add_image),
@@ -1008,9 +1007,10 @@ fun ResultPreviewContent(
 
 private fun resolveImageStitchingToastTone(context: Context, message: String): KlickToastTone = when {
     message == context.getString(R.string.stitching_saved_success) -> KlickToastTone.Success
-    message.contains("至少选择") || message.contains("无可保存") -> KlickToastTone.Warning
+    message == context.getString(R.string.stitching_need_at_least_two) ||
+        message == context.getString(R.string.stitching_need_at_least_one) ||
+        message == context.getString(R.string.stitching_no_image_to_save) -> KlickToastTone.Warning
     message.startsWith(context.getString(R.string.stitching_saved_failed, "")) ||
-        message.contains("失败") ||
-        message.contains("异常") -> KlickToastTone.Error
+        message.startsWith(context.getString(R.string.stitching_failed, "")) -> KlickToastTone.Error
     else -> KlickToastTone.Default
 }

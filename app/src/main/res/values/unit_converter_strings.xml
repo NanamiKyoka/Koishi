@@ -1,6 +1,6 @@
 <resources>
     <string name="tool_unit_converter_name">万能单位换算</string>
-    <string name="tool_unit_converter_desc">覆盖长度、面积、体积、质量、温度、速度、时间、数据等常用单位，离线高精度实时换算</string>
+    <string name="tool_unit_converter_desc">支持长度、面积、质量、温度、数据等常用单位换算</string>
     <string name="unit_converter_title">万能单位换算</string>
     <string name="unit_converter_input_label">数值</string>
     <string name="unit_converter_from">从</string>

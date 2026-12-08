@@ -69,7 +69,10 @@ class GridSplitViewModel(application: Application) : AndroidViewModel(applicatio
                 if (rawW <= 0 || rawH <= 0) {
                     withContext(Dispatchers.Main) {
                         _uiState.update {
-                            it.copy(isProcessing = false, userMessage = "无法读取有效图片格式")
+                            it.copy(
+                                isProcessing = false,
+                                userMessage = getString(R.string.grid_split_invalid_format)
+                            )
                         }
                     }
                     return@launch
@@ -104,7 +107,10 @@ class GridSplitViewModel(application: Application) : AndroidViewModel(applicatio
                         }
                     } else {
                         _uiState.update {
-                            it.copy(isProcessing = false, userMessage = "解码图片失败")
+                            it.copy(
+                                isProcessing = false,
+                                userMessage = getString(R.string.grid_split_decode_failed)
+                            )
                         }
                     }
                 }
@@ -112,7 +118,10 @@ class GridSplitViewModel(application: Application) : AndroidViewModel(applicatio
                 e.printStackTrace()
                 withContext(Dispatchers.Main) {
                     _uiState.update {
-                        it.copy(isProcessing = false, userMessage = "读取图片异常: ${e.message}")
+                        it.copy(
+                            isProcessing = false,
+                            userMessage = getString(R.string.grid_split_load_failed, e.localizedMessage ?: "")
+                        )
                     }
                 }
             }
@@ -156,7 +165,10 @@ class GridSplitViewModel(application: Application) : AndroidViewModel(applicatio
                 if (fullBitmap == null) {
                     withContext(Dispatchers.Main) {
                         _uiState.update {
-                            it.copy(isProcessing = false, userMessage = "无法读取图片进行切分")
+                            it.copy(
+                                isProcessing = false,
+                                userMessage = getString(R.string.grid_split_decode_failed)
+                            )
                         }
                     }
                     return@launch

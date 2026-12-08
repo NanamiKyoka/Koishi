@@ -22,8 +22,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.KlickButton
 import com.nanami.klickui.components.KlickButtonVariant
 import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
 import com.nanami.klickui.components.KlickTopBar
 import com.nanami.klickui.components.composite.KlickKeyValueRow
 import com.nanami.klickui.components.composite.KlickKeyValueTable
@@ -151,12 +149,6 @@ fun CompassScreen(
                                 )
                             )
                         )
-                    )
-
-                    KlickText(
-                        text = stringResource(R.string.compass_note),
-                        style = KlickTextStyle.LabelSmall,
-                        muted = true
                     )
                 }
             }

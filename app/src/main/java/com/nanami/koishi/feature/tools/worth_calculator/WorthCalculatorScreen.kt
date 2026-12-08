@@ -115,7 +115,10 @@ fun WorthCalculatorScreen(
 
     WorthSaveDialog(
         visible = showSaveDialog,
-        initialTitle = "测算 · ${state.selectedCountry.currencySymbol}${state.salaryInput}",
+        initialTitle = stringResource(
+            R.string.worth_record_default_title,
+            "${state.selectedCountry.currencySymbol}${state.salaryInput}"
+        ),
         onConfirm = { onEvent(WorthCalculatorUiEvent.OnSaveRecord(it)) },
         onDismiss = { showSaveDialog = false }
     )

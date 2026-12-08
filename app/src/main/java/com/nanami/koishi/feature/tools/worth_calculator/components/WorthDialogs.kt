@@ -74,7 +74,7 @@ fun WorthFormulaDialog(
                 contentPadding = PaddingValues(spacing.gutterMd)
             ) {
                 KlickText(
-                    text = "性价比 = (日薪 × 环境综合系数) ÷ [35 × 实际在岗工时 × 学历系数 × 资历期望系数]",
+                    text = stringResource(R.string.worth_formula_equation),
                     style = KlickTextStyle.LabelMedium,
                     color = colors.onSurface,
                     fontFamily = FontFamily.Monospace
@@ -107,7 +107,7 @@ fun WorthSaveDialog(
         confirmText = stringResource(R.string.dialog_confirm),
         dismissText = stringResource(R.string.dialog_cancel),
         onConfirm = {
-            onConfirm(title)
+            onConfirm(title.ifBlank { initialTitle })
             onDismiss()
         }
     ) {
@@ -226,7 +226,10 @@ private fun HistoryRecordItem(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
                     KlickText(
-                        text = "得分 ${String.format(Locale.US, "%.2f", record.score)}",
+                        text = stringResource(
+                            R.string.worth_record_score_format,
+                            String.format(Locale.US, "%.2f", record.score)
+                        ),
                         style = KlickTextStyle.LabelMedium,
                         color = colors.onSurface,
                         fontFamily = FontFamily.Monospace
@@ -238,22 +241,11 @@ private fun HistoryRecordItem(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    KlickText(
-                        text = formattedTime,
-                        style = KlickTextStyle.LabelSmall,
-                        muted = true
-                    )
-                    KlickText(
-                        text = stringResource(R.string.worth_history_item_hint),
-                        style = KlickTextStyle.LabelSmall,
-                        color = colors.onSurface
-                    )
-                }
+                KlickText(
+                    text = formattedTime,
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
+                )
             }
 
             Spacer(modifier = Modifier.width(spacing.gutterSm))

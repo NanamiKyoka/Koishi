@@ -264,7 +264,6 @@ fun ColorPickerScreen(
                         if (bitmap == null) {
                             KlickEmptyState(
                                 title = stringResource(R.string.color_picker_upload_title),
-                                subtitle = stringResource(R.string.color_picker_upload_desc),
                                 icon = Icons.Rounded.AddPhotoAlternate,
                                 accent = KlickAccent.Coral,
                                 actionText = stringResource(R.string.color_picker_select_image),

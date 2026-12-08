@@ -43,21 +43,15 @@
 
     <!-- Tools -->
     <string name="tool_image_obfuscation_name">Image Obfuscation</string>
-    <string name="tool_image_obfuscation_desc">Lossless scramble and restore images with Tomato Hilbert, Logistic map, and MD5</string>
+    <string name="tool_image_obfuscation_desc">Lossless image scrambling and restoration via space-filling curve, chaos map, and MD5</string>
     <string name="tool_today_in_history_name">Today in History</string>
-    <string name="tool_today_in_history_desc">Revisit what happened on this day through an immersive timeline</string>
+    <string name="tool_today_in_history_desc">Browse historical events for this date on a timeline</string>
+    <string name="toolbox_recent_title">Recent</string>
 
     <!-- Favorites Tab -->
     <string name="favorites_title">Favorites</string>
-    <string name="favorites_recent_title">Recently Used</string>
-    <string name="favorites_recent_expand">Expand recently used</string>
-    <string name="favorites_recent_collapse">Collapse recently used</string>
-    <string name="favorites_expand">Expand favorites</string>
-    <string name="favorites_collapse">Collapse favorites</string>
-    <string name="favorites_empty_title">No favorite tools yet</string>
-    <string name="favorites_empty_desc">Tap the heart icon on any tool card in the toolbox to add it here</string>
-    <string name="favorites_add_guide">No favorite tools yet</string>
-    <string name="go_to_toolbox">Browse Toolbox</string>
+    <string name="favorites_add_guide">No favorites yet</string>
+    <string name="go_to_toolbox">Go to Toolbox</string>
 
     <!-- Settings Tab -->
     <string name="settings_title">Settings</string>
@@ -99,7 +93,7 @@
     <string name="toolbox_open_settings">Open Settings</string>
     <string name="settings_category_about">About</string>
     <string name="settings_version">Version</string>
-    <string name="settings_about_desc">A lightweight, elegant Modern Material 3 Toolbox</string>
+    <string name="settings_about_desc">A lightweight local toolbox</string>
     <string name="settings_developer">Developer</string>
     <string name="settings_project_url" translatable="false">https://github.com/NanamiKyoka/Koishi</string>
     <string name="settings_developer_url" translatable="false">https://github.com/NanamiKyoka</string>
@@ -169,9 +163,9 @@
     <string name="webdav_status_testing">Testing connection…</string>
     <string name="webdav_status_backing_up">Uploading backup…</string>
     <string name="webdav_status_restoring">Restoring from cloud…</string>
-    <string name="webdav_success_test">Connection successful!</string>
-    <string name="webdav_success_backup">Backup uploaded successfully!</string>
-    <string name="webdav_success_restore">Data restored successfully!</string>
+    <string name="webdav_success_test">Connected</string>
+    <string name="webdav_success_backup">Backup uploaded</string>
+    <string name="webdav_success_restore">Data restored</string>
     <string name="webdav_error_empty_fields">Please enter server URL, username, and password</string>
     <string name="webdav_error_unauthorized">Authentication failed, please check username or password</string>
     <string name="webdav_error_not_found">No backup file found on cloud</string>
@@ -188,7 +182,7 @@
     <string name="selected_images_count">%1$d images selected</string>
     <string name="no_images_selected">No images selected</string>
     <string name="resolution_format">Resolution: %1$d × %2$d</string>
-    <string name="tap_to_pick_images">Tap to pick images (Supports multi-select)</string>
+    <string name="tap_to_pick_images">Select Images</string>
     <string name="supported_algorithms_hint">Supports Tomato Hilbert curve, Logistic chaos, and MD5 shuffling</string>
     <string name="calculating">Processing…</string>
     <string name="add_more_images">Add more images</string>
@@ -214,16 +208,16 @@
 
     <!-- Help Dialog -->
     <string name="dialog_help_title">Image Obfuscation Help</string>
-    <string name="dialog_help_1">• Obfuscation &amp; Deobfuscation: These are inverse operations. Deobfuscating once reverses one round of obfuscation.</string>
-    <string name="dialog_help_2">• Space-filling Curve (Tomato): Based on generalized Hilbert curves and golden-ratio shift, keyless and lossless.</string>
-    <string name="dialog_help_3">• PicEncrypt / MD5: Uses chaotic maps or MD5 shuffling. The exact same mode and key must be used to deobfuscate.</string>
-    <string name="dialog_help_4">• Restore: Revert to the original image state when imported.</string>
-    <string name="dialog_help_5">• Note: Always share the original PNG files. Lossy compression (e.g. non-original image sending in chat apps) will corrupt pixel data and prevent restoration.</string>
+    <string name="dialog_help_1">• Obfuscation and deobfuscation are inverse operations; repeat the same number of times to restore.</string>
+    <string name="dialog_help_2">• Space-filling Curve (Tomato): Hilbert curve and golden-ratio shift, keyless and lossless.</string>
+    <string name="dialog_help_3">• PicEncrypt / MD5: Requires the exact same mode and key to restore.</string>
+    <string name="dialog_help_4">• Restore: Reverts to the originally imported image.</string>
+    <string name="dialog_help_5">• Note: Share as original PNG files. Lossy compression breaks pixel data and prevents restoration.</string>
     <string name="dialog_got_it">Got it</string>
 
     <!-- Modes & Key hints -->
     <string name="mode_tomato_title">Space-filling Curve (Tomato)</string>
-    <string name="mode_tomato_desc">Lossless and reversible via generalized Hilbert curve &amp; golden ratio shift</string>
+    <string name="mode_tomato_desc">Generalized Hilbert curve and golden-ratio shift, lossless</string>
     <string name="mode_tomato_hint">Keyless (Default ratio 1.0)</string>
     <string name="mode_block_title">Block Obfuscation</string>
     <string name="mode_block_desc">Sliced into grid blocks and shuffled by MD5 PRNG</string>
@@ -240,7 +234,7 @@
 
     <!-- ViewModel Messages -->
     <string name="msg_loading_images">Loading %1$d images…</string>
-    <string name="msg_loaded_images">Successfully loaded %1$d images</string>
+    <string name="msg_loaded_images">Loaded %1$d images</string>
     <string name="msg_select_images_first">Please select or add images first</string>
     <string name="msg_invalid_decimal_key">Please enter a decimal key between 0 and 1 (e.g. 0.666)</string>
     <string name="msg_invalid_text_key">Please enter a valid text key</string>
@@ -253,7 +247,7 @@
     <string name="msg_no_image_to_save">No image to save</string>
     <string name="msg_saved_to_gallery">Lossless PNG saved to gallery (Pictures/Koishi/ImageObfuscation)</string>
     <string name="msg_save_failed">Failed to save</string>
-    <string name="msg_saved_all_to_gallery">Saved all %1$d images to gallery!</string>
+    <string name="msg_saved_all_to_gallery">Saved %1$d images to gallery</string>
     <string name="msg_oom_error">Out of memory: image resolution too high</string>
     <string name="msg_process_failed">Processing failed: %1$s</string>
     <string name="file_not_found">File not found or removed</string>
@@ -261,7 +255,7 @@
 
     <!-- QR Code Tool -->
     <string name="tool_qr_code_name">QR Code Tool</string>
-    <string name="tool_qr_code_desc">Versatile QR code generator &amp; styler with real-time camera &amp; gallery scanning</string>
+    <string name="tool_qr_code_desc">Generate, style, and scan QR codes from camera or gallery</string>
     <string name="qr_content_label">QR Code Content</string>
     <string name="qr_content_placeholder">Enter URL or text content…</string>
     <string name="qr_color_dark">Dark</string>
@@ -275,7 +269,10 @@
     <string name="qr_style_circle">Circle</string>
     <string name="qr_dot_scale">Dot Scale</string>
     <string name="qr_btn_set_logo">Set Logo</string>
+    <string name="qr_btn_change_logo">Change Logo</string>
     <string name="qr_btn_set_bg">Set Background</string>
+    <string name="qr_btn_change_bg">Change Background</string>
+    <string name="qr_need_bg_first">Add a background image first</string>
     <string name="qr_bg_alpha">BG Opacity</string>
     <string name="qr_margin">Margin</string>
     <string name="qr_btn_scan">Scan</string>
@@ -285,11 +282,24 @@
     <string name="qr_menu_clear_logo">Clear Logo</string>
     <string name="qr_menu_clear_bg">Clear Background</string>
     <string name="qr_saved_success">QR Code saved to gallery (Pictures/Koishi/QrCode)</string>
-    <string name="qr_empty_content_warning">QR code content cannot be empty</string>
+    <string name="qr_empty_content_warning">Enter QR code content</string>
+    <string name="qr_theme_black">Ink Black</string>
+    <string name="qr_theme_coral">Coral</string>
+    <string name="qr_theme_matcha">Matcha</string>
+    <string name="qr_theme_orange">Sunset</string>
+    <string name="qr_theme_blue">Sky Blue</string>
+    <string name="qr_theme_soft_pink">Soft Pink</string>
+    <string name="qr_theme_lime">Lime</string>
+    <string name="qr_theme_purple">Amethyst</string>
 
     <!-- QR Scan Activity -->
     <string name="qr_scan_title">Scan QR Code</string>
     <string name="qr_scan_tip">Point camera at a QR code to scan</string>
+    <string name="qr_scan_launch_failed">Unable to start scanner: %1$s</string>
+    <string name="qr_scan_init_error">Scanner init error: %1$s</string>
+    <string name="qr_scan_engine_not_ready">Scanner engine not ready</string>
+    <string name="qr_scan_no_camera">No camera available</string>
+    <string name="qr_scan_camera_error">Camera error: %1$s</string>
     <string name="qr_scan_gallery">Gallery</string>
     <string name="qr_scan_flashlight">Flashlight</string>
     <string name="qr_scan_result_title">Scan Result</string>
@@ -320,16 +330,15 @@
     <string name="crop_constrain_desc_off">Allow free zooming and panning beyond image</string>
     <!-- Image Stitching Tool -->
     <string name="tool_image_stitching_name">Image Stitching</string>
-    <string name="tool_image_stitching_desc">Horizontal, vertical and movie subtitle image stitching</string>
+    <string name="tool_image_stitching_desc">Stitch images horizontally, vertically, or as movie subtitles</string>
     <string name="stitching_title">Image Stitching</string>
     <string name="stitching_select_mode_title">Select Stitching Mode</string>
     <string name="stitching_mode_horizontal">Horizontal</string>
-    <string name="stitching_mode_horizontal_desc">Align by height and stitch side-by-side horizontally</string>
+    <string name="stitching_mode_horizontal_desc">Align by height and stitch left to right</string>
     <string name="stitching_mode_vertical">Vertical</string>
-    <string name="stitching_mode_vertical_desc">Align by width and stitch top-to-bottom vertically</string>
+    <string name="stitching_mode_vertical_desc">Align by width and stitch top to bottom</string>
     <string name="stitching_mode_subtitle">Movie Subtitles</string>
-    <string name="stitching_mode_subtitle_desc">Keep first image full and append cropped subtitles below</string>
-    <string name="stitching_empty_tip">Add images to start stitching</string>
+    <string name="stitching_mode_subtitle_desc">Keep the first image full and append cropped subtitles</string>
     <string name="stitching_add_image">Add Images</string>
     <string name="stitching_clear_all">Clear All</string>
     <string name="stitching_btn_select_mode">Select Stitching Mode</string>
@@ -352,19 +361,22 @@
     <string name="stitching_compress_toggle">Compress Output Size</string>
     <string name="stitching_compress_desc">Optimize file size for easy sharing</string>
     <string name="stitching_save_to_gallery">Save to Gallery</string>
-    <string name="stitching_saved_success">Successfully saved to gallery (Pictures/Koishi/ImageStitching)</string>
+    <string name="stitching_saved_success">Saved to gallery (Pictures/Koishi/ImageStitching)</string>
     <string name="stitching_saved_failed">Save failed: %1$s</string>
+    <string name="stitching_failed">Stitching failed: %1$s</string>
+    <string name="stitching_unknown_error">Unknown error</string>
+    <string name="stitching_no_image_to_save">No image to save</string>
     <string name="stitching_preview_title">Stitching Result</string>
     <string name="stitching_dimensions">Dimensions: %1$d × %2$d px</string>
     <string name="stitching_reconfigure">Reconfigure</string>
     <string name="stitching_share">Share</string>
-    <string name="stitching_processing">Processing &amp; stitching…</string>
+    <string name="stitching_processing">Stitching…</string>
     <string name="stitching_need_at_least_two">Please select at least 2 images to stitch</string>
     <string name="stitching_need_at_least_one">Please select images first</string>
 
     <!-- Grid Split Tool -->
     <string name="tool_grid_split_name">Grid Split</string>
-    <string name="tool_grid_split_desc">Square and custom grid image slicer for collage and social grid posts</string>
+    <string name="tool_grid_split_desc">Slice images into square grids or custom rows and columns</string>
     <string name="grid_split_title">Grid Split</string>
     <string name="grid_split_tab_square">Square Grid</string>
     <string name="grid_split_tab_custom">Custom Grid</string>
@@ -372,35 +384,38 @@
     <string name="grid_split_change_image">Change Image</string>
     <string name="grid_split_clear_image">Clear Image</string>
     <string name="grid_split_empty_title">No image selected</string>
-    <string name="grid_split_empty_desc">Select an image from gallery to start grid slicing</string>
     <string name="grid_split_square_n_label">Grid Dimension</string>
     <string name="grid_split_custom_rows_label">Rows</string>
     <string name="grid_split_custom_cols_label">Columns</string>
+    <string name="grid_split_decrease">Decrease</string>
+    <string name="grid_split_increase">Increase</string>
     <string name="grid_split_square_summary">%1$dx%1$d sliced into %2$d squares</string>
     <string name="grid_split_custom_summary">%1$dx%2$d sliced into %3$d images</string>
     <string name="grid_split_btn_crop">Slice</string>
     <string name="grid_split_processing">Slicing and saving to gallery…</string>
-    <string name="grid_split_saved_success">Successfully sliced and saved %1$d images to gallery (Pictures/Koishi/GridSplit)</string>
+    <string name="grid_split_saved_success">Saved %1$d slices to gallery (Pictures/Koishi/GridSplit)</string>
     <string name="grid_split_saved_partial">Saved %1$d / %2$d slices to gallery (Pictures/Koishi/GridSplit)</string>
     <string name="grid_split_saved_failed">Failed to save slices: %1$s</string>
     <string name="grid_split_load_failed">Failed to load image: %1$s</string>
+    <string name="grid_split_invalid_format">Unable to read valid image format</string>
+    <string name="grid_split_decode_failed">Failed to decode image</string>
     <string name="grid_split_no_image">Please select an image first</string>
 
     <!-- Image Search Tool -->
     <string name="tool_image_search_name">Image Search</string>
-    <string name="tool_image_search_desc">Concurrent reverse image search aggregating SauceNAO, trace.moe, and Google Lens</string>
+    <string name="tool_image_search_desc">Reverse image search via SauceNAO, trace.moe, and Google Lens</string>
     <string name="image_search_title">Image Search</string>
     <string name="image_search_select_image">Select Image</string>
     <string name="image_search_change_image">Change Image</string>
     <string name="image_search_clear_image">Clear Image</string>
     <string name="image_search_empty_title">No image selected</string>
-    <string name="image_search_empty_desc">Select and crop an image from gallery to concurrently search anime origins, episode timelines, and web-wide visually similar matches</string>
+    <string name="image_search_empty_desc">Select and crop an image to search across multiple engines</string>
     <string name="image_search_engines_label">Search Engines</string>
     <string name="image_search_btn_search">Search by Image</string>
     <string name="image_search_searching">Searching multiple engines…</string>
     <string name="image_search_saucenao_api_key">SauceNAO API Key</string>
     <string name="image_search_api_key_dialog_title">Configure SauceNAO API Key</string>
-    <string name="image_search_api_key_dialog_desc">An API Key grants dedicated official rate limits and stable parsing. If not configured or limit exceeded, web fallback will be provided.</string>
+    <string name="image_search_api_key_dialog_desc">Enables direct API queries; falls back to web search when unset or over quota.</string>
     <string name="image_search_api_key_hint">Enter 40-char SauceNAO API Key (Optional)</string>
     <string name="image_search_api_key_get">Get Free API Key</string>
     <string name="image_search_api_key_save">Save</string>
@@ -415,13 +430,13 @@
     <string name="image_search_engine_status_success">%1$d results found</string>
     <string name="image_search_engine_status_empty">No high-similarity matches found</string>
     <string name="image_search_engine_status_error">Search error: %1$s</string>
-    <string name="image_search_engine_status_fallback">Request restricted or verification required; open the web version directly</string>
+    <string name="image_search_engine_status_fallback">Request restricted; open the web version</string>
     <string name="image_search_engine_saucenao">SauceNAO</string>
     <string name="image_search_engine_trace_moe">trace.moe</string>
     <string name="image_search_engine_google_lens">Google Lens</string>
-    <string name="image_search_engine_saucenao_desc">Identify Pixiv/Twitter artwork, author, and source</string>
-    <string name="image_search_engine_trace_moe_desc">Identify anime scene screenshots with exact title &amp; timestamp</string>
-    <string name="image_search_engine_google_lens_desc">Google multimodal visual search across the web</string>
+    <string name="image_search_engine_saucenao_desc">Identify Pixiv / Twitter artwork and artist</string>
+    <string name="image_search_engine_trace_moe_desc">Identify anime episodes and timestamps</string>
+    <string name="image_search_engine_google_lens_desc">Google visual search across the web</string>
     <string name="image_search_google_lens_action">Search with Google Lens</string>
     <string name="image_search_need_image">Please select an image to search</string>
     <string name="image_search_need_engine">Please select at least one search engine</string>
@@ -441,8 +456,8 @@
     <string name="image_search_error_browser">Cannot open browser or Google app</string>
     <string name="image_search_unknown_title">Unknown Title</string>
     <string name="image_search_unknown_anime">Unknown Anime</string>
-    <string name="image_search_google_lens_title">Google Lens Visual Search</string>
-    <string name="image_search_google_lens_desc_short">Use Google Lens app or web to find similar visual results</string>
+    <string name="image_search_google_lens_title">Google Lens Search</string>
+    <string name="image_search_google_lens_desc_short">Find similar images via Google Lens app or web</string>
     <string name="image_search_label_spec">Spec</string>
     <string name="image_search_label_episode">Episode</string>
     <string name="image_search_label_timeline">Timeline</string>
@@ -455,12 +470,12 @@
 
     <!-- Mirage Tank Tool -->
     <string name="tool_mirage_tank_name">Mirage Tank</string>
-    <string name="tool_mirage_tank_desc">Synthesize dual-surface images via Alpha channel calculation for white and black backgrounds</string>
+    <string name="tool_mirage_tank_desc">Blend dual images via alpha channel for light and dark backgrounds</string>
     <string name="mirage_tank_title">Mirage Tank</string>
     <string name="mirage_tank_front_image">Front Image (White Bg)</string>
-    <string name="mirage_tank_front_image_desc">Light or bright image recommended</string>
+    <string name="mirage_tank_front_image_desc">Works best with light images</string>
     <string name="mirage_tank_back_image">Back Image (Black Bg)</string>
-    <string name="mirage_tank_back_image_desc">Dark or deep image recommended</string>
+    <string name="mirage_tank_back_image_desc">Works best with dark images</string>
     <string name="mirage_tank_tap_to_pick">Tap to pick image</string>
     <string name="mirage_tank_swap_images">Swap Front/Back Images</string>
     <string name="mirage_tank_mode_and_params">Mode &amp; Fine-tuning</string>
@@ -472,7 +487,7 @@
     <string name="mirage_tank_back_lightness">Back Lightness</string>
     <string name="mirage_tank_back_contrast">Back Contrast</string>
     <string name="mirage_tank_checkerboard">Checkerboard Blending</string>
-    <string name="mirage_tank_checkerboard_desc">Use spatial micro-dither to optimize color fidelity and boundaries</string>
+    <string name="mirage_tank_checkerboard_desc">Micro-dither to smooth color shifts and edges</string>
     <string name="mirage_tank_checkerboard_strength">Checkerboard Strength</string>
     <string name="mirage_tank_preview_title">Preview &amp; Contrast</string>
     <string name="mirage_tank_preview_white">White Bg</string>
@@ -486,12 +501,12 @@
     <string name="mirage_tank_load_failed">Failed to load image</string>
     <string name="mirage_tank_process_failed">Failed to generate mirage tank, please retry</string>
     <string name="mirage_tank_no_result_to_save">No generated image to save</string>
-    <string name="mirage_tank_saved_success">Successfully saved lossless PNG to gallery (Pictures/Koishi/MirageTank)</string>
+    <string name="mirage_tank_saved_success">Saved lossless PNG to gallery (Pictures/Koishi/MirageTank)</string>
     <string name="mirage_tank_save_failed">Failed to save image to gallery</string>
-    <string name="mirage_tank_help_title">Mirage Tank Guide &amp; Tips</string>
-    <string name="mirage_tank_help_p1">[What is Mirage Tank?] By controlling PNG Alpha transparency, a single picture renders distinct visuals when blended against light (white) vs. dark (black) background platforms.</string>
-    <string name="mirage_tank_help_p2">[Selection Tips] Front image is recommended to be clean, line-defined or light-toned; Back image is recommended to be deeper or dark-toned. Greater contrast yields superior disguise.</string>
-    <string name="mirage_tank_help_p3">[Tuning Tips] If the front image bleeds into dark backgrounds, increase front lightness or lower back lightness. Enable Checkerboard Blending in color mode for better color fidelity.</string>
+    <string name="mirage_tank_help_title">Mirage Tank Guide</string>
+    <string name="mirage_tank_help_p1">How it works: Using PNG alpha transparency, one image blends into two distinct pictures on white vs. black backgrounds.</string>
+    <string name="mirage_tank_help_p2">Image choice: Bright, clean images work best for the front; darker images work best for the back.</string>
+    <string name="mirage_tank_help_p3">Tuning: If the front bleeds through on dark backgrounds, raise front lightness or lower back lightness. Enable Checkerboard Blending for better color.</string>
 
     <!-- Mirage Tank Reveal -->
     <string name="mirage_tank_tab_create">Create</string>
@@ -509,14 +524,14 @@
 
     <!-- Prism Tank Tool -->
     <string name="tool_prism_tank_name">Prism Tank</string>
-    <string name="tool_prism_tank_desc">Hide an inner image in a dark brightness band with diagonal stripes; raise brightness and exposure to reveal it</string>
+    <string name="tool_prism_tank_desc">Hide an image in dark diagonal stripes; raise exposure to reveal it</string>
     <string name="prism_tank_title">Prism Tank</string>
     <string name="prism_tank_tab_create">Create</string>
     <string name="prism_tank_tab_reveal">Reveal</string>
     <string name="prism_tank_inner_image">Inner Image (Hidden)</string>
-    <string name="prism_tank_inner_image_desc">A detailed, subject-focused picture works best</string>
+    <string name="prism_tank_inner_image_desc">Works best with clear subjects</string>
     <string name="prism_tank_cover_image">Cover Image (Visible)</string>
-    <string name="prism_tank_cover_image_desc">An overall bright picture works best</string>
+    <string name="prism_tank_cover_image_desc">Works best with bright images</string>
     <string name="prism_tank_tap_to_pick">Tap to pick image</string>
     <string name="prism_tank_swap_images">Swap Inner/Cover Images</string>
     <string name="prism_tank_params">Stripe &amp; Brightness</string>
@@ -530,10 +545,10 @@
     <string name="prism_tank_reset_params">Reset</string>
     <string name="prism_tank_preview_title">Preview</string>
     <string name="prism_tank_exposure">Exposure Gain</string>
-    <string name="prism_tank_exposure_hint">Drag exposure to simulate brightening the image in a gallery app</string>
+    <string name="prism_tank_exposure_hint">Drag right to simulate gallery brightening</string>
     <string name="prism_tank_hint_pick_both">Pick both the inner and the cover image first</string>
     <string name="prism_tank_hint_pick_source">Pick a tank image first</string>
-    <string name="prism_tank_hint_ready">Ready. Drag exposure to preview the reveal.</string>
+    <string name="prism_tank_hint_ready">Ready. Drag exposure to preview.</string>
     <string name="prism_tank_generate">Compose</string>
     <string name="prism_tank_save_lossless">Save Lossless PNG</string>
     <string name="prism_tank_source_image">Tank Image</string>
@@ -558,14 +573,14 @@
     <string name="prism_tank_load_failed">Failed to load image</string>
     <string name="prism_tank_process_failed">Processing failed, please retry</string>
     <string name="prism_tank_no_result_to_save">Nothing to save yet</string>
-    <string name="prism_tank_help_title">Prism Tank Guide &amp; Tips</string>
-    <string name="prism_tank_help_p1">[What is Prism Tank?] The inner image is compressed into the darkest levels and the cover image into the brighter ones, then interleaved pixel by pixel along diagonal stripes. At normal brightness you only see the cover; raise brightness and exposure in a gallery app and the cover blows out to white while the inner image emerges from the shadows.</string>
-    <string name="prism_tank_help_p2">[How to view it?] Prism Tank is not encryption - anyone can reveal it by brightening. Raise the image brightness/exposure, not screen brightness. Thumbnails, re-compression and screenshots destroy the one-pixel stripes, so always view the original file.</string>
-    <string name="prism_tank_help_p3">[Tuning Tips] A lower inner brightness ceiling hides the image deeper but leaves fewer levels when revealed; a larger stripe gap makes the inner image sparser and blurrier. To recover a tank image someone sent you, switch to the Reveal tab and adjust the brightness band.</string>
+    <string name="prism_tank_help_title">Prism Tank Guide</string>
+    <string name="prism_tank_help_p1">How it works: The inner image is compressed into dark levels and interleaved with a bright cover along diagonal stripes. Raising exposure blows out the cover and reveals the inner image.</string>
+    <string name="prism_tank_help_p2">Viewing: This is not encryption. Raise the image brightness/exposure (not screen brightness) on the original uncompressed file.</string>
+    <string name="prism_tank_help_p3">Tuning: Lowering the inner ceiling hides it deeper with fewer tones; wider gaps make it sparser. Use the Reveal tab to extract existing images.</string>
 
     <!-- Watermark Tool -->
     <string name="tool_watermark_name">Watermark</string>
-    <string name="tool_watermark_desc">Tile text and image watermarks across full canvas with fine adjustments</string>
+    <string name="tool_watermark_desc">Tile customizable text or image watermarks across photos</string>
     <string name="watermark_title">Watermark</string>
     <string name="watermark_tab_text">Text</string>
     <string name="watermark_tab_image">Image</string>
@@ -592,20 +607,19 @@
     <string name="watermark_preset_confidential">Confidential</string>
     <string name="watermark_preset_audit">Audit Only</string>
     <string name="watermark_preset_repost">Do Not Repost</string>
-    <string name="watermark_empty_bg_prompt">Tap here or below to select background image</string>
-    <string name="watermark_saved_success">Successfully saved watermark image to gallery (Pictures/Koishi/Watermark)</string>
+    <string name="watermark_saved_success">Saved to gallery (Pictures/Koishi/Watermark)</string>
     <string name="watermark_save_failed">Failed to save image to gallery</string>
     <string name="watermark_need_bg_prompt">Please select a background image first</string>
     <string name="watermark_need_wm_img_prompt">Please select a watermark image</string>
-    <string name="watermark_processing">Generating high-resolution watermark image…</string>
+    <string name="watermark_processing">Generating watermark…</string>
     <string name="watermark_save">Save</string>
     <string name="watermark_crop_bg_action">Crop Background</string>
+    <string name="watermark_zoom_hint">Tap to zoom</string>
 
     <!-- Image Sketch Tool -->
     <string name="tool_image_sketch_name">Image Sketch</string>
-    <string name="tool_image_sketch_desc">Turn photos into pencil sketches with Gaussian blur and color dodge blending</string>
+    <string name="tool_image_sketch_desc">Convert photos into pencil sketch line art</string>
     <string name="image_sketch_title">Image Sketch</string>
-    <string name="image_sketch_empty_prompt">Tap the button below to pick an image and generate a sketch</string>
     <string name="image_sketch_pick_image">Pick Image</string>
     <string name="image_sketch_param_title">Algorithm Parameters</string>
     <string name="image_sketch_source_resolution">Source %1$d × %2$d px</string>
@@ -624,10 +638,10 @@
     <string name="image_sketch_process_failed">Failed to generate sketch, please retry</string>
     <string name="image_sketch_saved_success">Sketch saved to gallery (Pictures/Koishi/ImageSketch)</string>
     <string name="image_sketch_save_failed">Failed to save image to gallery</string>
-    <string name="image_sketch_help_title">How Image Sketch Works</string>
-    <string name="image_sketch_help_p1">First the image is converted to grayscale, then inverted (255 minus the gray value). The inverted image is blurred with a Gaussian kernel, and the blurred inverted image is blended with the original grayscale image through the color dodge formula to produce the pencil sketch.</string>
-    <string name="image_sketch_help_p2">Core formula: result = min(255, gray × 255 ÷ (255 − blurred + 1e-5)). In flat regions the blurred value is close to the inverted gray, so the division approaches 255 (pure white); along edges the two diverge sharply and the result drops, drawing the dark pencil lines.</string>
-    <string name="image_sketch_help_p3">The blur radius controls line weight and retained detail, ranging from 1 to 100 with a default of 15. Smaller radii keep more original detail while larger radii yield cleaner, more abstract lines. To keep the sampling kernel symmetric, even radii are automatically adjusted to the nearest odd value.</string>
+    <string name="image_sketch_help_title">Image Sketch Guide</string>
+    <string name="image_sketch_help_p1">Pipeline: Grayscale → Invert → Gaussian blur → Color dodge blend.</string>
+    <string name="image_sketch_help_p2">Formula: result = min(255, gray × 255 ÷ (255 − blurred + 1e-5)). Flat areas turn white while edges form dark strokes.</string>
+    <string name="image_sketch_help_p3">Blur radius ranges from 1 to 100 (default 15): smaller values keep finer detail, larger values yield cleaner strokes. Even numbers snap to the nearest odd integer.</string>
 
     <!-- Today in History Tool -->
     <string name="history_title">Today in History</string>
@@ -642,14 +656,14 @@
     <string name="history_previous_day">Previous day</string>
     <string name="history_next_day">Next day</string>
     <string name="history_refresh">Refresh</string>
-    <string name="history_loading">Tracing back through history…</string>
+    <string name="history_loading">Loading…</string>
     <string name="history_retry">Retry</string>
     <string name="history_expand">Expand details</string>
     <string name="history_collapse">Collapse details</string>
     <string name="history_expand_all">Expand all</string>
     <string name="history_year_label">%1$d</string>
     <string name="history_year_unknown">Unknown era</string>
-    <string name="history_no_detail">No detailed description is available for this event.</string>
+    <string name="history_no_detail">No details available</string>
     <string name="history_events_count">%1$d items</string>
     <string name="history_source_showapi">ShowAPI data source is active</string>
     <string name="history_source_free">Free public source · Tap to configure ShowAPI</string>
@@ -657,7 +671,7 @@
     <string name="history_source_cached">%1$s · cached today</string>
     <string name="history_source_showapi_name">ShowAPI</string>
     <string name="history_empty_title">No records for this day</string>
-    <string name="history_empty_desc">No historical events were found for this date. Try the previous or next day.</string>
+    <string name="history_empty_desc">No events found for this date. Switch to the previous or next day.</string>
     <string name="history_empty_action">View previous day</string>
     <string name="history_error_title">Unable to load historical events</string>
     <string name="history_error_missing_key">ShowAPI appKey is not configured and the free source is unreachable</string>
@@ -668,7 +682,7 @@
     <string name="history_error_server">The service responded with an error. Please retry later</string>
     <string name="history_api_key_label">ShowAPI appKey</string>
     <string name="history_api_key_dialog_title">Configure ShowAPI appKey</string>
-    <string name="history_api_key_dialog_desc">With an appKey, the ShowAPI endpoint is used first, providing detailed content and images. When left empty, the app falls back to a free public API. Each date is fetched only once per day, so repeated browsing does not consume extra quota.</string>
+    <string name="history_api_key_dialog_desc">Uses ShowAPI for detailed content and images when set; falls back to a free source when empty. Each date is fetched once per day.</string>
     <string name="history_api_key_hint">Paste the appKey from your ShowAPI console</string>
     <string name="history_api_key_get">Register and get one at showapi.com</string>
     <string name="history_api_key_save">Save</string>
@@ -680,7 +694,7 @@
 
     <!-- Decision Maker Tool -->
     <string name="tool_decision_maker_name">Decision Maker</string>
-    <string name="tool_decision_maker_desc">A weighted wheel and a fortune-stick tube to settle everyday choices like what to eat</string>
+    <string name="tool_decision_maker_desc">Pick randomly with a weighted wheel or fortune-stick tube</string>
     <string name="decision_maker_title">Decision Maker</string>
     <string name="decision_mode_wheel">Wheel</string>
     <string name="decision_mode_stick">Sticks</string>
@@ -700,17 +714,17 @@
     <string name="decision_haptics">Haptic feedback</string>
     <string name="decision_shake_energy">Shake energy</string>
     <string name="decision_shake_energy_value">%1$d%%</string>
-    <string name="decision_hint_wheel">Tap the hub and let fate decide</string>
-    <string name="decision_hint_wheel_busy">Slowing down, almost there</string>
-    <string name="decision_hint_wheel_done">Tap the hub again for another round</string>
-    <string name="decision_hint_stick">Shake your phone, or drag on the tube to build energy</string>
-    <string name="decision_hint_shaking">Faster, the stick is coming out</string>
-    <string name="decision_hint_drawing">The winning stick is out</string>
-    <string name="decision_hint_stick_done">Keep shaking to draw another stick</string>
+    <string name="decision_hint_wheel">Tap the center to spin</string>
+    <string name="decision_hint_wheel_busy">Slowing down…</string>
+    <string name="decision_hint_wheel_done">Tap center to spin again</string>
+    <string name="decision_hint_stick">Shake phone or drag tube to charge</string>
+    <string name="decision_hint_shaking">Keep shaking…</string>
+    <string name="decision_hint_drawing">Stick drawn</string>
+    <string name="decision_hint_stick_done">Shake again to redraw</string>
     <string name="decision_result_title">It is decided</string>
     <string name="decision_result_pending">Not decided yet</string>
     <string name="decision_empty_title">This topic has no options</string>
-    <string name="decision_empty_desc">Add a few candidates and let the wheel or the tube pick for you</string>
+    <string name="decision_empty_desc">Add at least two options to start</string>
     <string name="decision_empty_action">Add options</string>
     <string name="decision_need_two_options">At least two options are required</string>
     <string name="decision_topic_deleted">Deleted %1$s</string>
@@ -733,10 +747,10 @@
     <string name="decision_editor_bulk_add">Add all</string>
     <string name="decision_editor_save">Save</string>
     <string name="decision_help_title">How it works</string>
-    <string name="decision_help_p1">Wheel: each slice is sized by its weight. Tap the hub to spin, and the slice the pointer lands on gets outlined. No dialog pops up.</string>
-    <string name="decision_help_p2">Sticks: shake your phone or drag on the tube to build up shake energy. When the gauge is full, the center stick slides up out of the aperture and shows your answer face up, so no dialog is needed.</string>
-    <string name="decision_help_p3">Another round: tap the hub again on the wheel, or keep shaking the tube — the previous stick is put back automatically.</string>
-    <string name="decision_help_p4">Topics can be created, edited and deleted, weights are adjustable from 1 to 10, options can be pasted in bulk, and everything can be exported or imported as JSON.</string>
+    <string name="decision_help_p1">Wheel: Slices scale by weight. Tap the center to spin and highlight the result.</string>
+    <string name="decision_help_p2">Sticks: Shake your phone or drag on the tube to charge and draw a stick.</string>
+    <string name="decision_help_p3">Redraw: Tap the wheel center again or keep shaking the tube.</string>
+    <string name="decision_help_p4">Topics: Create, edit, adjust weights (1–10), bulk paste, and import/export JSON.</string>
 
     <!-- Decision Maker Presets -->
     <string name="preset_meal_title">What to eat today</string>
@@ -759,15 +773,15 @@
     <string name="crash_unknown_exception">Unknown exception</string>
 
     <string name="tool_ruler_name">Ruler</string>
-    <string name="tool_ruler_desc">Includes straight ruler and protractor with PPI calibration and camera angle measurement</string>
+    <string name="tool_ruler_desc">Screen ruler and camera protractor with size calibration</string>
     <string name="ruler_title">Ruler</string>
     <string name="ruler_straight_title">Straight Ruler</string>
-    <string name="ruler_straight_desc">Converts pixel units to millimeters to render a ruler on your screen. Calibration recommended before use</string>
+    <string name="ruler_straight_desc">On-screen ruler; calibrate before first use</string>
     <string name="ruler_protractor_title">Protractor</string>
     <string name="ruler_protractor_desc">Measure object angles</string>
     <string name="ruler_calibrate">Calibrate</string>
     <string name="ruler_calibration_title">Calibration</string>
-    <string name="ruler_calibration_card_instruction">Please align the measurement line with the \"short edge\" of your ID card, bank card, or other ID-1 card.</string>
+    <string name="ruler_calibration_card_instruction">Align the line with the short edge of an ID-1 card (bank/ID card).</string>
     <string name="ruler_calibration_method">Target</string>
     <string name="ruler_calibration_id1_short">ID-1 Card (Short edge 54.0mm)</string>
     <string name="ruler_calibration_id1_long">ID-1 Card (Long edge 85.6mm)</string>
@@ -795,7 +809,7 @@
 
     <!-- Currency Converter -->
     <string name="tool_currency_converter_name">Currency Converter</string>
-    <string name="tool_currency_converter_desc">Simultaneous multi-currency conversion with real-time rate updates and precious metals</string>
+    <string name="tool_currency_converter_desc">Convert multiple currencies and precious metals with live rates</string>
     <string name="currency_converter_title">Currency Converter</string>
     <string name="currency_converter_rates_date">Rate date: %1$s</string>
     <string name="currency_converter_last_updated">Updated at %1$s</string>
@@ -825,7 +839,7 @@
 
     <!-- Video To GIF Tool -->
     <string name="tool_video_to_gif_name">Video to GIF</string>
-    <string name="tool_video_to_gif_desc">Trim duration, scale resolution, and adjust FPS to generate lightweight animated GIFs</string>
+    <string name="tool_video_to_gif_desc">Trim video clips and export as GIF with custom size and FPS</string>
     <string name="video_to_gif_title">Video to GIF</string>
     <string name="video_to_gif_pick_video">Select Local Video</string>
     <string name="video_to_gif_pick_tip">Supports MP4, MOV, WebM, and common video formats</string>
@@ -849,9 +863,13 @@
     <string name="video_to_gif_fps_24">24 fps (Smooth)</string>
     <string name="video_to_gif_convert_btn">Generate GIF</string>
     <string name="video_to_gif_stage_prepare">Preparing conversion…</string>
+    <string name="video_to_gif_stage_transcode">Transcoding video…</string>
+    <string name="video_to_gif_stage_transcode_progress">Transcoding video… (%1$d%%)</string>
+    <string name="video_to_gif_stage_encode">Extracting frames and encoding GIF…</string>
+    <string name="video_to_gif_stage_encode_frame">Encoding frame %1$d/%2$d</string>
     <string name="video_to_gif_cancel">Cancel</string>
     <string name="video_to_gif_canceled">Conversion cancelled</string>
-    <string name="video_to_gif_convert_success">GIF generated successfully!</string>
+    <string name="video_to_gif_convert_success">GIF generated</string>
     <string name="video_to_gif_convert_failed">Generation failed: %1$s</string>
     <string name="video_to_gif_saved_to_gallery">Saved to gallery (Pictures/Koishi/VideoToGif)</string>
     <string name="video_to_gif_save_failed">Failed to save to gallery</string>
@@ -861,11 +879,11 @@
     <string name="video_to_gif_dimension_format">Resolution: %1$d × %2$d</string>
     <string name="video_to_gif_estimate_frames">Est. %1$d frames</string>
     <string name="video_to_gif_help_title">Video to GIF Guide</string>
-    <string name="video_to_gif_help_content">Why trim and scale?\nRaw HD videos (1080P/4K) converted directly into uncompressed GIF format easily exceed hundreds of megabytes and cause out-of-memory crashes. Proper resolution downscaling and frame rate control are crucial for lightweight, shareable GIFs.\n\nRecommended Settings:\n• Social Stickers &amp; Memes: 480P or 360P at 10~15 fps for 2~4 seconds (1~3 MB file size).\n• HD Short Clip: 720P at 15 fps for 3~5 seconds.\n• Hardware-accelerated with Jetpack Media3 Transformer for fast and reliable processing.</string>
+    <string name="video_to_gif_help_content">GIF stores uncompressed frames, so long HD clips create huge files and high memory usage. Trim the clip and lower resolution or FPS when possible.\n\n• Stickers/Memes: 360P / 480P, 10–15 fps, 2–4s (typically 1–3 MB)\n• Sharp clips: 720P, 15 fps, 3–5s</string>
 
     <!-- Bilibili Cover Tool -->
     <string name="tool_bili_cover_name">Bilibili Cover</string>
-    <string name="tool_bili_cover_desc">Paste an av id, BV id or a video, article or live link to pull the uncompressed original cover</string>
+    <string name="tool_bili_cover_desc">Extract original covers from Bilibili videos, articles, posts, and live rooms</string>
     <string name="bili_cover_title">Bilibili Cover</string>
     <string name="bili_cover_input_label">Video / Article / Post / Live</string>
     <string name="bili_cover_input_hint">Paste an av id, BV id or link</string>
@@ -883,7 +901,7 @@
     <string name="bili_cover_recent">Recent</string>
     <string name="bili_cover_recent_clear">Clear</string>
     <string name="bili_cover_empty_title">No covers yet</string>
-    <string name="bili_cover_empty_desc">Paste an av id, BV id or a video, article or live link, then tap Get cover</string>
+    <string name="bili_cover_empty_desc">Supports video, article, post, and live links</string>
     <string name="bili_cover_copy_link">Copy link</string>
     <string name="bili_cover_copied">Direct link copied</string>
     <string name="bili_cover_clipboard_empty">Clipboard is empty</string>
@@ -932,7 +950,7 @@
     <string name="bili_cover_error_browser">Unable to open the browser</string>
 
     <string name="tool_meme_maker_name">Meme Studio</string>
-    <string name="tool_meme_maker_desc">Stack Cheshire stickers and text on your own images, drag, scale and rotate them, then export as an image</string>
+    <string name="tool_meme_maker_desc">Layer stickers and text onto images with free transform and export</string>
     <string name="meme_maker_title">Meme Studio</string>
     <string name="meme_pick_background">Background</string>
     <string name="meme_sticker_library">Stickers</string>
@@ -1001,13 +1019,13 @@
 
     <!-- LAN Transfer Tool -->
     <string name="tool_lan_transfer_name">LAN Transfer</string>
-    <string name="tool_lan_transfer_desc">Transfer files securely and quickly over the local network without accounts or third-party servers</string>
+    <string name="tool_lan_transfer_desc">Send files and text over local Wi-Fi, compatible with LocalSend</string>
     <string name="lan_transfer_title">LAN Transfer</string>
     <string name="lan_transfer_empty_title">Ready for a local connection</string>
-    <string name="lan_transfer_empty_desc">Enable receiving to become discoverable, or pick files to send to a nearby device</string>
+    <string name="lan_transfer_empty_desc">Enable receiving to be discovered, or pick files to send</string>
     <string name="lan_transfer_protocol_badge">LocalSend v2.2</string>
     <string name="lan_transfer_receive">Allow receiving</string>
-    <string name="lan_transfer_receive_desc">When enabled, devices on the same network can discover and send files to this device</string>
+    <string name="lan_transfer_receive_desc">Allow devices on the same network to discover and send files</string>
     <string name="lan_transfer_devices_title">Nearby devices</string>
     <string name="lan_transfer_devices_empty">Searching for nearby devices…</string>
     <string name="lan_transfer_devices_none">No devices found. Make sure the other device is on the same network and open</string>
@@ -1040,14 +1058,14 @@
 
     <!-- Mini Apps Tool -->
     <string name="tool_mini_apps_name">Mini Apps</string>
-    <string name="tool_mini_apps_desc">Keep favourite web pages inside the app with a lightweight WebView, mobile/desktop mode and one-tap cleanup</string>
+    <string name="tool_mini_apps_desc">Save and browse web pages in-app with desktop mode and data cleanup</string>
     <string name="mini_apps_title">Mini Apps</string>
     <string name="mini_apps_count">%1$d pages</string>
     <string name="mini_apps_add">Add page</string>
     <string name="mini_apps_paste">Paste</string>
     <string name="mini_apps_clipboard_empty">Clipboard is empty</string>
     <string name="mini_apps_empty_title">No pages added yet</string>
-    <string name="mini_apps_empty_desc">Add a web page to browse it right inside the app without leaving for an external browser</string>
+    <string name="mini_apps_empty_desc">Add pages to browse them right inside the app</string>
     <string name="mini_apps_open">Open</string>
     <string name="mini_apps_reorder_hint">Long press an item to reorder</string>
     <string name="mini_apps_remove">Remove page</string>
@@ -1103,7 +1121,7 @@
 
     <!-- BMI Calculator Tool -->
     <string name="tool_bmi_calculator_name">BMI Calculator</string>
-    <string name="tool_bmi_calculator_desc">Log height and weight and follow your BMI trend on a chart</string>
+    <string name="tool_bmi_calculator_desc">Calculate BMI and track changes over time</string>
     <string name="bmi_title">BMI Calculator</string>
     <string name="bmi_height_label">Height</string>
     <string name="bmi_weight_label">Weight</string>
@@ -1116,7 +1134,7 @@
     <string name="bmi_category_overweight">Overweight</string>
     <string name="bmi_category_obese">Obese</string>
     <string name="bmi_healthy_weight">Healthy weight range %1$s ~ %2$s kg</string>
-    <string name="bmi_healthy_hint_normal">Your weight is in the healthy range, keep it up</string>
+    <string name="bmi_healthy_hint_normal">Within the healthy weight range</string>
     <string name="bmi_healthy_hint_gain">%1$s kg below the healthy range</string>
     <string name="bmi_healthy_hint_lose">%1$s kg above the healthy range</string>
     <string name="bmi_trend_title">Trend</string>
@@ -1126,7 +1144,7 @@
     <string name="bmi_history_title">History</string>
     <string name="bmi_history_clear">Clear</string>
     <string name="bmi_empty_title">No entries yet</string>
-    <string name="bmi_empty_desc">Enter your height and weight, then save an entry to build your BMI chart</string>
+    <string name="bmi_empty_desc">Save entries to plot your BMI trend</string>
     <string name="bmi_record_latest">Latest</string>
     <string name="bmi_record_bmi">BMI %1$s</string>
     <string name="bmi_record_detail">Height %1$s cm · Weight %2$s kg</string>
@@ -1154,12 +1172,11 @@
 
     <!-- Color Picker Tool -->
     <string name="tool_color_picker_name">Color Picker</string>
-    <string name="tool_color_picker_desc">Pick colors from photos in real time with fine cursor tuning, loupe magnifier and favorites</string>
+    <string name="tool_color_picker_desc">Sample colors from images with magnifier loupe and save swatches</string>
     <string name="color_picker_title">Color Picker</string>
     <string name="color_picker_tab_picker">Image Picker</string>
     <string name="color_picker_tab_favorites">Saved Colors</string>
     <string name="color_picker_upload_title">Select an image to pick color</string>
-    <string name="color_picker_upload_desc">Tap the button below or this area to upload a photo</string>
     <string name="color_picker_select_image">Choose Photo</string>
     <string name="color_picker_change_image">Change Photo</string>
     <string name="color_picker_clear_image">Remove Photo</string>
@@ -1198,18 +1215,18 @@
 
     <!-- Postal Code Tool -->
     <string name="tool_postal_code_name">Postal Code Lookup</string>
-    <string name="tool_postal_code_desc">Look up postal codes and regions in both directions, covering Chinese districts and a dozen other countries</string>
+    <string name="tool_postal_code_desc">Look up postal codes and regions across China and other countries</string>
     <string name="postal_title">Postal Code Lookup</string>
     <string name="postal_direction_code_to_region">Code to Region</string>
     <string name="postal_direction_region_to_code">Region to Code</string>
     <string name="postal_code_hint">Enter a postal code, e.g. 100000</string>
     <string name="postal_region_hint">Enter a district, e.g. Xishan</string>
-    <string name="postal_code_guide">Type a postal code to locate its province, city, district and street; switch the country to look up codes in the US, Germany, Japan and more</string>
-    <string name="postal_region_guide">Type a district or county to find its postal code, for example \"Xishan District\" returns the full code for Kunming, Yunnan</string>
+    <string name="postal_code_guide">Enter a postal code to look up its region; switch countries for international codes</string>
+    <string name="postal_region_guide">Enter a district or county name to find its code, e.g. Xishan</string>
     <string name="postal_search_action">Search</string>
     <string name="postal_refresh">Search again</string>
     <string name="postal_dataset_title">Download the offline postal code library</string>
-    <string name="postal_dataset_desc">The Chinese postal code dataset is about 600 KB. Download it once and you can look up provinces, cities and districts offline — no API key required</string>
+    <string name="postal_dataset_desc">Download the China postal dataset (~600 KB) once for offline lookup</string>
     <string name="postal_dataset_download_action">Download data</string>
     <string name="postal_dataset_downloading">Downloading… %1$d%%</string>
     <string name="postal_dataset_size_hint">Takes about 95 KB once cached · Administrative divisions as of 2023</string>
@@ -1231,7 +1248,7 @@
     <string name="postal_history_cleared">Lookup history cleared</string>
     <string name="postal_loading">Searching…</string>
     <string name="postal_empty_title">No results found</string>
-    <string name="postal_empty_desc">Check the postal code or region name, or switch the country and try again</string>
+    <string name="postal_empty_desc">Check the postal code or region, or switch country and retry</string>
     <string name="postal_error_title">Lookup failed</string>
     <string name="postal_error_dataset_missing">Offline data is unavailable, please download it again</string>
     <string name="postal_error_not_found">No matching postal code or region</string>
@@ -1258,9 +1275,9 @@
 
     <!-- Worth Calculator -->
     <string name="tool_worth_calculator_name">Job Worth Calculator</string>
-    <string name="tool_worth_calculator_desc">Scientifically evaluate real job value based on salary, work hours, commute, and workplace environment</string>
+    <string name="tool_worth_calculator_desc">Estimate job value from salary, hours, commute, and environment</string>
     <string name="worth_score_title">Job Worth Score</string>
-    <string name="worth_score_desc">Comprehensive weighted score based on daily earnings, effective hours, education, and environmental factors</string>
+    <string name="worth_score_desc">Weighted score from daily earnings, hours, education, and environment</string>
     <string name="worth_rating_terrible">Terrible</string>
     <string name="worth_rating_poor">Poor</string>
     <string name="worth_rating_average">Average</string>
@@ -1268,39 +1285,39 @@
     <string name="worth_rating_great">Great</string>
     <string name="worth_rating_excellent">Excellent</string>
     <string name="worth_rating_perfect">Dream Job</string>
-    <string name="worth_comment_terrible">High physical and mental drain with unbalanced rewards. Reassess career priorities.</string>
-    <string name="worth_comment_poor">Below average return. Watch out for trade-offs on health and personal life.</string>
-    <string name="worth_comment_average">Standard job conditions reflecting common marketplace realities. Seek growth opportunities.</string>
-    <string name="worth_comment_good">Solid overall compensation and work-life balance. A dependable position.</string>
-    <string name="worth_comment_great">High returns for reasonable effort. Enjoyable and sustainable work conditions.</string>
-    <string name="worth_comment_excellent">Exceptional workplace experience with rewarding outcomes across all dimensions.</string>
-    <string name="worth_comment_perfect">Pinnacle career position with optimal balance, autonomy, and high compensation.</string>
+    <string name="worth_comment_terrible">Severe imbalance between effort and return. Reconsider this role.</string>
+    <string name="worth_comment_poor">Below-average return for the hours or environment.</string>
+    <string name="worth_comment_average">Typical trade-off between pay and workload.</string>
+    <string name="worth_comment_good">Balanced compensation and workload.</string>
+    <string name="worth_comment_great">Strong return with manageable effort.</string>
+    <string name="worth_comment_excellent">High marks across pay, hours, and environment.</string>
+    <string name="worth_comment_perfect">Top-tier balance of pay, time, and environment.</string>
     <string name="worth_metric_daily_salary">Daily Earnings</string>
     <string name="worth_metric_annual_days">Work Days/Year</string>
     <string name="worth_metric_effective_hours">Work Hours/Day</string>
-    <string name="worth_analysis_advice_title">Multi-dimensional Analysis</string>
-    <string name="worth_advice_hometown">Working in your hometown minimizes living costs and keeps family and social support close.</string>
-    <string name="worth_advice_not_hometown">Living away from home incurs rent and living overheads; maintain balance and self-care.</string>
-    <string name="worth_advice_tier1_city">High-tier metropolis costs are significant; prioritize marketable skill growth and salary progression.</string>
-    <string name="worth_advice_tier2_city">Moderate pace of living affords a viable equilibrium between career ambitions and personal wellbeing.</string>
-    <string name="worth_advice_lower_city">Lower living expenses boost your real purchasing power, offering a relaxed lifestyle.</string>
-    <string name="worth_advice_commute_short">Minimal commute leaves extra daily hours for rest, exercise, and personal projects.</string>
-    <string name="worth_advice_commute_medium">Commute length is manageable; use transit time for reading, audiobooks, or unwinding.</string>
-    <string name="worth_advice_commute_long">Extended daily travel drains energy; consider moving closer or alternate transit modes.</string>
-    <string name="worth_advice_wfh_high">Remote flexibility significantly cuts travel fatigue and affords autonomy over your schedule.</string>
-    <string name="worth_advice_shuttle_good">Company shuttle service removes rush-hour transit hassles, improving daily comfort.</string>
-    <string name="worth_advice_leader_favorite">Strong executive rapport unlocks smooth execution, resources, and career advancement.</string>
-    <string name="worth_advice_leader_good">Approachable and reasonable leadership reduces workplace stress and nurtures initiative.</string>
-    <string name="worth_advice_leader_bad">Strained managerial relationships drain resilience; maintain boundaries and document deliverable agreements.</string>
-    <string name="worth_advice_team_excellent">Outstanding team camaraderie makes working hours genuinely enjoyable and collaborative.</string>
-    <string name="worth_advice_team_good">Constructive and collegial teammates foster effective teamwork with low friction.</string>
-    <string name="worth_advice_team_bad">Office friction and finger-pointing cause burnout; keep communication documented and neutral.</string>
-    <string name="worth_advice_workhours_balanced">Reasonable working schedule safeguards your health, relationships, and hobbies.</string>
-    <string name="worth_advice_workhours_long">Elevated workload requires conscious boundary setting to prevent chronic fatigue.</string>
-    <string name="worth_advice_workhours_excessive">Heavy overtime brings health risks; examine the long-term sustainability of this role.</string>
-    <string name="worth_advice_score_low">Current cost-benefit ratio is challenging; treat as an experience stepping stone or prepare exits.</string>
-    <string name="worth_advice_score_medium">Fair ratio with identifiable strengths; focus on upskilling or seeking pivotal internal responsibilities.</string>
-    <string name="worth_advice_score_high">High job satisfaction and return on investment; build on existing advantages with steady momentum.</string>
+    <string name="worth_analysis_advice_title">Breakdown &amp; Notes</string>
+    <string name="worth_advice_hometown">Lower living expenses and family support in your hometown.</string>
+    <string name="worth_advice_not_hometown">Account for rent and living costs when working away from home.</string>
+    <string name="worth_advice_tier1_city">High living costs; prioritize strong pay growth.</string>
+    <string name="worth_advice_tier2_city">Moderate pace with a practical balance between career and life.</string>
+    <string name="worth_advice_lower_city">Lower living costs increase real purchasing power.</string>
+    <string name="worth_advice_commute_short">Short commute leaves more free time each day.</string>
+    <string name="worth_advice_commute_medium">Manageable daily commute time.</string>
+    <string name="worth_advice_commute_long">Long commute drains energy; consider moving closer or changing transit.</string>
+    <string name="worth_advice_wfh_high">Remote days significantly cut commute overhead.</string>
+    <string name="worth_advice_shuttle_good">Company shuttle eases rush-hour travel.</string>
+    <string name="worth_advice_leader_favorite">Strong alignment with leadership supports execution and growth.</string>
+    <string name="worth_advice_leader_good">Fair leadership keeps day-to-day stress low.</string>
+    <string name="worth_advice_leader_bad">Strained management adds stress; keep clear boundaries and records.</string>
+    <string name="worth_advice_team_excellent">Great team rapport makes collaboration easy.</string>
+    <string name="worth_advice_team_good">Friendly colleagues keep teamwork low-friction.</string>
+    <string name="worth_advice_team_bad">High workplace friction; prefer written, neutral communication.</string>
+    <string name="worth_advice_workhours_balanced">Balanced hours leave ample time for rest and life.</string>
+    <string name="worth_advice_workhours_long">Long hours; watch for fatigue and protect downtime.</string>
+    <string name="worth_advice_workhours_excessive">Excessive hours carry health risks; evaluate sustainability.</string>
+    <string name="worth_advice_score_low">Low return; treat as a stepping stone or look for better options.</string>
+    <string name="worth_advice_score_medium">Fair return; focus on skill growth or higher-leverage roles.</string>
+    <string name="worth_advice_score_high">High overall value; keep steady momentum.</string>
     <string name="worth_save_record">Save Assessment</string>
     <string name="worth_section_salary_region">Compensation &amp; Region</string>
     <string name="worth_input_salary">Annual Gross Salary</string>
@@ -1382,10 +1399,14 @@
     <string name="worth_years_8_10">8-10 Years</string>
     <string name="worth_years_10_12">10-12 Years</string>
     <string name="worth_years_above_12">12+ Years</string>
-    <string name="worth_formula_dialog_title">Calculation Formula &amp; Methodology</string>
-    <string name="worth_formula_explanation">Job value transcends raw salary numbers and hinges on net hourly compensation and environmental factors:\n\n· Daily Compensation: Adjusted for purchasing power parity (PPP) and divided by net annual working days.\n· Effective Hours: Total on-duty hours plus effective commute (with WFH and shuttle discounts), minus lunch and rest.\n· Environmental Multipliers: Includes workplace facilities, manager relations, team trust, meals, and city cost of living.\n· Seniority &amp; Qualifications: Advanced degrees and extensive experience carry higher opportunity costs and expectations, reflected in the denominator.</string>
+    <string name="worth_formula_dialog_title">Formula</string>
+    <string name="worth_formula_equation">Score = (Daily Pay × Env Factor) ÷ [35 × Effective Hours × Edu Factor × Exp Factor]</string>
+    <string name="worth_formula_explanation">Daily pay is adjusted by PPP across net annual workdays. Effective hours add discounted commute and subtract breaks. The denominator weighs education, seniority, and environment.</string>
     <string name="worth_save_dialog_title">Save Job Assessment</string>
-    <string name="worth_save_dialog_desc">Give this record a descriptive label for comparative review later</string>
+    <string name="worth_save_dialog_desc">Add a label to compare records later</string>
+    <string name="worth_record_default_title">Estimate · %1$s</string>
+    <string name="worth_record_score_format">Score %1$s</string>
+    <string name="worth_days_format">%1$s days</string>
     <string name="worth_save_dialog_name_hint">e.g., Tech Corp Senior Engineer Offer</string>
     <string name="worth_history_title">Assessment History</string>
     <string name="worth_history_clear">Clear All</string>
@@ -1423,7 +1444,6 @@
     <string name="worth_factor_exp">Experience Multiplier</string>
     <string name="worth_factor_effective_hours">Effective Hours</string>
     <string name="worth_record_time_format">Calculated on %1$s</string>
-    <string name="worth_history_item_hint">Tap to view details</string>
     <string name="worth_back_to_form">Back to Form</string>
     <string name="lan_transfer_settings">Transfer settings</string>
     <string name="lan_transfer_settings_saved">Settings saved</string>
@@ -1471,7 +1491,6 @@
     <string name="lan_transfer_scanning">Scanning</string>
     <string name="lan_transfer_text_target_title">Choose text recipient</string>
     <string name="lan_transfer_text_target_desc">The text will be sent as one message</string>
-    <string name="lan_transfer_help">Make sure both devices are on the same local network</string>
     <string name="lan_transfer_selection_title">Selection</string>
     <string name="lan_transfer_selection_count">Items: %1$d</string>
     <string name="lan_transfer_selection_size">Size: %1$s</string>
@@ -1504,19 +1523,19 @@
     <string name="lan_transfer_text_message">Text message</string>
     <string name="lan_transfer_send">Send</string>
     <string name="tool_json_formatter_name">JSON Formatter</string>
-    <string name="tool_json_formatter_desc">Validate, format, and minify JSON with indentation, error feedback, and one-tap copy</string>
+    <string name="tool_json_formatter_desc">Validate, format, and minify JSON</string>
     <string name="tool_text_encoding_name">Base64 / URL Codec</string>
-    <string name="tool_text_encoding_desc">Encode and decode Base64 or URL text with URL-safe, padding, and form options</string>
+    <string name="tool_text_encoding_desc">Encode and decode Base64 and URL text</string>
     <string name="tool_text_hash_name">MD5 / SHA Hash</string>
-    <string name="tool_text_hash_desc">Calculate MD5, SHA-1, SHA-256, and SHA-512 digests at once</string>
+    <string name="tool_text_hash_desc">Compute MD5, SHA-1, SHA-256, and SHA-512 digests</string>
     <string name="tool_regex_tool_name">Regex Extract &amp; Replace</string>
-    <string name="tool_regex_tool_desc">Extract matches and capture groups or replace text with regular expressions</string>
+    <string name="tool_regex_tool_desc">Match, extract groups, and replace text with regex</string>
     <string name="tool_text_process_name">Text Cleanup</string>
-    <string name="tool_text_process_desc">Change case, remove duplicate lines, sort lines, and inspect character stats</string>
+    <string name="tool_text_process_desc">Convert case, deduplicate, sort lines, and count characters</string>
     <string name="tool_text_diff_name">Text Diff</string>
-    <string name="tool_text_diff_desc">Compare two texts line by line and review additions, deletions, and summary counts</string>
+    <string name="tool_text_diff_desc">Compare two texts line by line to highlight changes</string>
     <string name="tool_password_generator_name">Random Password Generator</string>
-    <string name="tool_password_generator_desc">Generate cryptographically secure passwords from a length and character set of your choice</string>
+    <string name="tool_password_generator_desc">Generate random passwords by length and character set</string>
     <string name="text_process_case">Case</string>
     <string name="text_process_deduplicate">Deduplicate</string>
     <string name="text_process_sort">Sort</string>
@@ -1623,10 +1642,8 @@
     <string name="text_encoding_error">Conversion failed. Check the input.</string>
     <!-- Noise Meter -->
     <string name="tool_noise_meter_name">Noise Meter</string>
-    <string name="tool_noise_meter_desc">Measure ambient noise in real time with approximate dB(A) readings, calibration and level descriptions</string>
+    <string name="tool_noise_meter_desc">Measure ambient noise levels in dB with peak and Leq stats</string>
     <string name="noise_meter_approx_unit">Approx. %1$s</string>
-    <string name="noise_meter_hint_idle">Tap the button below to start measuring</string>
-    <string name="noise_meter_reading_note">Phone microphones are not absolutely calibrated, so readings vary between devices and are for reference only.</string>
     <string name="noise_meter_start">Start</string>
     <string name="noise_meter_stop">Stop</string>
     <string name="noise_meter_reset">Reset</string>
@@ -1635,13 +1652,13 @@
     <string name="noise_meter_leq">Leq</string>
     <string name="noise_meter_elapsed">Duration</string>
     <string name="noise_meter_calibration">Calibration offset</string>
-    <string name="noise_meter_calibration_hint">Adjust the offset against a reference sound level meter to better match the real sound pressure level</string>
+    <string name="noise_meter_calibration_hint">Device mics vary; adjust offset against a reference meter</string>
     <string name="noise_meter_weighting">Frequency weighting</string>
     <string name="noise_meter_time_weighting">Time weighting</string>
     <string name="noise_meter_time_fast">Fast</string>
     <string name="noise_meter_time_slow">Slow</string>
     <string name="noise_meter_permission_title">Microphone permission required</string>
-    <string name="noise_meter_permission_desc">Noise measurement needs the microphone to capture ambient sound. Audio is processed locally in real time and is never saved or uploaded.</string>
+    <string name="noise_meter_permission_desc">Microphone access is needed to measure ambient sound.</string>
     <string name="noise_meter_grant_permission">Grant permission</string>
     <string name="noise_meter_permission_required">Please grant microphone permission first</string>
     <string name="noise_meter_microphone_error">Microphone unavailable, please try again later</string>
@@ -1661,7 +1678,7 @@
     <string name="noise_meter_desc_extreme">Construction site or concert level, protect your hearing immediately</string>
     <!-- Compass -->
     <string name="tool_compass_name">Compass</string>
-    <string name="tool_compass_desc">Show live direction, heading and device tilt using magnetic and orientation sensors</string>
+    <string name="tool_compass_desc">Display heading, direction, and device tilt angles</string>
     <string name="compass_degrees_format">%1$d°</string>
     <string name="compass_angle_format">%1$d°</string>
     <string name="compass_direction_north">N</string>
@@ -1674,34 +1691,33 @@
     <string name="compass_direction_northwest">NW</string>
     <string name="compass_status_error">Compass unavailable</string>
     <string name="compass_status_tilted">Keep the phone level</string>
-    <string name="compass_status_tilted_desc">The heading may be less accurate when the device is tilted. Keep it as level as possible.</string>
+    <string name="compass_status_tilted_desc">Keep the phone level for an accurate heading.</string>
     <string name="compass_status_calibrate">Sensor calibration recommended</string>
-    <string name="compass_status_calibrate_desc">Move the phone in a figure-eight and keep it away from magnets, metal surfaces and strong electrical currents.</string>
+    <string name="compass_status_calibrate_desc">Move the phone in a figure-eight away from magnets and metal.</string>
     <string name="compass_status_ready">Direction ready</string>
-    <string name="compass_status_ready_desc">Readings use magnetic north and are intended for everyday reference.</string>
+    <string name="compass_status_ready_desc">Based on magnetic north</string>
     <string name="compass_hold">Hold reading</string>
     <string name="compass_unlock">Resume</string>
     <string name="compass_reading_title">Live readings</string>
     <string name="compass_heading">Heading</string>
     <string name="compass_pitch">Pitch</string>
     <string name="compass_roll">Roll</string>
-    <string name="compass_note">Compass readings can be affected by nearby magnetic objects and the device orientation. Do not use them for professional navigation.</string>
     <string name="compass_sensor_unavailable">This device does not provide the required orientation sensors.</string>
     <string name="compass_sensor_error">Failed to start the orientation sensors. Please try again later.</string>    <!-- Spirit Level -->
     <string name="tool_spirit_level_name">Spirit Level</string>
-    <string name="tool_spirit_level_desc">Measure surface level and tilt with the gravity sensor, including zero calibration and reading hold</string>
+    <string name="tool_spirit_level_desc">Check surface level and incline angle with zero calibration</string>
     <string name="spirit_level_mode_surface">Surface</string>
     <string name="spirit_level_mode_incline">Incline</string>
     <string name="spirit_level_angle_format">%1$.1f°</string>
     <string name="spirit_level_status_error">Spirit level unavailable</string>
     <string name="spirit_level_status_incline">Incline mode</string>
-    <string name="spirit_level_status_incline_desc">Hold the long edge against the surface to read its current incline angle.</string>
+    <string name="spirit_level_status_incline_desc">Hold the long edge against the surface to read incline.</string>
     <string name="spirit_level_status_level">Level</string>
-    <string name="spirit_level_status_level_desc">The surface is level and ready to use.</string>
+    <string name="spirit_level_status_level_desc">The surface is level.</string>
     <string name="spirit_level_status_near">Almost level</string>
-    <string name="spirit_level_status_near_desc">Keep adjusting until the bubble reaches the center.</string>
+    <string name="spirit_level_status_near_desc">Adjust until the bubble is centered.</string>
     <string name="spirit_level_status_off">Not level</string>
-    <string name="spirit_level_status_off_desc">Place the phone on the surface you want to check, or switch to incline mode to measure an edge.</string>
+    <string name="spirit_level_status_off_desc">Place flat on the surface, or switch to incline mode.</string>
     <string name="spirit_level_reading_title">Live readings</string>
     <string name="spirit_level_pitch">Pitch</string>
     <string name="spirit_level_roll">Roll</string>
@@ -1713,7 +1729,6 @@
     <string name="spirit_level_reset">Reset calibration</string>
     <string name="spirit_level_hold">Hold reading</string>
     <string name="spirit_level_resume">Resume</string>
-    <string name="spirit_level_note">Readings depend on sensor noise and device orientation. Let the device settle and recalibrate the zero point when needed.</string>
     <string name="spirit_level_sensor_unavailable">This device does not provide a usable gravity sensor.</string>
     <string name="spirit_level_sensor_error">Failed to start the gravity sensor. Please try again later.</string>
 
@@ -1734,6 +1749,5 @@
     <string name="text_password_strength_strong">Strong</string>
     <string name="text_password_strength_excellent">Excellent</string>
     <string name="text_password_no_charset">Select at least one character type</string>
-    <string name="text_password_local_note">Passwords are generated in local memory only; nothing is uploaded or stored.</string>
 </resources>
 

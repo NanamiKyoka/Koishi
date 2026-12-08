@@ -265,24 +265,13 @@ private fun SketchPreviewCard(
         }
     } else {
         Box(modifier = modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
-            ) {
-                KlickFileDropzone(
-                    selectedFile = null,
-                    onPickFile = onPickImage,
-                    onClearFile = onClearImage,
-                    emptyTitle = stringResource(R.string.image_sketch_pick_image),
-                    emptyAccent = KlickAccent.Coral
-                )
-                KlickText(
-                    text = stringResource(R.string.image_sketch_empty_prompt),
-                    style = KlickTextStyle.LabelSmall,
-                    muted = true
-                )
-            }
+            KlickFileDropzone(
+                selectedFile = null,
+                onPickFile = onPickImage,
+                onClearFile = onClearImage,
+                emptyTitle = stringResource(R.string.image_sketch_pick_image),
+                emptyAccent = KlickAccent.Coral
+            )
 
             if (state.isProcessing) {
                 Box(

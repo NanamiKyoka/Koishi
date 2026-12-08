@@ -1,6 +1,6 @@
 <resources>
     <string name="tool_date_time_calculator_name">日期时间计算器</string>
-    <string name="tool_date_time_calculator_desc">计算日期间隔、日期推算、年龄生日与时区换算，支持包含时间与夏令时规则</string>
+    <string name="tool_date_time_calculator_desc">日期间隔、推算、年龄计算与时区换算</string>
     <string name="date_time_calculator_title">日期时间计算器</string>
     <string name="date_time_calculator_mode_interval">日期间隔</string>
     <string name="date_time_calculator_mode_arithmetic">日期推算</string>

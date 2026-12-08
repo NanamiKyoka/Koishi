@@ -43,21 +43,15 @@
 
     <!-- Tools -->
     <string name="tool_image_obfuscation_name">图片混淆</string>
-    <string name="tool_image_obfuscation_desc">番茄混淆、PicEncrypt 混沌映射与 MD5 置乱打乱及无损还原</string>
+    <string name="tool_image_obfuscation_desc">基于空间曲线、混沌映射与 MD5 的无损图片混淆与还原</string>
     <string name="tool_today_in_history_name">历史上的今天</string>
-    <string name="tool_today_in_history_desc">时间轴回顾历史上的今天，图文详情触手可及</string>
+    <string name="tool_today_in_history_desc">按时间轴浏览当日历史事件与详情</string>
+    <string name="toolbox_recent_title">最近使用</string>
 
     <!-- Favorites Tab -->
     <string name="favorites_title">收藏</string>
-    <string name="favorites_recent_title">最近使用</string>
-    <string name="favorites_recent_expand">展开最近使用</string>
-    <string name="favorites_recent_collapse">收起最近使用</string>
-    <string name="favorites_expand">展开收藏</string>
-    <string name="favorites_collapse">收起收藏</string>
-    <string name="favorites_empty_title">暂无收藏</string>
-    <string name="favorites_empty_desc">长按或点击工具即可加入您的专属快捷收藏夹</string>
     <string name="favorites_add_guide">暂无收藏</string>
-    <string name="go_to_toolbox">前往工具箱浏览</string>
+    <string name="go_to_toolbox">前往工具箱</string>
 
     <!-- Settings Tab -->
     <string name="settings_title">设置</string>
@@ -99,7 +93,7 @@
     <string name="toolbox_open_settings">前往设置</string>
     <string name="settings_category_about">关于</string>
     <string name="settings_version">版本</string>
-    <string name="settings_about_desc">轻量、优雅的现代 Material 3 工具箱</string>
+    <string name="settings_about_desc">轻量、简洁的本地工具箱</string>
     <string name="settings_developer">开发者</string>
     <string name="settings_project_url" translatable="false">https://github.com/NanamiKyoka/Koishi</string>
     <string name="settings_developer_url" translatable="false">https://github.com/NanamiKyoka</string>
@@ -169,9 +163,9 @@
     <string name="webdav_status_testing">正在测试连接…</string>
     <string name="webdav_status_backing_up">正在上传备份…</string>
     <string name="webdav_status_restoring">正在从云端恢复…</string>
-    <string name="webdav_success_test">连接成功！</string>
-    <string name="webdav_success_backup">备份上传成功！</string>
-    <string name="webdav_success_restore">数据已成功恢复并生效！</string>
+    <string name="webdav_success_test">连接成功</string>
+    <string name="webdav_success_backup">备份已上传</string>
+    <string name="webdav_success_restore">数据已恢复</string>
     <string name="webdav_error_empty_fields">请填写服务器地址、用户名和密码</string>
     <string name="webdav_error_unauthorized">认证失败，请检查用户名或密码</string>
     <string name="webdav_error_not_found">云端未找到备份文件</string>
@@ -188,9 +182,9 @@
     <string name="selected_images_count">已选择 %1$d 张图片</string>
     <string name="no_images_selected">尚未选择图片</string>
     <string name="resolution_format">分辨率: %1$d × %2$d</string>
-    <string name="tap_to_pick_images">点击选取图片 (支持批量多选)</string>
+    <string name="tap_to_pick_images">选择图片</string>
     <string name="supported_algorithms_hint">支持番茄空间曲线、Logistic混沌及MD5置乱</string>
-    <string name="calculating">正在高效计算中…</string>
+    <string name="calculating">正在处理…</string>
     <string name="add_more_images">添加更多图片</string>
     <string name="mode_prefix">模式: </string>
     <string name="select_mode">选择模式</string>
@@ -214,16 +208,16 @@
 
     <!-- Help Dialog -->
     <string name="dialog_help_title">图片混淆使用帮助</string>
-    <string name="dialog_help_1">• 混淆与解混淆：操作互为严格反函数。混淆一次后再次点击解混淆即可精确恢复原图；若连续混淆多次，则需等次数解混淆还原。</string>
-    <string name="dialog_help_2">• 空间曲线混淆 (番茄图)：基于广义希尔伯特曲线遍历与黄金分割移位，完全免密、无损且具备极高撕裂感。</string>
-    <string name="dialog_help_3">• PicEncrypt / MD5：使用混沌映射或密码学洗牌置乱。解混淆时必须选择相同算法与完全一致的密钥。</string>
-    <string name="dialog_help_4">• 还原：随时重置为刚导入应用时的初始原始状态。</string>
-    <string name="dialog_help_5">• 重要提示：请使用原图格式（PNG 无损存储至 Pictures/Koishi/ImageObfuscation 相册）分享传输。若经过第三方软件的有损二次压缩（如微信非原图发送），将破坏像素矩阵导致无法还原。</string>
+    <string name="dialog_help_1">• 混淆与解混淆互为逆操作，连续混淆多次需等次数解混淆还原。</string>
+    <string name="dialog_help_2">• 空间曲线 (番茄图)：基于希尔伯特曲线与黄金分割移位，无需密钥且无损。</string>
+    <string name="dialog_help_3">• PicEncrypt / MD5：解混淆时须使用相同的模式与密钥。</string>
+    <string name="dialog_help_4">• 还原：重置为导入时的原始图片。</string>
+    <string name="dialog_help_5">• 提示：请以原图传输，微信等软件的有损压缩会破坏像素导致无法还原。</string>
     <string name="dialog_got_it">我知道了</string>
 
     <!-- Modes & Key hints -->
     <string name="mode_tomato_title">空间曲线混淆 (番茄图)</string>
-    <string name="mode_tomato_desc">基于广义希尔伯特曲线与黄金分割移位，完全无损可逆</string>
+    <string name="mode_tomato_desc">广义希尔伯特曲线与黄金分割移位，无损可逆</string>
     <string name="mode_tomato_hint">无需密钥（默认系数 1.0）</string>
     <string name="mode_block_title">块混淆 (Block)</string>
     <string name="mode_block_desc">按网格分块切片，通过 MD5 伪随机洗牌置乱</string>
@@ -240,7 +234,7 @@
 
     <!-- ViewModel Messages -->
     <string name="msg_loading_images">正在载入 %1$d 张图片…</string>
-    <string name="msg_loaded_images">成功载入 %1$d 张图片</string>
+    <string name="msg_loaded_images">已载入 %1$d 张图片</string>
     <string name="msg_select_images_first">请先选择或添加图片</string>
     <string name="msg_invalid_decimal_key">请输入 0 到 1 之间的小数密钥（如 0.666）</string>
     <string name="msg_invalid_text_key">请输入有效文本密钥</string>
@@ -253,7 +247,7 @@
     <string name="msg_no_image_to_save">无图片可保存</string>
     <string name="msg_saved_to_gallery">无损 PNG 已保存至相册 (Pictures/Koishi/ImageObfuscation)</string>
     <string name="msg_save_failed">保存失败</string>
-    <string name="msg_saved_all_to_gallery">已将全部 %1$d 张图片保存至相册！</string>
+    <string name="msg_saved_all_to_gallery">已保存 %1$d 张图片至相册</string>
     <string name="msg_oom_error">内存不足，图片分辨率过高</string>
     <string name="msg_process_failed">处理失败: %1$s</string>
     <string name="file_not_found">文件未找到或已被移除</string>
@@ -261,7 +255,7 @@
 
     <!-- QR Code Tool -->
     <string name="tool_qr_code_name">二维码工具</string>
-    <string name="tool_qr_code_desc">全能二维码生成与个性化美化，支持相机实时与相册图片扫描识别</string>
+    <string name="tool_qr_code_desc">生成与美化二维码，支持相机与相册扫码</string>
     <string name="qr_content_label">二维码内容</string>
     <string name="qr_content_placeholder">输入网址或文字内容…</string>
     <string name="qr_color_dark">深色</string>
@@ -275,7 +269,10 @@
     <string name="qr_style_circle">圆形</string>
     <string name="qr_dot_scale">数据点比例</string>
     <string name="qr_btn_set_logo">设置Logo</string>
+    <string name="qr_btn_change_logo">更换 Logo</string>
     <string name="qr_btn_set_bg">设置背景图</string>
+    <string name="qr_btn_change_bg">更换背景图</string>
+    <string name="qr_need_bg_first">请先添加背景图</string>
     <string name="qr_bg_alpha">背景图透明度</string>
     <string name="qr_margin">边框宽度</string>
     <string name="qr_btn_scan">扫一扫</string>
@@ -285,11 +282,24 @@
     <string name="qr_menu_clear_logo">清除 Logo</string>
     <string name="qr_menu_clear_bg">清除背景图</string>
     <string name="qr_saved_success">二维码已保存至相册 (Pictures/Koishi/QrCode)</string>
-    <string name="qr_empty_content_warning">二维码内容不能为空</string>
+    <string name="qr_empty_content_warning">请输入二维码内容</string>
+    <string name="qr_theme_black">经典玄黑</string>
+    <string name="qr_theme_coral">豆沙珊瑚</string>
+    <string name="qr_theme_matcha">抹茶青竹</string>
+    <string name="qr_theme_orange">暖杏日落</string>
+    <string name="qr_theme_blue">晴空湛蓝</string>
+    <string name="qr_theme_soft_pink">初雪杏粉</string>
+    <string name="qr_theme_lime">青柠嫩芽</string>
+    <string name="qr_theme_purple">幻彩紫晶</string>
 
     <!-- QR Scan Activity -->
     <string name="qr_scan_title">扫描二维码</string>
     <string name="qr_scan_tip">将二维码放入框内即可自动扫描</string>
+    <string name="qr_scan_launch_failed">无法启动扫码: %1$s</string>
+    <string name="qr_scan_init_error">扫描组件初始化异常: %1$s</string>
+    <string name="qr_scan_engine_not_ready">扫描引擎未就绪</string>
+    <string name="qr_scan_no_camera">未检测到可用的相机镜头</string>
+    <string name="qr_scan_camera_error">相机初始化异常: %1$s</string>
     <string name="qr_scan_gallery">相册</string>
     <string name="qr_scan_flashlight">手电筒</string>
     <string name="qr_scan_result_title">扫描结果</string>
@@ -321,16 +331,15 @@
 
     <!-- Image Stitching Tool -->
     <string name="tool_image_stitching_name">图片拼接</string>
-    <string name="tool_image_stitching_desc">横向拼接、纵向拼接与影视台词无缝拼接合成</string>
+    <string name="tool_image_stitching_desc">支持横向、纵向拼接与影视台词拼图</string>
     <string name="stitching_title">图片拼接</string>
     <string name="stitching_select_mode_title">选择拼接模式</string>
     <string name="stitching_mode_horizontal">横向拼接</string>
-    <string name="stitching_mode_horizontal_desc">将所有图片按高度对齐，从左向右水平依次拼接</string>
+    <string name="stitching_mode_horizontal_desc">按高度对齐，从左向右拼接</string>
     <string name="stitching_mode_vertical">纵向拼接</string>
-    <string name="stitching_mode_vertical_desc">将所有图片按宽度对齐，自上而下垂直依次拼接</string>
+    <string name="stitching_mode_vertical_desc">按宽度对齐，自上而下拼接</string>
     <string name="stitching_mode_subtitle">影视台词拼接</string>
-    <string name="stitching_mode_subtitle_desc">首图保留完整画面，后续截取台词片段紧密追加</string>
-    <string name="stitching_empty_tip">点击下方添加图片开始拼接</string>
+    <string name="stitching_mode_subtitle_desc">首图保留完整画面，后续仅保留台词区域</string>
     <string name="stitching_add_image">添加图片</string>
     <string name="stitching_clear_all">清空</string>
     <string name="stitching_btn_select_mode">选择拼接模式</string>
@@ -353,19 +362,22 @@
     <string name="stitching_compress_toggle">压缩输出体积</string>
     <string name="stitching_compress_desc">优化文件体积便于分享</string>
     <string name="stitching_save_to_gallery">保存到相册</string>
-    <string name="stitching_saved_success">已成功保存至相册 (Pictures/Koishi/ImageStitching)</string>
+    <string name="stitching_saved_success">已保存至相册 (Pictures/Koishi/ImageStitching)</string>
     <string name="stitching_saved_failed">保存失败: %1$s</string>
+    <string name="stitching_failed">拼接失败: %1$s</string>
+    <string name="stitching_unknown_error">未知错误</string>
+    <string name="stitching_no_image_to_save">没有可保存的图片</string>
     <string name="stitching_preview_title">拼接结果预览</string>
     <string name="stitching_dimensions">尺寸: %1$d × %2$d px</string>
     <string name="stitching_reconfigure">重新设置</string>
     <string name="stitching_share">分享</string>
-    <string name="stitching_processing">正在处理与合成…</string>
+    <string name="stitching_processing">正在合成…</string>
     <string name="stitching_need_at_least_two">请至少选择 2 张图片进行拼接</string>
     <string name="stitching_need_at_least_one">请先选择图片</string>
 
     <!-- Grid Split Tool -->
     <string name="tool_grid_split_name">多格切图</string>
-    <string name="tool_grid_split_desc">支持切方格与自定义行列切割，轻松制作九宫格与拼图</string>
+    <string name="tool_grid_split_desc">按方格或自定义行列切分图片</string>
     <string name="grid_split_title">多格切图</string>
     <string name="grid_split_tab_square">切方格</string>
     <string name="grid_split_tab_custom">自定义切</string>
@@ -373,35 +385,38 @@
     <string name="grid_split_change_image">更换图片</string>
     <string name="grid_split_clear_image">清除图片</string>
     <string name="grid_split_empty_title">尚未选择图片</string>
-    <string name="grid_split_empty_desc">点击下方按钮从相册选取一张图片进行多格切分</string>
     <string name="grid_split_square_n_label">网格规格</string>
     <string name="grid_split_custom_rows_label">行数量</string>
     <string name="grid_split_custom_cols_label">列数量</string>
+    <string name="grid_split_decrease">减少</string>
+    <string name="grid_split_increase">增加</string>
     <string name="grid_split_square_summary">%1$dx%1$d 均切为 %2$d 格</string>
     <string name="grid_split_custom_summary">%1$dx%2$d 切为 %3$d 个图片</string>
     <string name="grid_split_btn_crop">裁剪</string>
     <string name="grid_split_processing">正在切图并保存至相册…</string>
-    <string name="grid_split_saved_success">已成功切分并保存 %1$d 张图片至相册 (Pictures/Koishi/GridSplit)</string>
+    <string name="grid_split_saved_success">已保存 %1$d 张切片至相册 (Pictures/Koishi/GridSplit)</string>
     <string name="grid_split_saved_partial">已保存 %1$d / %2$d 张切片至相册 (Pictures/Koishi/GridSplit)</string>
     <string name="grid_split_saved_failed">切图保存失败: %1$s</string>
     <string name="grid_split_load_failed">加载图片失败: %1$s</string>
+    <string name="grid_split_invalid_format">无法读取有效图片格式</string>
+    <string name="grid_split_decode_failed">解码图片失败</string>
     <string name="grid_split_no_image">请先选择需要切分的图片</string>
 
     <!-- Image Search Tool -->
     <string name="tool_image_search_name">以图搜图</string>
-    <string name="tool_image_search_desc">聚合 SauceNAO、trace.moe 与 Google Lens 多源并发反向识图</string>
+    <string name="tool_image_search_desc">通过 SauceNAO、trace.moe 与 Google Lens 以图搜图</string>
     <string name="image_search_title">以图搜图</string>
     <string name="image_search_select_image">选择图片</string>
     <string name="image_search_change_image">更换图片</string>
     <string name="image_search_clear_image">清除图片</string>
-    <string name="image_search_empty_title">尚未选择需要检索的图片</string>
-    <string name="image_search_empty_desc">从系统相册选取并裁剪一张图片，即可并发多源查找二次元插画出处、番剧时间轴与全网相似视觉</string>
+    <string name="image_search_empty_title">尚未选择图片</string>
+    <string name="image_search_empty_desc">选取并裁剪图片，在多个识图引擎中查找出处</string>
     <string name="image_search_engines_label">搜索源选择</string>
     <string name="image_search_btn_search">开始以图搜图</string>
     <string name="image_search_searching">正在多源检索中…</string>
     <string name="image_search_saucenao_api_key">SauceNAO API Key</string>
     <string name="image_search_api_key_dialog_title">配置 SauceNAO API Key</string>
-    <string name="image_search_api_key_dialog_desc">配置 API Key 可享受官方独立配额与稳定解析；若未配置或超额，将自动提供网页版跳转降级支持。</string>
+    <string name="image_search_api_key_dialog_desc">配置后可直接使用官方接口解析；未配置或超额时可跳转网页版查看。</string>
     <string name="image_search_api_key_hint">输入 SauceNAO 40位 API Key (选填)</string>
     <string name="image_search_api_key_get">免费获取 Key</string>
     <string name="image_search_api_key_save">保存</string>
@@ -416,13 +431,13 @@
     <string name="image_search_engine_status_success">检索到 %1$d 条结果</string>
     <string name="image_search_engine_status_empty">未找到高相似度匹配结果</string>
     <string name="image_search_engine_status_error">检索异常: %1$s</string>
-    <string name="image_search_engine_status_fallback">接口访问受限或遇到安全验证，建议直接使用网页版查看</string>
+    <string name="image_search_engine_status_fallback">接口受限，请前往网页版查看</string>
     <string name="image_search_engine_saucenao">SauceNAO</string>
     <string name="image_search_engine_trace_moe">trace.moe</string>
     <string name="image_search_engine_google_lens">Google Lens</string>
-    <string name="image_search_engine_saucenao_desc">Pixiv/Twitter 插画本子识别出处与作者</string>
-    <string name="image_search_engine_trace_moe_desc">番剧动画截图识别精确剧名与秒级时间轴</string>
-    <string name="image_search_engine_google_lens_desc">Google 视觉多模态智能全网搜图</string>
+    <string name="image_search_engine_saucenao_desc">识别 Pixiv / Twitter 插画出处与作者</string>
+    <string name="image_search_engine_trace_moe_desc">识别动画截图的番剧名称与时间轴</string>
+    <string name="image_search_engine_google_lens_desc">Google 全网视觉搜图</string>
     <string name="image_search_google_lens_action">前往 Google Lens 搜索</string>
     <string name="image_search_need_image">请先选择需要检索的图片</string>
     <string name="image_search_need_engine">请至少选择一个搜索源</string>
@@ -442,8 +457,8 @@
     <string name="image_search_error_browser">无法打开浏览器或 Google 应用</string>
     <string name="image_search_unknown_title">未知标题</string>
     <string name="image_search_unknown_anime">未知番剧</string>
-    <string name="image_search_google_lens_title">Google Lens 视觉全网搜图</string>
-    <string name="image_search_google_lens_desc_short">使用 Google Lens 应用或网页查看全网相似结果</string>
+    <string name="image_search_google_lens_title">Google Lens 搜图</string>
+    <string name="image_search_google_lens_desc_short">通过 Google Lens 应用或网页查看相似图片</string>
     <string name="image_search_label_spec">规格</string>
     <string name="image_search_label_episode">集数</string>
     <string name="image_search_label_timeline">时间轴</string>
@@ -456,12 +471,12 @@
 
     <!-- Mirage Tank Tool -->
     <string name="tool_mirage_tank_name">幻影坦克</string>
-    <string name="tool_mirage_tank_desc">基于 Alpha 通道计算合成表里双图，白底与黑底展现不同画面</string>
+    <string name="tool_mirage_tank_desc">基于 Alpha 通道合成白底与黑底双图</string>
     <string name="mirage_tank_title">幻影坦克</string>
     <string name="mirage_tank_front_image">表图 (白底可见)</string>
-    <string name="mirage_tank_front_image_desc">建议选择明亮或浅色画面</string>
+    <string name="mirage_tank_front_image_desc">适合浅色或明亮画面</string>
     <string name="mirage_tank_back_image">里图 (黑底可见)</string>
-    <string name="mirage_tank_back_image_desc">建议选择较暗或深色画面</string>
+    <string name="mirage_tank_back_image_desc">适合深色或偏暗画面</string>
     <string name="mirage_tank_tap_to_pick">点击选取图片</string>
     <string name="mirage_tank_swap_images">互换表里图</string>
     <string name="mirage_tank_mode_and_params">模式与参数微调</string>
@@ -473,7 +488,7 @@
     <string name="mirage_tank_back_lightness">里图亮度压缩</string>
     <string name="mirage_tank_back_contrast">里图对比度</string>
     <string name="mirage_tank_checkerboard">棋盘格空间调和</string>
-    <string name="mirage_tank_checkerboard_desc">利用微空间点阵交错补偿彩色色差与边缘</string>
+    <string name="mirage_tank_checkerboard_desc">以点阵交错平滑彩色色差与边缘</string>
     <string name="mirage_tank_checkerboard_strength">棋盘格调和强度</string>
     <string name="mirage_tank_preview_title">效果对比预览</string>
     <string name="mirage_tank_preview_white">白底模式</string>
@@ -481,18 +496,18 @@
     <string name="mirage_tank_preview_custom">实时无极</string>
     <string name="mirage_tank_bg_ratio_label">背景明暗比例</string>
     <string name="mirage_tank_hint_pick_both">请先分别选取表图与里图</string>
-    <string name="mirage_tank_hint_ready">已就绪，可实时切换背景对比预览</string>
+    <string name="mirage_tank_hint_ready">已就绪，可切换背景对比</string>
     <string name="mirage_tank_generate">合成图片</string>
     <string name="mirage_tank_save_lossless">保存无损 PNG</string>
     <string name="mirage_tank_load_failed">图片加载失败</string>
     <string name="mirage_tank_process_failed">合成处理失败，请重试</string>
     <string name="mirage_tank_no_result_to_save">尚未生成合成图片</string>
-    <string name="mirage_tank_saved_success">已成功保存无损 PNG 至相册 (Pictures/Koishi/MirageTank)</string>
+    <string name="mirage_tank_saved_success">已保存至相册 (Pictures/Koishi/MirageTank)</string>
     <string name="mirage_tank_save_failed">保存图片至相册失败</string>
-    <string name="mirage_tank_help_title">幻影坦克原理解析与技巧</string>
-    <string name="mirage_tank_help_p1">【什么是幻影坦克？】利用 PNG 图片的透明通道 (Alpha Channel)，同一张图片在浅色（白底）与深色（黑底）背景下会混合出完全不同的色彩与内容，类似《红色警戒》中隐藏伪装的幻影坦克。</string>
-    <string name="mirage_tank_help_p2">【选图建议】表图建议选择线条分明、整体偏亮或纯白底的图片；里图建议选择主体清晰、整体偏暗的图片。表里两图的反差越大，在黑白背景下各自的显隐效果越惊艳。</string>
-    <string name="mirage_tank_help_p3">【调参技巧】若在黑底模式下仍能看到表图轮廓，可适当提高表图亮度或调低里图亮度；对于彩色模式，开启“棋盘格空间调和”可有效利用人眼空间视觉平滑通道溢出，提升色彩保真度。</string>
+    <string name="mirage_tank_help_title">幻影坦克说明</string>
+    <string name="mirage_tank_help_p1">原理：利用 PNG 透明通道，同一张图在白底与黑底下会混合出不同画面。</string>
+    <string name="mirage_tank_help_p2">选图：表图适合线条清晰、整体偏亮的画面；里图适合主体明显、整体偏暗的画面，反差越大效果越好。</string>
+    <string name="mirage_tank_help_p3">调参：黑底能看到表图轮廓时可调高表图亮度或调低里图亮度；彩色模式下开启「棋盘格空间调和」可改善偏色。</string>
 
     <!-- Mirage Tank Reveal -->
     <string name="mirage_tank_tab_create">制作</string>
@@ -510,14 +525,14 @@
 
     <!-- Prism Tank Tool -->
     <string name="tool_prism_tank_name">光棱坦克</string>
-    <string name="tool_prism_tank_desc">亮度分层加斜纹交织藏入里图，调高亮度与曝光即可让里图显影</string>
+    <string name="tool_prism_tank_desc">通过亮度分层与斜纹交织隐藏图像，调亮即可显影</string>
     <string name="prism_tank_title">光棱坦克</string>
     <string name="prism_tank_tab_create">制作</string>
     <string name="prism_tank_tab_reveal">还原</string>
     <string name="prism_tank_inner_image">里图（藏进暗部）</string>
-    <string name="prism_tank_inner_image_desc">建议选择主体清晰、细节丰富的画面</string>
+    <string name="prism_tank_inner_image_desc">适合主体清晰的画面</string>
     <string name="prism_tank_cover_image">表图（正常可见）</string>
-    <string name="prism_tank_cover_image_desc">建议选择整体明亮的画面</string>
+    <string name="prism_tank_cover_image_desc">适合整体明亮的画面</string>
     <string name="prism_tank_tap_to_pick">点击选取图片</string>
     <string name="prism_tank_swap_images">互换表里图</string>
     <string name="prism_tank_params">条纹与亮度参数</string>
@@ -531,10 +546,10 @@
     <string name="prism_tank_reset_params">重置参数</string>
     <string name="prism_tank_preview_title">效果预览</string>
     <string name="prism_tank_exposure">曝光增益</string>
-    <string name="prism_tank_exposure_hint">向右拖动曝光，模拟在相册里调亮查看里图</string>
+    <string name="prism_tank_exposure_hint">向右拖动以模拟相册调亮效果</string>
     <string name="prism_tank_hint_pick_both">请先分别选取里图与表图</string>
     <string name="prism_tank_hint_pick_source">请先选择待还原图片</string>
-    <string name="prism_tank_hint_ready">已就绪，拖动曝光即可预览显影效果</string>
+    <string name="prism_tank_hint_ready">已就绪，拖动曝光预览</string>
     <string name="prism_tank_generate">合成图片</string>
     <string name="prism_tank_save_lossless">保存无损 PNG</string>
     <string name="prism_tank_source_image">待还原图片</string>
@@ -552,21 +567,21 @@
     <string name="prism_tank_result_cover">还原表图</string>
     <string name="prism_tank_save_inner">保存里图</string>
     <string name="prism_tank_save_cover">保存表图</string>
-    <string name="prism_tank_saved_success">已成功保存无损 PNG 至相册 (Pictures/Koishi/PrismTank)</string>
+    <string name="prism_tank_saved_success">已保存至相册 (Pictures/Koishi/PrismTank)</string>
     <string name="prism_tank_inner_saved">里图已保存至相册 (Pictures/Koishi/PrismTank)</string>
     <string name="prism_tank_cover_saved">表图已保存至相册 (Pictures/Koishi/PrismTank)</string>
     <string name="prism_tank_save_failed">保存图片至相册失败</string>
     <string name="prism_tank_load_failed">图片加载失败</string>
     <string name="prism_tank_process_failed">处理失败，请重试</string>
     <string name="prism_tank_no_result_to_save">尚未生成结果</string>
-    <string name="prism_tank_help_title">光棱坦克原理解析与技巧</string>
-    <string name="prism_tank_help_p1">【什么是光棱坦克？】把里图压进最暗的色阶、表图放在亮部，再按斜向细纹逐像素交错织在一起。正常观看时只能看到表图；在相册里调高亮度与曝光后，表图过曝为白，里图便从暗部显影。</string>
-    <string name="prism_tank_help_p2">【怎么查看？】光棱坦克不是加密，任何人调亮都能看到。要调的是图片的亮度／曝光而不是屏幕亮度；缩略图、二次压缩与截图都会破坏一像素宽的细纹，务必使用原图查看。</string>
-    <string name="prism_tank_help_p3">【调参建议】里图亮度上限越低藏得越深，但显影后色阶也越少；条纹间隔越大里图越稀疏、还原越模糊。想还原别人发来的图片，可切到「还原」页调整亮度区间。</string>
+    <string name="prism_tank_help_title">光棱坦克说明</string>
+    <string name="prism_tank_help_p1">原理：将里图压入暗部色阶、表图置于亮部，再按斜向细纹交织。正常观看仅见表图，调高图片亮度与曝光后表图过曝，里图随即显现。</string>
+    <string name="prism_tank_help_p2">查看：光棱坦克并非加密，需调节图片本身的亮度或曝光（而非屏幕亮度），且须查看原图以避免压缩破坏细纹。</string>
+    <string name="prism_tank_help_p3">调参：里图亮度上限越低隐藏越深，但显影色阶越少；条纹间隔越大则里图越稀疏。可在「还原」页提取他人图片。</string>
 
     <!-- Watermark Tool -->
     <string name="tool_watermark_name">水印图</string>
-    <string name="tool_watermark_desc">全屏平铺文字与图片水印，自由防伪微调</string>
+    <string name="tool_watermark_desc">为图片平铺文字或图片水印，可调样式与密度</string>
     <string name="watermark_title">水印图</string>
     <string name="watermark_tab_text">文字水印</string>
     <string name="watermark_tab_image">图片水印</string>
@@ -593,20 +608,19 @@
     <string name="watermark_preset_confidential">绝密文件</string>
     <string name="watermark_preset_audit">仅供审核</string>
     <string name="watermark_preset_repost">严禁转载</string>
-    <string name="watermark_empty_bg_prompt">点击下方或此处选取背景图片</string>
-    <string name="watermark_saved_success">已成功保存水印图至相册 (Pictures/Koishi/Watermark)</string>
+    <string name="watermark_saved_success">已保存至相册 (Pictures/Koishi/Watermark)</string>
     <string name="watermark_save_failed">保存图片至相册失败</string>
     <string name="watermark_need_bg_prompt">请先选取一张背景图</string>
     <string name="watermark_need_wm_img_prompt">请选取水印图片</string>
-    <string name="watermark_processing">正在生成高精度水印图片…</string>
+    <string name="watermark_processing">正在生成水印图…</string>
     <string name="watermark_save">保存</string>
     <string name="watermark_crop_bg_action">裁剪背景图</string>
+    <string name="watermark_zoom_hint">点击放大</string>
 
     <!-- Image Sketch Tool -->
     <string name="tool_image_sketch_name">图片素描</string>
-    <string name="tool_image_sketch_desc">高斯模糊结合颜色减淡，一键把照片变成铅笔素描线稿</string>
+    <string name="tool_image_sketch_desc">将照片转为铅笔素描线稿，可调模糊半径</string>
     <string name="image_sketch_title">图片素描</string>
-    <string name="image_sketch_empty_prompt">点击下方按钮选取图片，生成素描线稿</string>
     <string name="image_sketch_pick_image">选择图片</string>
     <string name="image_sketch_param_title">算法参数</string>
     <string name="image_sketch_source_resolution">源图 %1$d × %2$d px</string>
@@ -625,10 +639,10 @@
     <string name="image_sketch_process_failed">素描生成失败，请重试</string>
     <string name="image_sketch_saved_success">已保存素描图至相册 (Pictures/Koishi/ImageSketch)</string>
     <string name="image_sketch_save_failed">保存图片至相册失败</string>
-    <string name="image_sketch_help_title">图片素描原理解析</string>
-    <string name="image_sketch_help_p1">【处理流程】先把图片转为灰度图，再对灰度图取反相（255 减灰度值），随后对反相图做高斯模糊，得到的模糊反相图与原灰度图一起送入颜色减淡公式混合，最终输出铅笔素描效果。</string>
-    <string name="image_sketch_help_p2">【核心公式】结果 = min(255, 灰度 × 255 ÷ (255 − 模糊值 + 1e-5))。平坦区域中模糊值约等于自身反相值，相除后趋近于 255（纯白）；而边缘处两者差异明显，除法结果骤降，于是勾勒出深色线条。</string>
-    <string name="image_sketch_help_p3">【参数建议】模糊半径决定线条的粗细与保留的细节量，取值范围 1 ~ 100，默认 15。半径越小越接近原图细节，半径越大画面越干净凝练。为便于对称取样，偶数半径会被自动调整为相邻奇数。</string>
+    <string name="image_sketch_help_title">图片素描说明</string>
+    <string name="image_sketch_help_p1">处理流程：灰度化 → 反相 → 高斯模糊 → 颜色减淡混合。</string>
+    <string name="image_sketch_help_p2">公式：result = min(255, gray × 255 ÷ (255 − blurred + 1e-5))。平坦区域接近纯白，边缘处因反差呈现深色线条。</string>
+    <string name="image_sketch_help_p3">半径范围 1 ~ 100（默认 15）：数值越小保留越多原图细节，越大线条越凝练；偶数会自动取相邻奇数。</string>
 
     <!-- Today in History Tool -->
     <string name="history_title">历史上的今天</string>
@@ -643,22 +657,22 @@
     <string name="history_previous_day">前一天</string>
     <string name="history_next_day">后一天</string>
     <string name="history_refresh">刷新</string>
-    <string name="history_loading">正在回溯历史长河…</string>
+    <string name="history_loading">正在加载…</string>
     <string name="history_retry">重试</string>
     <string name="history_expand">展开详情</string>
     <string name="history_collapse">收起详情</string>
     <string name="history_expand_all">展开全部</string>
     <string name="history_year_label">%1$d年</string>
     <string name="history_year_unknown">年代不详</string>
-    <string name="history_no_detail">该事件暂无详细描述，点击上方标题可继续浏览其他事件。</string>
+    <string name="history_no_detail">暂无详细描述</string>
     <string name="history_events_count">共 %1$d 条</string>
     <string name="history_source_showapi">已启用 ShowAPI 数据源</string>
     <string name="history_source_free">免费公共数据源 · 点击配置 ShowAPI 提升稳定性</string>
     <string name="history_source_degraded">ShowAPI 调用失败，已自动降级至免费数据源</string>
     <string name="history_source_cached">%1$s · 当日缓存</string>
     <string name="history_source_showapi_name">ShowAPI</string>
-    <string name="history_empty_title">这一天没有留下记录</string>
-    <string name="history_empty_desc">%1$d月%2$d日暂未收录历史事件，不妨试试前一天或后一天。</string>
+    <string name="history_empty_title">暂无记录</string>
+    <string name="history_empty_desc">%1$d月%2$d日暂无收录事件，可切换前一天或后一天。</string>
     <string name="history_empty_action">查看前一天</string>
     <string name="history_error_title">未能获取历史事件</string>
     <string name="history_error_missing_key">尚未配置 ShowAPI appKey，且免费数据源暂时无法访问</string>
@@ -669,7 +683,7 @@
     <string name="history_error_server">服务响应异常，请稍后重试</string>
     <string name="history_api_key_label">ShowAPI appKey</string>
     <string name="history_api_key_dialog_title">配置 ShowAPI appKey</string>
-    <string name="history_api_key_dialog_desc">填入 appKey 后将优先使用 ShowAPI「历史上的今天」接口，可获取事件详情与配图；留空时自动降级至免费公共接口。同一日期当天只请求一次，重复浏览不再消耗调用次数。</string>
+    <string name="history_api_key_dialog_desc">配置 appKey 后将优先请求 ShowAPI 接口以获取详情与配图，留空则使用免费公共源。同一日期每天仅请求一次。</string>
     <string name="history_api_key_hint">粘贴 ShowAPI 控制台的 appKey</string>
     <string name="history_api_key_get">前往 showapi.com 注册并获取</string>
     <string name="history_api_key_save">保存</string>
@@ -681,7 +695,7 @@
 
     <!-- Decision Maker Tool -->
     <string name="tool_decision_maker_name">做个决定</string>
-    <string name="tool_decision_maker_desc">大转盘与摇签筒双模式，加权随机终结「今天吃什么」的选择困难</string>
+    <string name="tool_decision_maker_desc">转盘与摇签筒随机抽选，支持自定义主题与权重</string>
     <string name="decision_maker_title">做个决定</string>
     <string name="decision_mode_wheel">大转盘</string>
     <string name="decision_mode_stick">抽签</string>
@@ -701,17 +715,17 @@
     <string name="decision_haptics">触感反馈</string>
     <string name="decision_shake_energy">摇晃能量</string>
     <string name="decision_shake_energy_value">%1$d%%</string>
-    <string name="decision_hint_wheel">点击转盘中心，让命运替你做主</string>
-    <string name="decision_hint_wheel_busy">转盘正在减速，马上揭晓</string>
-    <string name="decision_hint_wheel_done">再点一次转盘中心，重新转一轮</string>
-    <string name="decision_hint_stick">摇一摇手机，或在签筒上拖动蓄力</string>
-    <string name="decision_hint_shaking">再快一点，签就要出来了</string>
-    <string name="decision_hint_drawing">中签已经抽出</string>
-    <string name="decision_hint_stick_done">继续摇晃，可以再抽一支</string>
+    <string name="decision_hint_wheel">点击转盘中心开始</string>
+    <string name="decision_hint_wheel_busy">正在减速…</string>
+    <string name="decision_hint_wheel_done">点击中心再转一次</string>
+    <string name="decision_hint_stick">摇一摇手机，或拖动签筒蓄力</string>
+    <string name="decision_hint_shaking">继续摇晃…</string>
+    <string name="decision_hint_drawing">已抽出</string>
+    <string name="decision_hint_stick_done">继续摇晃可重抽</string>
     <string name="decision_result_title">决定好了</string>
     <string name="decision_result_pending">暂未决定</string>
     <string name="decision_empty_title">这个主题还没有选项</string>
-    <string name="decision_empty_desc">添加几个候选，让转盘和签筒替你拿主意</string>
+    <string name="decision_empty_desc">添加至少两个选项后即可开始</string>
     <string name="decision_empty_action">添加选项</string>
     <string name="decision_need_two_options">至少需要两个有效选项才能开始</string>
     <string name="decision_topic_deleted">已删除「%1$s」</string>
@@ -734,10 +748,10 @@
     <string name="decision_editor_bulk_add">批量添加</string>
     <string name="decision_editor_save">保存</string>
     <string name="decision_help_title">使用说明</string>
-    <string name="decision_help_p1">大转盘：扇区宽度随权重变化，点击转盘中心开始旋转，减速停止后指针所指的扇区会高亮描边，不再弹出任何窗口。</string>
-    <string name="decision_help_p2">抽签：摇一摇手机或在签筒上拖动都能为摇晃能量蓄力，能量满格时中央竹签会从签孔向上抽出，签身正面朝上显示结果。</string>
-    <string name="decision_help_p3">连续抽取：转盘模式下再次点击中心即可重新转动，抽签模式下继续摇晃签筒会自动收回上一支签并重新抽取。</string>
-    <string name="decision_help_p4">主题与权重：支持新建、编辑、删除主题，选项权重可调，也可以换行批量粘贴选项，同时支持 JSON 导入导出。</string>
+    <string name="decision_help_p1">大转盘：扇区按权重分配宽度，点击中心开始旋转，停下后高亮指针所指选项。</string>
+    <string name="decision_help_p2">抽签：摇动手机或拖动签筒蓄力，蓄满后抽出竹签并显示结果。</string>
+    <string name="decision_help_p3">重抽：转盘模式再次点击中心，抽签模式继续摇晃即可。</string>
+    <string name="decision_help_p4">主题管理：支持增删主题、调整权重（1~10）、批量粘贴及 JSON 导入导出。</string>
 
     <!-- Decision Maker Presets -->
     <string name="preset_meal_title">今天吃什么</string>
@@ -760,15 +774,15 @@
     <string name="crash_unknown_exception">未知异常</string>
 
     <string name="tool_ruler_name">尺子</string>
-    <string name="tool_ruler_desc">包含直尺与量角器，支持像素校准与相机实物测角</string>
+    <string name="tool_ruler_desc">屏幕直尺与相机量角器，支持尺寸校准</string>
     <string name="ruler_title">尺子</string>
     <string name="ruler_straight_title">直尺</string>
-    <string name="ruler_straight_desc">通过将像素单位转为毫米单位在手机上画一把尺子出来。为保证可靠性，建议使用之前先进行校准</string>
+    <string name="ruler_straight_desc">屏幕直尺，使用前建议先按卡片校准</string>
     <string name="ruler_protractor_title">量角器</string>
     <string name="ruler_protractor_desc">测量物体角度</string>
     <string name="ruler_calibrate">校准</string>
     <string name="ruler_calibration_title">校准测量</string>
-    <string name="ruler_calibration_card_instruction">请将测量线与您的身份证、银行卡或其它 ID-1 卡的\"短边\"对齐。</string>
+    <string name="ruler_calibration_card_instruction">将测量线与身份证或银行卡（ID-1 卡）短边对齐。</string>
     <string name="ruler_calibration_method">测量方式</string>
     <string name="ruler_calibration_id1_short">ID-1卡 (短边 54.0mm)</string>
     <string name="ruler_calibration_id1_long">ID-1卡 (长边 85.6mm)</string>
@@ -796,7 +810,7 @@
 
     <!-- Currency Converter -->
     <string name="tool_currency_converter_name">汇率换算</string>
-    <string name="tool_currency_converter_desc">多币种同时实时换算，支持货币与贵金属搜索、汇率即时更新</string>
+    <string name="tool_currency_converter_desc">多币种与贵金属汇率换算，支持同步最新汇率</string>
     <string name="currency_converter_title">汇率换算</string>
     <string name="currency_converter_rates_date">汇率日期：%1$s</string>
     <string name="currency_converter_last_updated">更新于 %1$s</string>
@@ -826,7 +840,7 @@
 
     <!-- Video To GIF Tool -->
     <string name="tool_video_to_gif_name">视频转GIF</string>
-    <string name="tool_video_to_gif_desc">视频区间裁剪、分辨率缩放与帧率调整，快速生成小体积 GIF 动图</string>
+    <string name="tool_video_to_gif_desc">裁剪视频片段并调整分辨率与帧率，导出为 GIF</string>
     <string name="video_to_gif_title">视频转GIF</string>
     <string name="video_to_gif_pick_video">选取本地视频</string>
     <string name="video_to_gif_pick_tip">支持 MP4、MOV、WebM 等常见视频格式</string>
@@ -845,14 +859,18 @@
     <string name="video_to_gif_res_480p">480P (推荐)</string>
     <string name="video_to_gif_res_360p">360P</string>
     <string name="video_to_gif_fps_title">目标帧率</string>
-    <string name="video_to_gif_fps_10">10 fps (极小体积)</string>
-    <string name="video_to_gif_fps_15">15 fps (推荐流畅)</string>
-    <string name="video_to_gif_fps_24">24 fps (平滑高刷)</string>
-    <string name="video_to_gif_convert_btn">开始生成 GIF</string>
+    <string name="video_to_gif_fps_10">10 fps (小体积)</string>
+    <string name="video_to_gif_fps_15">15 fps (推荐)</string>
+    <string name="video_to_gif_fps_24">24 fps (高帧率)</string>
+    <string name="video_to_gif_convert_btn">生成 GIF</string>
     <string name="video_to_gif_stage_prepare">准备转换环境…</string>
+    <string name="video_to_gif_stage_transcode">正在转码视频…</string>
+    <string name="video_to_gif_stage_transcode_progress">正在转码视频… (%1$d%%)</string>
+    <string name="video_to_gif_stage_encode">正在提取视频帧并编码 GIF…</string>
+    <string name="video_to_gif_stage_encode_frame">正在编码第 %1$d/%2$d 帧</string>
     <string name="video_to_gif_cancel">取消</string>
     <string name="video_to_gif_canceled">已取消生成</string>
-    <string name="video_to_gif_convert_success">GIF 动图生成成功！</string>
+    <string name="video_to_gif_convert_success">GIF 已生成</string>
     <string name="video_to_gif_convert_failed">生成失败: %1$s</string>
     <string name="video_to_gif_saved_to_gallery">已保存至相册 (Pictures/Koishi/VideoToGif)</string>
     <string name="video_to_gif_save_failed">保存到相册失败</string>
@@ -861,12 +879,12 @@
     <string name="video_to_gif_size_format">大小: %1$s</string>
     <string name="video_to_gif_dimension_format">分辨率: %1$d × %2$d</string>
     <string name="video_to_gif_estimate_frames">预计 %1$d 帧</string>
-    <string name="video_to_gif_help_title">视频转 GIF 帮助说明</string>
-    <string name="video_to_gif_help_content">【为何需要裁剪与缩放】\n原生高清视频（1080P 或 4K）直接转为未压缩的 GIF 格式，生成的文件体积往往达到数百兆并极易引发内存溢出或崩溃。适度的分辨率缩放与帧率调整是保障 GIF 轻巧流畅的关键。\n\n【推荐参数指南】\n• 社交表情包：推荐 480P 或 360P + 10~15 fps，截取 2~4 秒片段，体积一般在 1~3 MB 内，便于各大平台秒发。\n• 短片精细动图：推荐 720P + 15 fps，截取 3~5 秒片段。\n• 转换采用 Android Jetpack Media3 Transformer 硬件加速裁剪与缩放，稳定高效。</string>
+    <string name="video_to_gif_help_title">视频转 GIF 说明</string>
+    <string name="video_to_gif_help_content">GIF 为无损逐帧编码，高分辨率长视频会生成极大文件并占用大量内存，建议先裁剪片段并适当降低分辨率和帧率。\n\n• 表情包：360P / 480P，10~15 fps，2~4 秒（通常 1~3 MB）\n• 清晰短片：720P，15 fps，3~5 秒</string>
 
     <!-- Bilibili Cover Tool -->
     <string name="tool_bili_cover_name">B站封面获取</string>
-    <string name="tool_bili_cover_desc">粘贴 av号、BV号或视频、专栏、直播链接，一键提取未压缩原图封面</string>
+    <string name="tool_bili_cover_desc">提取 B 站视频、专栏、图文与直播的原图封面</string>
     <string name="bili_cover_title">B站封面获取</string>
     <string name="bili_cover_input_label">视频 / 专栏 / 图文 / 直播</string>
     <string name="bili_cover_input_hint">粘贴 av号、BV号或链接</string>
@@ -884,7 +902,7 @@
     <string name="bili_cover_recent">最近获取</string>
     <string name="bili_cover_recent_clear">清空</string>
     <string name="bili_cover_empty_title">还没有封面</string>
-    <string name="bili_cover_empty_desc">粘贴 av号、BV号或视频、专栏、直播链接后点击「获取封面」</string>
+    <string name="bili_cover_empty_desc">支持视频、专栏、图文与直播链接</string>
     <string name="bili_cover_copy_link">复制直链</string>
     <string name="bili_cover_copied">封面直链已复制</string>
     <string name="bili_cover_clipboard_empty">剪贴板为空</string>
@@ -933,7 +951,7 @@
     <string name="bili_cover_error_browser">无法打开浏览器</string>
 
     <string name="tool_meme_maker_name">表情包制作</string>
-    <string name="tool_meme_maker_desc">柴郡猫头贴纸与文字贴图自由叠加，拖动缩放旋转后导出图片</string>
+    <string name="tool_meme_maker_desc">在底图上叠加贴纸与文字，调整位置后导出</string>
     <string name="meme_maker_title">表情包制作</string>
     <string name="meme_pick_background">底图</string>
     <string name="meme_sticker_library">贴纸库</string>
@@ -1002,13 +1020,13 @@
 
     <!-- LAN Transfer Tool -->
     <string name="tool_lan_transfer_name">局域网快传</string>
-    <string name="tool_lan_transfer_desc">在同一局域网内安全快速地互传文件，无需互联网、账号或第三方服务器</string>
+    <string name="tool_lan_transfer_desc">局域网内设备直连互传文件与文本，兼容 LocalSend</string>
     <string name="lan_transfer_title">局域网快传</string>
     <string name="lan_transfer_empty_title">准备建立本地连接</string>
-    <string name="lan_transfer_empty_desc">开启接收后，附近设备可以发现这台设备，也可以选择文件主动发送</string>
+    <string name="lan_transfer_empty_desc">开启接收后可被附近设备发现，或直接选择文件发送</string>
     <string name="lan_transfer_protocol_badge">LocalSend v2.2</string>
     <string name="lan_transfer_receive">允许接收</string>
-    <string name="lan_transfer_receive_desc">开启后，同一局域网内的设备可以发现并发送文件到本机</string>
+    <string name="lan_transfer_receive_desc">同局域网设备可发现本机并发送文件</string>
     <string name="lan_transfer_devices_title">附近设备</string>
     <string name="lan_transfer_devices_empty">正在搜索附近的设备…</string>
     <string name="lan_transfer_devices_none">暂未发现设备，请确认设备在同一局域网并已打开</string>
@@ -1041,14 +1059,14 @@
 
     <!-- Mini Apps Tool -->
     <string name="tool_mini_apps_name">轻应用</string>
-    <string name="tool_mini_apps_desc">把常用网页收进应用，内置轻量 WebView 浏览、手机电脑模式切换与浏览数据一键清理</string>
+    <string name="tool_mini_apps_desc">收藏常用网页并在内置浏览器中打开，支持桌面模式与数据清理</string>
     <string name="mini_apps_title">轻应用</string>
     <string name="mini_apps_count">共 %1$d 个网页</string>
     <string name="mini_apps_add">添加网页</string>
     <string name="mini_apps_paste">粘贴</string>
     <string name="mini_apps_clipboard_empty">剪贴板为空</string>
     <string name="mini_apps_empty_title">还没有添加网页</string>
-    <string name="mini_apps_empty_desc">添加常用网页后即可在应用内直接浏览，无需跳转外部浏览器</string>
+    <string name="mini_apps_empty_desc">添加常用网页后可直接在应用内打开</string>
     <string name="mini_apps_open">打开</string>
     <string name="mini_apps_reorder_hint">长按条目可拖动排序</string>
     <string name="mini_apps_remove">移除网页</string>
@@ -1104,7 +1122,7 @@
 
     <!-- BMI Calculator Tool -->
     <string name="tool_bmi_calculator_name">BMI 计算</string>
-    <string name="tool_bmi_calculator_desc">记录身高体重并绘制 BMI 变化曲线，随时掌握体重走向</string>
+    <string name="tool_bmi_calculator_desc">计算 BMI 并记录历史变化趋势</string>
     <string name="bmi_title">BMI 计算</string>
     <string name="bmi_height_label">身高</string>
     <string name="bmi_weight_label">体重</string>
@@ -1117,7 +1135,7 @@
     <string name="bmi_category_overweight">超重</string>
     <string name="bmi_category_obese">肥胖</string>
     <string name="bmi_healthy_weight">健康体重范围 %1$s ~ %2$s kg</string>
-    <string name="bmi_healthy_hint_normal">体重位于健康区间，继续保持</string>
+    <string name="bmi_healthy_hint_normal">位于健康体重区间</string>
     <string name="bmi_healthy_hint_gain">距健康下限还差 %1$s kg</string>
     <string name="bmi_healthy_hint_lose">超出健康上限 %1$s kg</string>
     <string name="bmi_trend_title">变化趋势</string>
@@ -1127,7 +1145,7 @@
     <string name="bmi_history_title">历史记录</string>
     <string name="bmi_history_clear">清空</string>
     <string name="bmi_empty_title">还没有任何记录</string>
-    <string name="bmi_empty_desc">填写身高与体重并记录，这里会生成你的 BMI 曲线</string>
+    <string name="bmi_empty_desc">记录身高与体重后将在此显示变化曲线</string>
     <string name="bmi_record_latest">最新</string>
     <string name="bmi_record_bmi">BMI %1$s</string>
     <string name="bmi_record_detail">身高 %1$s cm · 体重 %2$s kg</string>
@@ -1155,12 +1173,11 @@
 
     <!-- Color Picker Tool -->
     <string name="tool_color_picker_name">取色器</string>
-    <string name="tool_color_picker_desc">上传图片实时取色、微调光标、高倍放大镜与收藏颜色</string>
+    <string name="tool_color_picker_desc">从图片中取色并放大微调，支持导出与收藏色值</string>
     <string name="color_picker_title">取色器</string>
     <string name="color_picker_tab_picker">图片取色</string>
     <string name="color_picker_tab_favorites">颜色收藏</string>
     <string name="color_picker_upload_title">选择图片开始取色</string>
-    <string name="color_picker_upload_desc">点击下方按钮或此区域上传照片</string>
     <string name="color_picker_select_image">选择图片</string>
     <string name="color_picker_change_image">更换图片</string>
     <string name="color_picker_clear_image">清除图片</string>
@@ -1199,18 +1216,18 @@
 
     <!-- Postal Code Tool -->
     <string name="tool_postal_code_name">邮编查询</string>
-    <string name="tool_postal_code_desc">邮编与地区双向互查，覆盖全国区县并支持十余个国家/地区</string>
+    <string name="tool_postal_code_desc">双向查询邮政编码与地区，支持中国及多国数据</string>
     <string name="postal_title">邮编查询</string>
     <string name="postal_direction_code_to_region">邮编查地区</string>
     <string name="postal_direction_region_to_code">地区查邮编</string>
     <string name="postal_code_hint">输入邮政编码，如 100000</string>
     <string name="postal_region_hint">输入区县名称，如 西山区</string>
-    <string name="postal_code_guide">输入邮政编码即可定位省、市、区县与街道；切换国家/地区还能查询美国、德国、日本等海外邮编</string>
-    <string name="postal_region_guide">输入区或县名称查询对应邮编，例如输入「西山区」即可查到云南省昆明市的完整邮编</string>
+    <string name="postal_code_guide">输入邮编查询所属地区，切换国家可查海外邮编</string>
+    <string name="postal_region_guide">输入区县名称查询邮编，如「西山区」</string>
     <string name="postal_search_action">查询</string>
     <string name="postal_refresh">重新查询</string>
     <string name="postal_dataset_title">先下载离线邮编库</string>
-    <string name="postal_dataset_desc">中国大陆邮编数据约 600 KB，下载一次后即可离线查询省、市、区县，无需任何密钥</string>
+    <string name="postal_dataset_desc">下载中国大陆离线邮编库（约 600 KB）后即可本地查询</string>
     <string name="postal_dataset_download_action">下载离线数据</string>
     <string name="postal_dataset_downloading">正在下载… %1$d%%</string>
     <string name="postal_dataset_size_hint">下载后仅占约 95 KB 本地空间 · 数据基准 2023 年行政区划</string>
@@ -1232,7 +1249,7 @@
     <string name="postal_history_cleared">查询记录已清空</string>
     <string name="postal_loading">正在查询…</string>
     <string name="postal_empty_title">未查询到结果</string>
-    <string name="postal_empty_desc">请确认邮编或地区名称是否正确，也可以切换国家/地区后重试</string>
+    <string name="postal_empty_desc">请检查邮编或地区名称，或切换国家后重试</string>
     <string name="postal_error_title">查询失败</string>
     <string name="postal_error_dataset_missing">离线数据不可用，请重新下载</string>
     <string name="postal_error_not_found">未查询到匹配的邮编或地区</string>
@@ -1259,9 +1276,9 @@
 
     <!-- Worth Calculator -->
     <string name="tool_worth_calculator_name">工作性价比计算</string>
-    <string name="tool_worth_calculator_desc">综合薪资、工时、通勤与工作环境多维度科学测算工作真实性价比</string>
+    <string name="tool_worth_calculator_desc">结合薪资、工时、通勤与环境评估工作性价比</string>
     <string name="worth_score_title">工作性价比指数</string>
-    <string name="worth_score_desc">基于日薪、实际在岗工时、学历加成与环境系数的综合加权</string>
+    <string name="worth_score_desc">基于日薪、有效工时、学历与环境系数的综合评分</string>
     <string name="worth_rating_terrible">惨绝人寰</string>
     <string name="worth_rating_poor">略惨</string>
     <string name="worth_rating_average">一般</string>
@@ -1269,39 +1286,39 @@
     <string name="worth_rating_great">很爽</string>
     <string name="worth_rating_excellent">爽到爆炸</string>
     <string name="worth_rating_perfect">人生巅峰</string>
-    <string name="worth_comment_terrible">身心消耗严重，投入产出严重失衡，建议做好职业规划</string>
-    <string name="worth_comment_poor">性价比偏低，可能处于用健康换报酬的阶段</string>
-    <string name="worth_comment_average">平平淡淡，符合大多数职场现状，可寻找提升契机</string>
-    <string name="worth_comment_good">综合待遇尚可，工作与生活较为均衡，值得珍惜</string>
-    <string name="worth_comment_great">非常不错的神仙工作，付出少回报高，身心舒畅</string>
-    <string name="worth_comment_excellent">可遇不可求的神仙体验，各维度均属上乘</string>
-    <string name="worth_comment_perfect">天花板级别的理想职业，真正的人生赢家</string>
+    <string name="worth_comment_terrible">投入产出失衡，消耗过大，建议尽快评估退路</string>
+    <string name="worth_comment_poor">性价比偏低，工时或环境付出较多</string>
+    <string name="worth_comment_average">条件居中，薪资与付出基本持平</string>
+    <string name="worth_comment_good">待遇与强度较为均衡，整体不错</string>
+    <string name="worth_comment_great">回报较高、消耗可控，性价比出色</string>
+    <string name="worth_comment_excellent">各维度均处于高水准，很难得的机会</string>
+    <string name="worth_comment_perfect">薪资、时间与环境俱佳的理想工作</string>
     <string name="worth_metric_daily_salary">折算日薪</string>
     <string name="worth_metric_annual_days">年工作天数</string>
     <string name="worth_metric_effective_hours">实际工时/天</string>
-    <string name="worth_analysis_advice_title">多维度诊断与建议</string>
-    <string name="worth_advice_hometown">在家乡工作生活成本可控，能兼顾亲情与人际网络，幸福感基础扎实。</string>
-    <string name="worth_advice_not_hometown">在外地拼搏较为不易，需格外关注租房、通勤开销及身心健康。</string>
-    <string name="worth_advice_tier1_city">高能级城市生活成本高昂，建议注重提升核心竞争力与跳槽涨薪幅度。</string>
-    <string name="worth_advice_tier2_city">城市生活节奏适中，在职业发展与安居生活间能保持较好平衡。</string>
-    <string name="worth_advice_lower_city">低生活成本地区让同样的收入具有更高实际购买力，生活舒适从容。</string>
-    <string name="worth_advice_commute_short">通勤时间短，每天都能省下宝贵时间用于自我提升、运动或休息。</string>
-    <string name="worth_advice_commute_medium">通勤时长处于合理范围，可在路上听书听播客，不至于过度消耗精力。</string>
-    <string name="worth_advice_commute_long">往返通勤过长会极大地消耗精神状态，建议评估租房搬迁或换乘方案。</string>
-    <string name="worth_advice_wfh_high">远程办公大幅度削减了通勤奔波，时间支配更加自由高效。</string>
-    <string name="worth_advice_shuttle_good">公司提供便捷的班车接送，有效缓解了公共交通早晚高峰的疲劳感。</string>
-    <string name="worth_advice_leader_favorite">深得核心管理层赏识，不仅日常工作顺畅，晋升与资源分配也更具优势。</string>
-    <string name="worth_advice_leader_good">领导作风温和讲理，职场心理负担轻，利于发挥个人主观能动性。</string>
-    <string name="worth_advice_leader_bad">直属领导关系紧张对身心消耗巨大，建议专注手头业务并保持适度界限。</string>
-    <string name="worth_advice_team_excellent">团队氛围极佳，同事亦是良友，大大提升了上班的愉快感与团队合力。</string>
-    <string name="worth_advice_team_good">同事之间关系融洽友善、各展所长，合作成本低。</string>
-    <string name="worth_advice_team_bad">人际内耗严重容易产生倦怠感，建议事事留痕、对事不对人。</string>
-    <string name="worth_advice_workhours_balanced">工作时长符合规范，有充足业余时间保障身心健康与个人爱好。</string>
-    <string name="worth_advice_workhours_long">工时偏长、负荷较高，需注意劳逸结合，警惕长期亚健康状态。</string>
-    <string name="worth_advice_workhours_excessive">严重超时运转，健康风险陡增，建议主动审视投入产出比与长期可持续性。</string>
-    <string name="worth_advice_score_low">当前性价比相对吃力，若处于技能积累期可韬光养晦，否则宜早做打算。</string>
-    <string name="worth_advice_score_medium">整体性价比适中，可着眼于提升专业技能或争取内部更核心的岗位。</string>
-    <string name="worth_advice_score_high">当前工作性价比非常优秀，综合体验良好，建议保持良好心态深耕发展。</string>
+    <string name="worth_analysis_advice_title">分项分析</string>
+    <string name="worth_advice_hometown">在家乡工作生活成本更可控，也能兼顾家庭。</string>
+    <string name="worth_advice_not_hometown">异地工作需留意房租、通勤及生活开销。</string>
+    <string name="worth_advice_tier1_city">高能级城市生活成本高，更需关注长期薪资增速。</string>
+    <string name="worth_advice_tier2_city">城市节奏适中，发展与生活较易兼顾。</string>
+    <string name="worth_advice_lower_city">生活成本较低，同等收入的实际购买力更强。</string>
+    <string name="worth_advice_commute_short">通勤较短，每天有更多可自由支配的时间。</string>
+    <string name="worth_advice_commute_medium">通勤时长适中，日常消耗可控。</string>
+    <string name="worth_advice_commute_long">长通勤消耗较大，可考虑搬近或调整交通方式。</string>
+    <string name="worth_advice_wfh_high">较高的远程比例有效减少通勤时间。</string>
+    <string name="worth_advice_shuttle_good">公司班车减少了早晚高峰通勤疲劳。</string>
+    <string name="worth_advice_leader_favorite">与管理层配合顺畅，工作推进与资源获取更有优势。</string>
+    <string name="worth_advice_leader_good">领导沟通顺畅，日常心理压力较小。</string>
+    <string name="worth_advice_leader_bad">上下级关系消耗较大，建议保持边界并留存沟通记录。</string>
+    <string name="worth_advice_team_excellent">团队氛围融洽，协作体验好。</string>
+    <string name="worth_advice_team_good">同事关系友好，日常配合成本低。</string>
+    <string name="worth_advice_team_bad">人际内耗较多，沟通建议尽量书面留痕。</string>
+    <string name="worth_advice_workhours_balanced">工作时长合理，有充足休息与个人时间。</string>
+    <string name="worth_advice_workhours_long">工时偏长，注意控制节奏与休息。</string>
+    <string name="worth_advice_workhours_excessive">工时过长会明显透支健康，需审视可持续性。</string>
+    <string name="worth_advice_score_low">当前回报偏低，若非技能积累期可考虑更好机会。</string>
+    <string name="worth_advice_score_medium">整体性价比适中，可进一步提升关键技能或岗位价值。</string>
+    <string name="worth_advice_score_high">当前性价比优秀，保持状态即可。</string>
     <string name="worth_save_record">保存本次测算</string>
     <string name="worth_section_salary_region">薪资与地区</string>
     <string name="worth_input_salary">税前年薪</string>
@@ -1383,10 +1400,14 @@
     <string name="worth_years_8_10">8-10年</string>
     <string name="worth_years_10_12">10-12年</string>
     <string name="worth_years_above_12">12年以上</string>
-    <string name="worth_formula_dialog_title">性价比测算公式与说明</string>
-    <string name="worth_formula_explanation">工作性价比不仅看年薪绝对值，更取决于单位有效工时的真实产出与环境损耗：\n\n· 日薪换算：依据购买力平价(PPP)消除各国物价差异，再按扣除法定休假后的年工作天数折算。\n· 实际工时：在岗时长加上有效通勤（考虑居家办公折扣与班车减负），并扣除休息午休时间。\n· 综合环境系数：包含写字楼/CBD等物理环境、领导赏识度、同事友善度、食堂品质及城市生活成本。\n· 学历与期望资历：高学历与资深员工通常具备更高的机会成本与期望回报，分母中予以科学加权。</string>
+    <string name="worth_formula_dialog_title">计算公式说明</string>
+    <string name="worth_formula_equation">性价比 = (日薪 × 环境综合系数) ÷ [35 × 实际在岗工时 × 学历系数 × 资历期望系数]</string>
+    <string name="worth_formula_explanation">日薪按购买力平价 (PPP) 折算并除以扣除假期后的年工作天数；实际工时计入有效通勤（含远程与班车折扣）并扣除午休；分母综合学历、资历期望与环境系数。</string>
     <string name="worth_save_dialog_title">保存测算记录</string>
-    <string name="worth_save_dialog_desc">输入自定义备注名称，方便日后多份工作横向比对</string>
+    <string name="worth_save_dialog_desc">输入备注名称，便于对比不同记录</string>
+    <string name="worth_record_default_title">测算 · %1$s</string>
+    <string name="worth_record_score_format">得分 %1$s</string>
+    <string name="worth_days_format">%1$s 天</string>
     <string name="worth_save_dialog_name_hint">记录名称，例如：某外企前端Offer</string>
     <string name="worth_history_title">测算历史</string>
     <string name="worth_history_clear">清空全部</string>
@@ -1424,7 +1445,6 @@
     <string name="worth_factor_exp">资历期望倍率</string>
     <string name="worth_factor_effective_hours">每日折合工时</string>
     <string name="worth_record_time_format">测算于 %1$s</string>
-    <string name="worth_history_item_hint">点击查看详情</string>
     <string name="worth_back_to_form">返回表单</string>
     <string name="lan_transfer_settings">快传设置</string>
     <string name="lan_transfer_settings_saved">设置已保存</string>
@@ -1472,7 +1492,6 @@
     <string name="lan_transfer_scanning">正在扫描</string>
     <string name="lan_transfer_text_target_title">选择文本接收设备</string>
     <string name="lan_transfer_text_target_desc">文本将作为一条消息发送</string>
-    <string name="lan_transfer_help">请确保双方设备连接到同一局域网</string>
     <string name="lan_transfer_selection_title">选择</string>
     <string name="lan_transfer_selection_count">项目: %1$d</string>
     <string name="lan_transfer_selection_size">大小: %1$s</string>
@@ -1505,19 +1524,19 @@
     <string name="lan_transfer_text_message">文本消息</string>
     <string name="lan_transfer_send">发送</string>
     <string name="tool_json_formatter_name">JSON 格式化</string>
-    <string name="tool_json_formatter_desc">校验、格式化与压缩 JSON，支持缩进调整、错误提示和一键复制</string>
+    <string name="tool_json_formatter_desc">校验、格式化与压缩 JSON 数据</string>
     <string name="tool_text_encoding_name">Base64 / URL 编解码</string>
-    <string name="tool_text_encoding_desc">Base64 与 URL 文本编码解码，支持 URL-safe、padding 与表单模式</string>
+    <string name="tool_text_encoding_desc">进行 Base64 与 URL 文本编码解码</string>
     <string name="tool_text_hash_name">MD5 / SHA 哈希</string>
-    <string name="tool_text_hash_desc">同时计算 MD5、SHA-1、SHA-256 与 SHA-512 摘要</string>
+    <string name="tool_text_hash_desc">计算文本与文件的 MD5、SHA-1、SHA-256 与 SHA-512 摘要</string>
     <string name="tool_regex_tool_name">正则提取替换</string>
-    <string name="tool_regex_tool_desc">使用正则提取匹配与捕获组，或按规则批量替换文本</string>
+    <string name="tool_regex_tool_desc">正则匹配提取与文本替换</string>
     <string name="tool_text_process_name">文本整理</string>
-    <string name="tool_text_process_desc">大小写转换、按行去重、排序与字符统计</string>
+    <string name="tool_text_process_desc">大小写转换、按行去重、排序与字数统计</string>
     <string name="tool_text_diff_name">文本对比</string>
-    <string name="tool_text_diff_desc">逐行比较两段文本，查看新增、删除内容并统计差异</string>
+    <string name="tool_text_diff_desc">逐行对比两段文本的新增与删除差异</string>
     <string name="tool_password_generator_name">随机密码生成器</string>
-    <string name="tool_password_generator_desc">按长度与字符类型生成密码学安全的随机密码</string>
+    <string name="tool_password_generator_desc">按长度与字符集生成随机密码</string>
     <string name="text_process_case">大小写</string>
     <string name="text_process_deduplicate">去重</string>
     <string name="text_process_sort">排序</string>
@@ -1624,10 +1643,8 @@
     <string name="text_encoding_error">无法完成转换，请检查输入内容</string>
     <!-- Noise Meter -->
     <string name="tool_noise_meter_name">噪音测量</string>
-    <string name="tool_noise_meter_desc">实时测量环境噪音，近似 dB(A) 读数，支持校准偏移与噪音等级描述</string>
+    <string name="tool_noise_meter_desc">测量环境声压分贝并记录峰值与等效声级</string>
     <string name="noise_meter_approx_unit">近似 %1$s</string>
-    <string name="noise_meter_hint_idle">点击下方按钮开始测量</string>
-    <string name="noise_meter_reading_note">手机麦克风未经绝对校准，读数会因设备差异存在偏差，仅供参考。</string>
     <string name="noise_meter_start">开始测量</string>
     <string name="noise_meter_stop">停止</string>
     <string name="noise_meter_reset">重置</string>
@@ -1636,13 +1653,13 @@
     <string name="noise_meter_leq">等效声级</string>
     <string name="noise_meter_elapsed">时长</string>
     <string name="noise_meter_calibration">校准偏移</string>
-    <string name="noise_meter_calibration_hint">对照标准声级计调整偏移，使读数更接近真实环境声压级</string>
+    <string name="noise_meter_calibration_hint">设备麦克风存在差异，可对照声级计调整偏移</string>
     <string name="noise_meter_weighting">频率计权</string>
     <string name="noise_meter_time_weighting">时间计权</string>
     <string name="noise_meter_time_fast">快</string>
     <string name="noise_meter_time_slow">慢</string>
     <string name="noise_meter_permission_title">需要麦克风权限</string>
-    <string name="noise_meter_permission_desc">噪音测量需要使用麦克风采集环境声音，音频仅在设备本地实时处理，不会被保存或上传。</string>
+    <string name="noise_meter_permission_desc">需要麦克风权限以采集环境声音。</string>
     <string name="noise_meter_grant_permission">授予权限</string>
     <string name="noise_meter_permission_required">请先授予麦克风权限</string>
     <string name="noise_meter_microphone_error">麦克风不可用，请稍后重试</string>
@@ -1662,7 +1679,7 @@
     <string name="noise_meter_desc_extreme">施工现场或演唱会级别，请立即做好听力防护</string>
     <!-- Compass -->
     <string name="tool_compass_name">指南针</string>
-    <string name="tool_compass_desc">基于磁力计与姿态传感器显示实时方向、方位角与设备倾斜状态</string>
+    <string name="tool_compass_desc">显示方向、方位角与设备俯仰横滚角度</string>
     <string name="compass_degrees_format">%1$d°</string>
     <string name="compass_angle_format">%1$d°</string>
     <string name="compass_direction_north">北</string>
@@ -1675,34 +1692,33 @@
     <string name="compass_direction_northwest">西北</string>
     <string name="compass_status_error">指南针不可用</string>
     <string name="compass_status_tilted">请保持手机水平</string>
-    <string name="compass_status_tilted_desc">设备倾斜较大时方位角可能不够准确，请尽量平放手机。</string>
+    <string name="compass_status_tilted_desc">设备倾斜较大时方位角可能不准，请尽量放平。</string>
     <string name="compass_status_calibrate">建议校准传感器</string>
-    <string name="compass_status_calibrate_desc">请手持手机画几次 8 字，并远离磁铁、金属桌面和强电流设备。</string>
+    <string name="compass_status_calibrate_desc">手持手机画 8 字校准，并远离磁铁或金属物体。</string>
     <string name="compass_status_ready">方向已就绪</string>
-    <string name="compass_status_ready_desc">当前使用磁北作为方向基准，读数仅供日常参考。</string>
+    <string name="compass_status_ready_desc">使用磁北基准</string>
     <string name="compass_hold">锁定读数</string>
     <string name="compass_unlock">继续测量</string>
     <string name="compass_reading_title">实时读数</string>
     <string name="compass_heading">方位角</string>
     <string name="compass_pitch">俯仰角</string>
     <string name="compass_roll">横滚角</string>
-    <string name="compass_note">指南针读数会受到附近磁性物体和手机姿态影响，不应用于专业导航。</string>
     <string name="compass_sensor_unavailable">当前设备缺少可用的方向传感器。</string>
     <string name="compass_sensor_error">方向传感器启动失败，请稍后重试。</string>    <!-- Spirit Level -->
     <string name="tool_spirit_level_name">水平仪</string>
-    <string name="tool_spirit_level_desc">使用重力传感器检测平面水平度与倾斜角度，支持零点校准和读数锁定</string>
+    <string name="tool_spirit_level_desc">检测平面水平度与边角倾斜度，支持零点校准</string>
     <string name="spirit_level_mode_surface">平面水平</string>
     <string name="spirit_level_mode_incline">倾斜角</string>
     <string name="spirit_level_angle_format">%1$.1f°</string>
     <string name="spirit_level_status_error">水平仪不可用</string>
     <string name="spirit_level_status_incline">倾斜角模式</string>
-    <string name="spirit_level_status_incline_desc">将手机长边贴紧待测平面，可读取当前倾斜角度。</string>
+    <string name="spirit_level_status_incline_desc">将手机长边贴紧待测面读取倾斜角</string>
     <string name="spirit_level_status_level">已水平</string>
-    <string name="spirit_level_status_level_desc">当前平面已处于水平状态，可以开始使用。</string>
+    <string name="spirit_level_status_level_desc">当前平面已水平</string>
     <string name="spirit_level_status_near">接近水平</string>
-    <string name="spirit_level_status_near_desc">继续微调设备姿态，气泡进入中心区域后即可完成找平。</string>
+    <string name="spirit_level_status_near_desc">继续微调直至气泡居中</string>
     <string name="spirit_level_status_off">未水平</string>
-    <string name="spirit_level_status_off_desc">将手机平放在待测表面上，或切换到倾斜角模式测量边角。</string>
+    <string name="spirit_level_status_off_desc">将手机平放在待测表面，或切换为倾斜角模式</string>
     <string name="spirit_level_reading_title">实时读数</string>
     <string name="spirit_level_pitch">俯仰角</string>
     <string name="spirit_level_roll">横滚角</string>
@@ -1714,7 +1730,6 @@
     <string name="spirit_level_reset">重置校准</string>
     <string name="spirit_level_hold">锁定读数</string>
     <string name="spirit_level_resume">继续测量</string>
-    <string name="spirit_level_note">水平仪读数会受到传感器噪声和设备姿态影响。测量前请先放稳设备，并在需要时重新设置零点。</string>
     <string name="spirit_level_sensor_unavailable">当前设备缺少可用的重力传感器。</string>
     <string name="spirit_level_sensor_error">重力传感器启动失败，请稍后重试。</string>
 
@@ -1735,5 +1750,4 @@
     <string name="text_password_strength_strong">强</string>
     <string name="text_password_strength_excellent">极强</string>
     <string name="text_password_no_charset">请至少选择一种字符类型</string>
-    <string name="text_password_local_note">密码仅在本机内存中生成，不上传、不保存。</string>
 </resources>

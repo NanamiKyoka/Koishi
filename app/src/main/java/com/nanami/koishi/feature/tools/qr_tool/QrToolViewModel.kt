@@ -74,7 +74,7 @@ class QrToolViewModel(
             is QrToolUiEvent.OnTogglePickFromBg -> {
                 val newState = event.enabled
                 if (newState && _uiState.value.bgBitmap == null) {
-                    _uiState.update { it.copy(userMessage = "请先添加背景图") }
+                    _uiState.update { it.copy(userMessage = getString(R.string.qr_need_bg_first)) }
                 } else {
                     _uiState.update { current ->
                         var extDark = current.extractedDarkColor

@@ -1,5 +1,6 @@
 package com.nanami.koishi.feature.tools.qr_tool.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,7 @@ import com.nanami.koishi.R
 
 data class QrThemePreset(
     val id: String,
-    val name: String,
+    @StringRes val nameRes: Int,
     val previewColor: Color,
     val darkColor: Color,
     val lightColor: Color,
@@ -41,7 +42,7 @@ object QrThemePresets {
     val presets = listOf(
         QrThemePreset(
             id = "black",
-            name = "经典玄黑",
+            nameRes = R.string.qr_theme_black,
             previewColor = Color(0xFF1E1E1E),
             darkColor = Color(0xFF1A1A1A),
             lightColor = Color(0xFFFFFFFF),
@@ -49,7 +50,7 @@ object QrThemePresets {
         ),
         QrThemePreset(
             id = "coral",
-            name = "豆沙珊瑚",
+            nameRes = R.string.qr_theme_coral,
             previewColor = Color(0xFFE07A7A),
             darkColor = Color(0xFFB84848),
             lightColor = Color(0xFFFDF0F0),
@@ -57,7 +58,7 @@ object QrThemePresets {
         ),
         QrThemePreset(
             id = "matcha",
-            name = "抹茶青竹",
+            nameRes = R.string.qr_theme_matcha,
             previewColor = Color(0xFF82BA9E),
             darkColor = Color(0xFF3D6B57),
             lightColor = Color(0xFFEAF2EC),
@@ -65,7 +66,7 @@ object QrThemePresets {
         ),
         QrThemePreset(
             id = "orange",
-            name = "暖杏日落",
+            nameRes = R.string.qr_theme_orange,
             previewColor = Color(0xFFF5A13C),
             darkColor = Color(0xFFCC7216),
             lightColor = Color(0xFFFDF5EB),
@@ -73,7 +74,7 @@ object QrThemePresets {
         ),
         QrThemePreset(
             id = "blue",
-            name = "晴空湛蓝",
+            nameRes = R.string.qr_theme_blue,
             previewColor = Color(0xFF688BF8),
             darkColor = Color(0xFF2C55D4),
             lightColor = Color(0xFFEDF2FE),
@@ -81,7 +82,7 @@ object QrThemePresets {
         ),
         QrThemePreset(
             id = "soft_pink",
-            name = "初雪杏粉",
+            nameRes = R.string.qr_theme_soft_pink,
             previewColor = Color(0xFFF8EBEB),
             darkColor = Color(0xFF7A4A57),
             lightColor = Color(0xFFFDF7F8),
@@ -89,7 +90,7 @@ object QrThemePresets {
         ),
         QrThemePreset(
             id = "lime",
-            name = "青柠嫩芽",
+            nameRes = R.string.qr_theme_lime,
             previewColor = Color(0xFFB8E04D),
             darkColor = Color(0xFF5A7818),
             lightColor = Color(0xFFF4FBEB),
@@ -97,7 +98,7 @@ object QrThemePresets {
         ),
         QrThemePreset(
             id = "purple",
-            name = "幻彩紫晶",
+            nameRes = R.string.qr_theme_purple,
             previewColor = Color(0xFFAE7BF5),
             darkColor = Color(0xFF6E39BA),
             lightColor = Color(0xFFF4EDFF),
@@ -149,7 +150,7 @@ fun ThemePickerBottomSheet(
                         Box(modifier = Modifier.fillMaxWidth())
                     }
                     KlickText(
-                        text = preset.name,
+                        text = stringResource(preset.nameRes),
                         style = KlickTextStyle.LabelSmall,
                         muted = true,
                         maxLines = 1,

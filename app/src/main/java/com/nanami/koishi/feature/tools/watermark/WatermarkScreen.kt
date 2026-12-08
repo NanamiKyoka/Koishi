@@ -339,7 +339,7 @@ private fun WatermarkPreviewCard(
                                 tint = colors.accentCoral
                             )
                             KlickText(
-                                text = "点击放大",
+                                text = stringResource(R.string.watermark_zoom_hint),
                                 style = KlickTextStyle.LabelSmall,
                                 color = colors.onSurface
                             )
@@ -373,12 +373,6 @@ private fun WatermarkPreviewCard(
                         iconSize = 26.dp,
                         shape = KlickTheme.shapes.medium,
                         bordered = true
-                    )
-                    Spacer(Modifier.height(spacing.gutterSm))
-                    KlickText(
-                        text = stringResource(R.string.watermark_empty_bg_prompt),
-                        style = KlickTextStyle.BodyMedium,
-                        muted = true
                     )
                     Spacer(Modifier.height(spacing.gutterMd))
                     Row(
@@ -813,7 +807,8 @@ private fun resolveWatermarkToastTone(context: Context, message: String): KlickT
         message == context.getString(R.string.watermark_need_wm_img_prompt) -> KlickToastTone.Warning
     message == context.getString(R.string.watermark_save_failed) ||
         message == context.getString(R.string.crop_read_failed) ||
-        message.contains("失败") ||
-        message.contains("异常") -> KlickToastTone.Error
+        message == context.getString(R.string.image_preview_load_failed) ||
+        message.startsWith(context.getString(R.string.crop_load_error, "")) ||
+        message.startsWith(context.getString(R.string.msg_process_failed, "")) -> KlickToastTone.Error
     else -> KlickToastTone.Default
 }

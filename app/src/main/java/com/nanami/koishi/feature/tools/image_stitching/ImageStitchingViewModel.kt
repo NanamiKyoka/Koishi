@@ -202,7 +202,7 @@ class ImageStitchingViewModel(application: Application) : AndroidViewModel(appli
         val state = _uiState.value
         val bitmaps = state.images.map { it.bitmap }
         if (bitmaps.size < 2) {
-            _uiState.update { it.copy(userMessage = "请至少选择 2 张图片进行拼接") }
+            _uiState.update { it.copy(userMessage = getString(R.string.stitching_need_at_least_two)) }
             return
         }
 
@@ -232,7 +232,10 @@ class ImageStitchingViewModel(application: Application) : AndroidViewModel(appli
                     _uiState.update {
                         it.copy(
                             isProcessing = false,
-                            userMessage = "拼接失败: ${e.localizedMessage ?: "未知错误"}"
+                            userMessage = getString(
+                                R.string.stitching_failed,
+                                e.localizedMessage ?: getString(R.string.stitching_unknown_error)
+                            )
                         )
                     }
                 }
@@ -261,7 +264,12 @@ class ImageStitchingViewModel(application: Application) : AndroidViewModel(appli
                     val bmp = state.resultBitmap
                     if (bmp == null) {
                         withContext(Dispatchers.Main) {
-                            _uiState.update { it.copy(isProcessing = false, userMessage = "无可保存的图像") }
+                            _uiState.update {
+                                it.copy(
+                                    isProcessing = false,
+                                    userMessage = getString(R.string.stitching_no_image_to_save)
+                                )
+                            }
                         }
                         return@launch
                     }

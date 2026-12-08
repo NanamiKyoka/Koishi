@@ -206,12 +206,6 @@ fun SpiritLevelScreen(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { onEvent(SpiritLevelUiEvent.OnToggleHold) }
                     )
-
-                    KlickText(
-                        text = stringResource(R.string.spirit_level_note),
-                        style = KlickTextStyle.LabelSmall,
-                        muted = true
-                    )
                 }
             }
         }

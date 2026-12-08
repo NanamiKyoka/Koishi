@@ -1,6 +1,6 @@
 <resources>
     <string name="tool_unit_converter_name">Universal Unit Converter</string>
-    <string name="tool_unit_converter_desc">Convert common length, area, volume, mass, temperature, speed, time, and data units offline with high precision</string>
+    <string name="tool_unit_converter_desc">Convert length, area, mass, temperature, data, and more units</string>
     <string name="unit_converter_title">Universal Unit Converter</string>
     <string name="unit_converter_input_label">Value</string>
     <string name="unit_converter_from">From</string>

@@ -699,8 +699,6 @@ private fun resolveVideoToGifToastTone(context: Context, message: String): Klick
     message == context.getString(R.string.video_to_gif_canceled) -> KlickToastTone.Warning
     message == context.getString(R.string.video_to_gif_load_failed) ||
         message == context.getString(R.string.video_to_gif_save_failed) ||
-        message.startsWith(context.getString(R.string.video_to_gif_convert_failed, "").substringBefore("%")) ||
-        message.contains("失败") ||
-        message.contains("异常") -> KlickToastTone.Error
+        message.startsWith(context.getString(R.string.video_to_gif_convert_failed, "")) -> KlickToastTone.Error
     else -> KlickToastTone.Default
 }

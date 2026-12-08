@@ -17,6 +17,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
+import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.video_to_gif.ResolutionScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -49,7 +50,7 @@ class VideoToGifEngine(private val context: Context) {
         val tempTranscodeFile = File(context.cacheDir, "transcode_${System.currentTimeMillis()}.mp4")
 
         try {
-            onProgress(0.05f, "正在使用 Media3 转码处理视频…")
+            onProgress(0.05f, context.getString(R.string.video_to_gif_stage_transcode))
             val media3Success = transcodeWithMedia3(
                 sourceUri = sourceUri,
                 startTrimMs = startTrimMs,
@@ -58,7 +59,10 @@ class VideoToGifEngine(private val context: Context) {
                 targetHeight = targetHeight,
                 outputFile = tempTranscodeFile,
                 onProgress = { p ->
-                    onProgress(0.05f + p * 0.45f, "正在使用 Media3 转码处理视频… (${(p * 100).toInt()}%)")
+                    onProgress(
+                        0.05f + p * 0.45f,
+                        context.getString(R.string.video_to_gif_stage_transcode_progress, (p * 100).toInt())
+                    )
                 }
             )
 
@@ -68,7 +72,7 @@ class VideoToGifEngine(private val context: Context) {
                 null
             }
 
-            onProgress(0.55f, "正在提取视频帧并编码 GIF…")
+            onProgress(0.55f, context.getString(R.string.video_to_gif_stage_encode))
             extractFramesAndEncodeGif(
                 sourceFile = videoToRead,
                 fallbackUri = if (videoToRead == null) sourceUri else null,
@@ -246,7 +250,10 @@ class VideoToGifEngine(private val context: Context) {
                     }
 
                     val percent = (frameIndex + 1).toFloat() / totalFrames
-                    onProgress(percent, "正在编码第 ${frameIndex + 1}/$totalFrames 帧 GIF")
+                    onProgress(
+                        percent,
+                        context.getString(R.string.video_to_gif_stage_encode_frame, frameIndex + 1, totalFrames)
+                    )
                 }
 
                 encoder.finish()

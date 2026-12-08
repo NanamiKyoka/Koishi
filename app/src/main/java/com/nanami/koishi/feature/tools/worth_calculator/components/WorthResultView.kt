@@ -75,7 +75,12 @@ fun WorthResultView(
     }
 
     val dailySalaryText = record?.dailySalaryText ?: "$currency${String.format(Locale.US, "%.1f", result?.dailySalary ?: 0.0)}"
-    val workingDaysText = record?.workingDaysText ?: "${String.format(Locale.US, "%.0f", result?.workingDaysPerYear ?: 0.0)} 天"
+    val workingDaysText = record?.workingDaysText?.takeIf { it.isNotBlank() }?.let { raw ->
+        if (raw.all(Char::isDigit)) stringResource(R.string.worth_days_format, raw) else raw
+    } ?: stringResource(
+        R.string.worth_days_format,
+        String.format(Locale.US, "%.0f", result?.workingDaysPerYear ?: 0.0)
+    )
     val effectiveHoursText = record?.effectiveHoursText?.ifBlank { null }
         ?: "${String.format(Locale.US, "%.1f", result?.effectiveDailyHours ?: 0.0)} h"
 

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -41,10 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +82,7 @@ import com.nanami.koishi.feature.home.components.CategoryChips
 import com.nanami.koishi.feature.home.components.CategorySectionCard
 import com.nanami.koishi.feature.home.components.SearchInputField
 import com.nanami.koishi.feature.home.components.SearchResultItem
+import com.nanami.koishi.feature.home.components.ToolChip
 import com.nanami.koishi.feature.home.poetry.PoetryDetailDialog
 import com.nanami.koishi.feature.home.poetry.PoetryHeadline
 import com.nanami.koishi.feature.home.poetry.PoetryUiEvent
@@ -134,9 +133,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    var isRecentExpanded by rememberSaveable { mutableStateOf(true) }
-    var isFavoritesExpanded by rememberSaveable { mutableStateOf(true) }
-
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -164,13 +160,8 @@ fun HomeScreen(
                 MainTab.FAVORITES -> {
                     FavoritesScreen(
                         favoriteTools = uiState.favoriteTools,
-                        recentTools = uiState.recentTools,
-                        isRecentExpanded = isRecentExpanded,
-                        isFavoritesExpanded = isFavoritesExpanded,
                         onToolClick = onToolClick,
                         onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
-                        onToggleRecentExpanded = { isRecentExpanded = !isRecentExpanded },
-                        onToggleFavoritesExpanded = { isFavoritesExpanded = !isFavoritesExpanded },
                         onNavigateToToolbox = { onEvent(HomeUiEvent.OnSelectTab(MainTab.TOOLBOX)) },
                         contentPadding = contentPadding,
                     )
@@ -647,6 +638,14 @@ private fun ToolboxOverview(
                     )
                 }
 
+                if (uiState.recentTools.isNotEmpty()) {
+                    RecentToolsStrip(
+                        recentTools = uiState.recentTools,
+                        onToolClick = onToolClick,
+                        onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
+                    )
+                }
+
                 if (availableCategories.isNotEmpty()) {
                     CategoryChips(
                         categories = availableCategories,
@@ -735,6 +734,50 @@ private fun ToolboxOverview(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentToolsStrip(
+    recentTools: List<ToolItem>,
+    onToolClick: (ToolItem) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = KlickTheme.spacing
+    val shadowPad = KlickTheme.elevation.shadowOffset.coerceAtLeast(4.dp)
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        KlickText(
+            text = stringResource(R.string.toolbox_recent_title),
+            style = KlickTextStyle.LabelSmall,
+            muted = true,
+            modifier = Modifier.padding(horizontal = spacing.pageMargin),
+        )
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(
+                start = spacing.pageMargin,
+                end = spacing.pageMargin + shadowPad,
+                top = 2.dp,
+                bottom = shadowPad,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+        ) {
+            items(
+                items = recentTools,
+                key = { it.id },
+            ) { tool ->
+                ToolChip(
+                    tool = tool,
+                    onClick = { onToolClick(tool) },
+                    onLongClick = { onToggleFavorite(tool.id) },
+                )
             }
         }
     }

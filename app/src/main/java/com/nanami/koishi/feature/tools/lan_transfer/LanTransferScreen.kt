@@ -390,16 +390,6 @@ fun LanTransferScreen(
                             )
                         }
                     }
-                    item {
-                        KlickText(
-                            text = stringResource(R.string.lan_transfer_help),
-                            style = KlickTextStyle.LabelSmall,
-                            muted = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = spacing.gutterSm, bottom = spacing.gutterLg)
-                        )
-                    }
                 }
             }
         }

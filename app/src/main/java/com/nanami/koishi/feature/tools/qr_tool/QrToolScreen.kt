@@ -186,7 +186,7 @@ fun QrToolRoute(
                                 e.printStackTrace()
                                 coroutineScope.launch {
                                     toastHost?.showToast(
-                                        message = "无法启动扫码: ${e.localizedMessage}",
+                                        message = context.getString(R.string.qr_scan_launch_failed, e.localizedMessage ?: ""),
                                         tone = KlickToastTone.Error
                                     )
                                 }
@@ -439,7 +439,9 @@ fun QrToolRoute(
                     horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
                 ) {
                     KlickButton(
-                        text = if (uiState.logoBitmap != null) "更换Logo" else stringResource(R.string.qr_btn_set_logo),
+                        text = stringResource(
+                            if (uiState.logoBitmap != null) R.string.qr_btn_change_logo else R.string.qr_btn_set_logo
+                        ),
                         variant = KlickButtonVariant.Accent,
                         accent = KlickAccent.Mint,
                         leadingIcon = Icons.Rounded.AddPhotoAlternate,
@@ -449,7 +451,9 @@ fun QrToolRoute(
                     )
 
                     KlickButton(
-                        text = if (uiState.bgBitmap != null) "更换背景" else stringResource(R.string.qr_btn_set_bg),
+                        text = stringResource(
+                            if (uiState.bgBitmap != null) R.string.qr_btn_change_bg else R.string.qr_btn_set_bg
+                        ),
                         variant = KlickButtonVariant.Accent,
                         accent = KlickAccent.Yellow,
                         leadingIcon = Icons.Rounded.AddPhotoAlternate,

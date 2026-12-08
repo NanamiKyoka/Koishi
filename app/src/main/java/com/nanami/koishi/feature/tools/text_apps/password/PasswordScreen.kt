@@ -193,12 +193,6 @@ fun PasswordRoute(
                         )
                     }
                 }
-
-                KlickText(
-                    text = stringResource(R.string.text_password_local_note),
-                    style = KlickTextStyle.LabelSmall,
-                    muted = true
-                )
             }
         }
     }

@@ -236,7 +236,7 @@ fun ImageObfuscationScreen(
                         }
                     } else {
                         KlickEmptyState(
-                            title = stringResource(R.string.tap_to_pick_images),
+                            title = stringResource(R.string.no_images_selected),
                             subtitle = stringResource(R.string.supported_algorithms_hint),
                             icon = Icons.Rounded.AddPhotoAlternate,
                             accent = KlickAccent.Coral,

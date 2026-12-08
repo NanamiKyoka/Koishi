@@ -176,7 +176,6 @@ fun GridSplitScreen(
                     if (state.previewBitmap == null) {
                         KlickEmptyState(
                             title = stringResource(R.string.grid_split_empty_title),
-                            subtitle = stringResource(R.string.grid_split_empty_desc),
                             icon = Icons.Rounded.GridView,
                             accent = KlickAccent.Coral,
                             actionText = stringResource(R.string.grid_split_select_image),
@@ -519,7 +518,7 @@ private fun StepperRow(
     ) {
         KlickIconButton(
             icon = Icons.Rounded.Remove,
-            contentDescription = "减少",
+            contentDescription = stringResource(R.string.grid_split_decrease),
             enabled = value > min,
             size = 36.dp,
             iconSize = 18.dp,
@@ -536,7 +535,7 @@ private fun StepperRow(
 
         KlickIconButton(
             icon = Icons.Rounded.Add,
-            contentDescription = "增加",
+            contentDescription = stringResource(R.string.grid_split_increase),
             enabled = value < max,
             size = 36.dp,
             iconSize = 18.dp,
@@ -555,9 +554,8 @@ private fun resolveGridSplitToastTone(context: Context, message: String): KlickT
     }
     message.startsWith(context.getString(R.string.grid_split_saved_failed, "")) ||
         message.startsWith(context.getString(R.string.grid_split_load_failed, "")) ||
-        message.contains("失败") ||
-        message.contains("异常") ||
-        message.contains("无法读取") -> {
+        message == context.getString(R.string.grid_split_invalid_format) ||
+        message == context.getString(R.string.grid_split_decode_failed) -> {
         KlickToastTone.Error
     }
     else -> KlickToastTone.Default

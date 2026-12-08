@@ -180,7 +180,10 @@ fun QrScanScreen(
                 .build()
             BarcodeScanning.getClient(options)
         } catch (e: Throwable) {
-            cameraError = "扫描组件初始化异常: ${e.localizedMessage ?: e.javaClass.simpleName}"
+            cameraError = context.getString(
+                R.string.qr_scan_init_error,
+                e.localizedMessage ?: e.javaClass.simpleName
+            )
             null
         }
     }
@@ -193,7 +196,11 @@ fun QrScanScreen(
         if (uri != null) {
             val scanner = barcodeScanner
             if (scanner == null) {
-                Toast.makeText(context, "扫描引擎未就绪", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.qr_scan_engine_not_ready),
+                    Toast.LENGTH_SHORT
+                ).show()
                 return@rememberLauncherForActivityResult
             }
             try {
@@ -273,11 +280,11 @@ fun QrScanScreen(
                                 )
                                 cameraControl = cam
                             } else {
-                                cameraError = "未检测到可用的相机镜头"
+                                cameraError = ctx.getString(R.string.qr_scan_no_camera)
                             }
                         } catch (e: Exception) {
                             e.printStackTrace()
-                            cameraError = "相机初始化异常: ${e.localizedMessage}"
+                            cameraError = ctx.getString(R.string.qr_scan_camera_error, e.localizedMessage ?: "")
                         }
                     }, ContextCompat.getMainExecutor(ctx))
 

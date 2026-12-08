@@ -1,6 +1,6 @@
 <resources>
     <string name="tool_date_time_calculator_name">Date &amp; Time Calculator</string>
-    <string name="tool_date_time_calculator_desc">Calculate date intervals, date arithmetic, age and birthdays, and time zone conversions with time and DST support</string>
+    <string name="tool_date_time_calculator_desc">Date intervals, arithmetic, age calculation, and time zone conversion</string>
     <string name="date_time_calculator_title">Date &amp; Time Calculator</string>
     <string name="date_time_calculator_mode_interval">Date interval</string>
     <string name="date_time_calculator_mode_arithmetic">Date arithmetic</string>

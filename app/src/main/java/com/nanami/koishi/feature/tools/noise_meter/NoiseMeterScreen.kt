@@ -170,12 +170,6 @@ fun NoiseMeterScreen(
                     onEvent = onEvent
                 )
 
-                KlickText(
-                    text = stringResource(R.string.noise_meter_reading_note),
-                    style = KlickTextStyle.LabelSmall,
-                    muted = true
-                )
-
                 Spacer(modifier = Modifier.height(spacing.gutterSm))
             }
         }
@@ -213,15 +207,13 @@ private fun MeasurementContent(
             )
         }
 
-        KlickText(
-            text = if (state.hasReading) {
-                stringResource(state.level.descriptionRes())
-            } else {
-                stringResource(R.string.noise_meter_hint_idle)
-            },
-            style = KlickTextStyle.BodyMedium,
-            muted = true
-        )
+        if (state.hasReading) {
+            KlickText(
+                text = stringResource(state.level.descriptionRes()),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),

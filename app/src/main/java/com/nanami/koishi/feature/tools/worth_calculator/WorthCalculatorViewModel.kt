@@ -311,7 +311,7 @@ class WorthCalculatorViewModel(
         val formattedHours = String.format(Locale.US, "%.1f", res.effectiveDailyHours)
 
         val title = customTitle.ifBlank {
-            "测算 · $currency${s.salaryInput}"
+            "$currency${s.salaryInput}"
         }
 
         val record = WorthRecord(
@@ -324,7 +324,7 @@ class WorthCalculatorViewModel(
             rawSalary = s.salaryInput,
             countryCode = s.selectedCountry.code,
             dailySalaryText = "$currency$formattedDaily",
-            workingDaysText = "${formattedDays}天",
+            workingDaysText = formattedDays,
             effectiveHoursText = "${formattedHours}h",
             environmentFactor = res.environmentFactor,
             educationFactor = res.educationFactor,
