@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.meme_maker.MemeEditMode
 import com.nanami.koishi.feature.tools.meme_maker.MemeMaskTool
@@ -123,7 +123,7 @@ fun StickerCanvas(
                 targetHeight = drawHeight.roundToInt()
             )
         }
-        val maskPreviewColor = MaterialTheme.colorScheme.primary
+        val maskPreviewColor = KlickTheme.colors.accentBlue
         val penHitRadius = with(density) { 22.dp.toPx() }
 
         val currentStickers by rememberUpdatedState(stickers)
@@ -276,7 +276,7 @@ fun StickerCanvas(
                     height = with(density) { drawHeight.toDp() }
                 )
                 .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(KlickTheme.colors.canvas)
                 .pointerInput(drawWidth, drawHeight, shortSide, editMode, maskTool, maskBrushSize, backgroundFit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
@@ -543,7 +543,7 @@ fun StickerCanvas(
             }
 
             if (editMode == MemeEditMode.FOREGROUND && backgroundFit != null) {
-                val handleColor = MaterialTheme.colorScheme.tertiary
+                val handleColor = KlickTheme.colors.accentYellow
                 when (maskTool) {
                     MemeMaskTool.PAINT,
                     MemeMaskTool.ERASE -> {
@@ -728,7 +728,7 @@ private fun StickerItem(
                 if (isSelected) {
                     Modifier.border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = KlickTheme.colors.accentYellow,
                         shape = RoundedCornerShape(6.dp)
                     )
                 } else {
@@ -758,15 +758,15 @@ private fun StickerItem(
                             .fillMaxSize()
                             .border(
                                 width = 1.dp,
-                                color = MaterialTheme.colorScheme.outline,
+                                color = KlickTheme.colors.outline,
                                 shape = RoundedCornerShape(4.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = stringResource(R.string.meme_text_placeholder),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = KlickTheme.typography.labelSmall,
+                            color = KlickTheme.colors.onSurfaceMuted,
                             maxLines = 1
                         )
                     }

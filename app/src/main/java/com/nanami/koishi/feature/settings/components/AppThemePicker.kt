@@ -34,7 +34,6 @@ import com.nanami.klickui.components.KlickText
 import com.nanami.klickui.components.KlickTextStyle
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.PillShape
 import com.nanami.koishi.core.designsystem.theme.AppTheme
 import com.nanami.koishi.core.designsystem.theme.KoishiTheme
 import com.nanami.koishi.core.designsystem.theme.colorscheme.isDynamicColorAvailable
@@ -128,7 +127,7 @@ private fun AppThemePreviewItem(
                 modifier = Modifier
                     .fillMaxWidth(0.68f)
                     .height(8.dp)
-                    .clip(PillShape)
+                    .clip(CircleShape)
                     .background(klickColors.onSurface),
             )
             Spacer(modifier = Modifier.weight(1f))
@@ -150,14 +149,14 @@ private fun AppThemePreviewItem(
                 modifier = Modifier
                     .fillMaxWidth(0.42f)
                     .height(10.dp)
-                    .clip(PillShape)
+                    .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.32f)
                     .height(10.dp)
-                    .clip(PillShape)
+                    .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             )
         }
@@ -174,7 +173,7 @@ private fun AppThemePreviewItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(20.dp)
-                .clip(PillShape)
+                .clip(CircleShape)
                 .background(klickColors.surface),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly,
@@ -219,7 +218,7 @@ private fun PreviewToolCard(accent: Color) {
             modifier = Modifier
                 .fillMaxWidth(0.75f)
                 .height(6.dp)
-                .clip(PillShape)
+                .clip(CircleShape)
                 .background(KlickTheme.colors.onSurfaceMuted),
         )
     }

@@ -9,7 +9,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -78,6 +77,9 @@ import com.nanami.klickui.components.KlickLoadingIndicator
 import com.nanami.klickui.components.KlickSurface
 import com.nanami.klickui.components.KlickText
 import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastHost
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.rememberKlickToastHostState
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -113,6 +115,7 @@ fun ImagePreviewDialog(
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val dialogToastHost = rememberKlickToastHostState()
     val resolvedTitle = title ?: stringResource(R.string.image_preview_title)
     val safeInitialIndex = initialIndex.coerceIn(0, images.size - 1)
     val pagerState = rememberPagerState(initialPage = safeInitialIndex) { images.size }
@@ -219,11 +222,10 @@ fun ImagePreviewDialog(
                                 if (currentItem != null) {
                                     coroutineScope.launch {
                                         val success = saveItemToGallery(context, currentItem, albumFolder)
-                                        Toast.makeText(
-                                            context,
-                                            if (success) context.getString(R.string.image_preview_saved) else context.getString(R.string.image_preview_save_failed),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        dialogToastHost.showToast(
+                                            message = if (success) context.getString(R.string.image_preview_saved) else context.getString(R.string.image_preview_save_failed),
+                                            tone = if (success) KlickToastTone.Success else KlickToastTone.Error
+                                        )
                                     }
                                 }
                             },
@@ -246,11 +248,10 @@ fun ImagePreviewDialog(
                                         val shareUri = buildShareUri(context, currentItem)
                                         val shared = shareUri != null && launchShare(context, shareUri)
                                         if (!shared) {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.image_preview_share_failed),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
+                                            dialogToastHost.showToast(
+                                                message = context.getString(R.string.image_preview_share_failed),
+                                                tone = KlickToastTone.Error
+                                            )
                                         }
                                     }
                                 }
@@ -286,6 +287,14 @@ fun ImagePreviewDialog(
                     )
                 }
             }
+
+            KlickToastHost(
+                hostState = dialogToastHost,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 24.dp)
+            )
         }
     }
 }
@@ -327,6 +336,7 @@ private fun ZoomableImagePage(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val dialogToastHost = rememberKlickToastHostState()
     val isRemoteUrl = item is String && item.startsWith("http")
     var loadedBitmap by remember(item) { mutableStateOf((item as? Bitmap)) }
     var isLoading by remember(item) { mutableStateOf(loadedBitmap == null && (item is Uri || isRemoteUrl)) }
