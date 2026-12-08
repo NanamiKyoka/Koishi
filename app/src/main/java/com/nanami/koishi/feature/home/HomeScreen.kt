@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.Close
@@ -65,7 +66,6 @@ import com.nanami.klickui.components.KlickStatusBadge
 import com.nanami.klickui.components.KlickSurface
 import com.nanami.klickui.components.KlickText
 import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickTopBar
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickMotion
 import com.nanami.klickui.theme.KlickTheme
@@ -590,12 +590,14 @@ private fun ToolboxOverview(
     contentPadding: PaddingValues,
 ) {
     val spacing = KlickTheme.spacing
+    val colors = KlickTheme.colors
     val availableCategories = uiState.categories.filter { category ->
         uiState.allTools.any { it.category == category }
     }
     val categoriesToDisplay = availableCategories.filter { category ->
         uiState.selectedCategory == ToolCategory.ALL || uiState.selectedCategory == category
     }
+    val showRecentTools = uiState.selectedCategory == ToolCategory.ALL && uiState.recentTools.isNotEmpty()
 
     val layoutMode = LocalWindowLayoutMode.current
     val bottomBarVisibilityController = LocalBottomBarVisibilityController.current
@@ -605,52 +607,51 @@ private fun ToolboxOverview(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(KlickTheme.colors.canvas),
+            .background(colors.canvas),
     ) {
-        KlickTopBar(
-            title = stringResource(R.string.app_name),
+        Row(
             modifier = Modifier
+                .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
-            actions = {
-                KlickIconButton(
-                    icon = Icons.Rounded.Search,
-                    contentDescription = stringResource(R.string.search_icon_desc),
-                    onClick = { onEvent(HomeUiEvent.OnSearchActiveChange(true)) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KlickText(
+                text = stringResource(R.string.app_name),
+                style = KlickTextStyle.HeadlineLargeMobile,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (poetryState.sentence != null) {
+                PoetryHeadline(
+                    sentence = poetryState.sentence,
+                    onClick = { onPoetryEvent(PoetryUiEvent.OnOpenDetail) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 10.dp, end = spacing.gutterMd),
                 )
-            },
-        )
+            } else {
+                Spacer(modifier = Modifier.weight(1f))
+            }
+            KlickIconButton(
+                icon = Icons.Rounded.Search,
+                contentDescription = stringResource(R.string.search_icon_desc),
+                onClick = { onEvent(HomeUiEvent.OnSearchActiveChange(true)) },
+            )
+        }
 
         AdaptiveContentWidth(
             maxWidth = if (layoutMode == WindowLayoutMode.EXPANDED) 1200.dp else 840.dp,
             modifier = Modifier.weight(1f),
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (poetryState.sentence != null) {
-                    PoetryHeadline(
-                        sentence = poetryState.sentence,
-                        onClick = { onPoetryEvent(PoetryUiEvent.OnOpenDetail) },
-                        modifier = Modifier.padding(
-                            start = spacing.pageMargin,
-                            end = spacing.pageMargin,
-                            bottom = spacing.gutterSm,
-                        ),
-                    )
-                }
-
-                if (uiState.recentTools.isNotEmpty()) {
-                    RecentToolsStrip(
-                        recentTools = uiState.recentTools,
-                        onToolClick = onToolClick,
-                        onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
-                    )
-                }
-
                 if (availableCategories.isNotEmpty()) {
                     CategoryChips(
                         categories = availableCategories,
                         selectedCategory = uiState.selectedCategory,
                         onSelectCategory = { onEvent(HomeUiEvent.OnSelectCategory(it)) },
+                        modifier = Modifier.padding(bottom = spacing.gutterSm),
                     )
                 }
 
@@ -689,12 +690,24 @@ private fun ToolboxOverview(
                         contentPadding = PaddingValues(
                             start = spacing.pageMargin,
                             end = spacing.pageMargin,
-                            top = 8.dp,
+                            top = spacing.gutterXs,
                             bottom = bottomClearance,
                         ),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalItemSpacing = 14.dp,
                     ) {
+                        if (showRecentTools) {
+                            item(
+                                key = "recent_tools",
+                                span = StaggeredGridItemSpan.FullLine,
+                            ) {
+                                RecentToolsStrip(
+                                    recentTools = uiState.recentTools,
+                                    onToolClick = onToolClick,
+                                    onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
+                                )
+                            }
+                        }
                         items(
                             count = categoriesToDisplay.size,
                             key = { categoriesToDisplay[it].name },
@@ -716,11 +729,20 @@ private fun ToolboxOverview(
                         contentPadding = PaddingValues(
                             start = spacing.pageMargin,
                             end = spacing.pageMargin,
-                            top = 8.dp,
+                            top = spacing.gutterXs,
                             bottom = bottomClearance,
                         ),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
+                        if (showRecentTools) {
+                            item(key = "recent_tools") {
+                                RecentToolsStrip(
+                                    recentTools = uiState.recentTools,
+                                    onToolClick = onToolClick,
+                                    onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
+                                )
+                            }
+                        }
                         items(
                             items = categoriesToDisplay,
                             key = { it.name },
@@ -757,13 +779,11 @@ private fun RecentToolsStrip(
             text = stringResource(R.string.toolbox_recent_title),
             style = KlickTextStyle.LabelSmall,
             muted = true,
-            modifier = Modifier.padding(horizontal = spacing.pageMargin),
         )
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(
-                start = spacing.pageMargin,
-                end = spacing.pageMargin + shadowPad,
+                end = shadowPad,
                 top = 2.dp,
                 bottom = shadowPad,
             ),
