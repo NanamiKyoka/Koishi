@@ -198,7 +198,7 @@ fun DecisionWheel(
             }
         }
 
-        val pointerBaseColor = if (colors.isDark) colors.accentYellow else colors.primary
+        val pointerBaseColor = if (colors.isDark) colors.accents.yellow else colors.primary
 
         Canvas(
             modifier = Modifier
@@ -377,7 +377,7 @@ fun DecisionWheel(
 @Composable
 private fun WheelHub(enabled: Boolean, palette: WheelPalette, onSpin: () -> Unit) {
     val colors = KlickTheme.colors
-    val hubColor = if (colors.isDark) colors.accentYellow else colors.primary
+    val hubColor = if (colors.isDark) colors.accents.yellow else colors.primary
     val discBrush = if (enabled) {
         Brush.verticalGradient(
             listOf(hubColor, lerp(hubColor, colors.surface, 0.16f))

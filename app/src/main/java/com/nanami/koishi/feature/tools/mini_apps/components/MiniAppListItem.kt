@@ -67,7 +67,7 @@ fun MiniAppListItem(
                 size = 36.dp,
                 iconSize = 18.dp,
                 backgroundColor = colors.canvas,
-                iconTint = colors.accentCoral,
+                iconTint = colors.accents.coral,
                 onClick = onRemove
             )
         },
@@ -114,11 +114,11 @@ fun MiniAppIcon(
 private fun MiniAppLetterAvatar(title: String, size: Dp) {
     val colors = KlickTheme.colors
     val palettes = listOf(
-        colors.accentYellow,
-        colors.accentMint,
-        colors.accentBlue,
-        colors.accentCoral,
-        colors.accentPurple
+        colors.accents.yellow,
+        colors.accents.mint,
+        colors.accents.blue,
+        colors.accents.coral,
+        colors.accents.purple
     )
     val bg = palettes[abs(title.hashCode()) % palettes.size]
     val fg = colors.contentColorFor(bg)

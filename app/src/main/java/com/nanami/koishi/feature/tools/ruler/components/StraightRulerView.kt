@@ -76,7 +76,7 @@ fun StraightRulerView(
 
     val tickColor = if (colors.isDark) Color(0xFFD6D6D6) else colors.onSurface.copy(alpha = 0.78f)
     val minorTickColor = if (colors.isDark) Color(0xFF888888) else colors.onSurfaceMuted.copy(alpha = 0.65f)
-    val measurementLineColor = if (colors.isDark) Color.White else colors.accentMint
+    val measurementLineColor = if (colors.isDark) Color.White else colors.accents.mint
 
     Box(
         modifier = modifier

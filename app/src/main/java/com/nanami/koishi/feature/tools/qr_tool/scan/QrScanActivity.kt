@@ -347,7 +347,7 @@ fun QrScanScreen(
                 contentDescription = stringResource(R.string.qr_scan_flashlight),
                 size = 42.dp,
                 shape = CircleShape,
-                backgroundColor = if (isTorchEnabled) colors.accentYellow else colors.surface,
+                backgroundColor = if (isTorchEnabled) colors.accents.yellow else colors.surface,
                 onClick = {
                     val target = !isTorchEnabled
                     cameraControl?.cameraControl?.enableTorch(target)
@@ -404,7 +404,7 @@ fun ScanOverlayView(modifier: Modifier = Modifier) {
         ),
         label = "laserProgress"
     )
-    val primaryColor = KlickTheme.colors.accentYellow
+    val primaryColor = KlickTheme.colors.accents.yellow
 
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val boxSizeDp = minOf(360.dp, maxWidth * 0.72f, maxHeight * 0.58f).coerceAtLeast(200.dp)

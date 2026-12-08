@@ -881,7 +881,7 @@ private fun TransferRow(
                         KlickText(
                             text = item.errorMessage,
                             style = KlickTextStyle.LabelSmall,
-                            color = colors.accentCoral,
+                            color = colors.accents.coral,
                             maxLines = 2
                         )
                     }

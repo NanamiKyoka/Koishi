@@ -88,7 +88,7 @@ fun BmiTrendChart(
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
 
-    val lineColor = colors.accentElectricPurple
+    val lineColor = colors.accents.electricPurple
     val axisColor = colors.onSurfaceMuted
     val outlineColor = colors.outline
     val surfaceColor = colors.surface

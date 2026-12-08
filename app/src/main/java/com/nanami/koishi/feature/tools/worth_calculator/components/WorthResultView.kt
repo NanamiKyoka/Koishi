@@ -203,7 +203,7 @@ fun WorthResultView(
                                 .padding(top = 6.dp)
                                 .size(7.dp)
                                 .clip(CircleShape)
-                                .background(colors.accentElectricPurple)
+                                .background(colors.accents.electricPurple)
                                 .border(1.dp, colors.outline, CircleShape)
                         )
                         KlickText(

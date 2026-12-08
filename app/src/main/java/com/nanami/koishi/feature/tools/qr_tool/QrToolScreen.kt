@@ -172,7 +172,7 @@ fun QrToolRoute(
                     KlickIconButton(
                         icon = Icons.Rounded.Download,
                         contentDescription = stringResource(R.string.qr_btn_save),
-                        backgroundColor = colors.accentYellow,
+                        backgroundColor = colors.accents.yellow,
                         onClick = { viewModel.onEvent(QrToolUiEvent.OnSaveToGallery) }
                     )
                     KlickIconButton(

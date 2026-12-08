@@ -167,7 +167,7 @@ fun DateTimeCalculatorScreen(
                     KlickText(
                         text = stringResource(errorRes),
                         style = KlickTextStyle.BodyMedium,
-                        color = colors.accentCoral,
+                        color = colors.accents.coral,
                         modifier = Modifier.padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm)
                     )
                 }
@@ -336,7 +336,7 @@ private fun IntervalSection(
                     KlickText(
                         text = uiState.intervalWarning,
                         style = KlickTextStyle.BodyMedium,
-                        color = KlickTheme.colors.accentCoral
+                        color = KlickTheme.colors.accents.coral
                     )
                 }
             }
@@ -479,7 +479,7 @@ private fun AgeSection(
                 KlickText(
                     text = uiState.ageCountdownText,
                     style = KlickTextStyle.LabelLarge,
-                    color = KlickTheme.colors.accentElectricPurple
+                    color = KlickTheme.colors.accents.electricPurple
                 )
             }
         }
@@ -511,7 +511,7 @@ private fun TimeZoneSection(
                 KlickIconButton(
                     icon = Icons.Rounded.SwapHoriz,
                     contentDescription = stringResource(R.string.date_time_calculator_swap_timezone),
-                    backgroundColor = KlickTheme.colors.accentYellow,
+                    backgroundColor = KlickTheme.colors.accents.yellow,
                     onClick = { onEvent(DateTimeCalculatorUiEvent.OnSwapTimeZones) }
                 )
                 TimeZoneField(
@@ -834,7 +834,7 @@ private fun CalculatorDatePickerDialog(
                                         .weight(1f)
                                         .height(34.dp),
                                     shape = CircleShape,
-                                    backgroundColor = if (isSelected) colors.accentElectricPurple else colors.canvas,
+                                    backgroundColor = if (isSelected) colors.accents.electricPurple else colors.canvas,
                                     borderWidth = if (isSelected) KlickTheme.elevation.borderWidth else 0.dp,
                                     shadowEnabled = isSelected,
                                     onClick = { selectedDate = cellDate },
@@ -843,7 +843,7 @@ private fun CalculatorDatePickerDialog(
                                     KlickText(
                                         text = dayNumber.toString(),
                                         style = KlickTextStyle.LabelMedium,
-                                        color = if (isSelected) colors.contentColorFor(colors.accentElectricPurple) else colors.onSurface,
+                                        color = if (isSelected) colors.contentColorFor(colors.accents.electricPurple) else colors.onSurface,
                                         fontFamily = FontFamily.Monospace
                                     )
                                 }

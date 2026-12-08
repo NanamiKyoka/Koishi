@@ -137,7 +137,7 @@ fun ProtractorView(
         }
     }
 
-    val primaryAccent = colors.accentMint
+    val primaryAccent = colors.accents.mint
     val dialFillColor = primaryAccent.copy(alpha = if (isCameraActive) 0.18f else 0.12f)
     val sectorFillColor = primaryAccent.copy(alpha = if (isCameraActive) 0.35f else 0.22f)
     val pointerLineColor = Color(0xFF66BFA8)
@@ -425,7 +425,7 @@ fun ProtractorView(
                 val p2 = pointRay2
 
                 if (v != null) {
-                    drawCircle(color = colors.accentYellow, radius = 10.dp.toPx(), center = v)
+                    drawCircle(color = colors.accents.yellow, radius = 10.dp.toPx(), center = v)
                     drawCircle(color = Color.Black, radius = 4.dp.toPx(), center = v)
 
                     if (p1 != null) {
@@ -538,7 +538,7 @@ fun ProtractorView(
                     contentDescription = stringResource(R.string.ruler_camera_mode),
                     size = 40.dp,
                     shape = CircleShape,
-                    backgroundColor = if (isCameraActive) colors.accentMint else colors.surface,
+                    backgroundColor = if (isCameraActive) colors.accents.mint else colors.surface,
                     onClick = {
                         if (isCameraActive) {
                             isCameraActive = false

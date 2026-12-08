@@ -160,7 +160,7 @@ fun ImageStitchingScreen(
                         KlickIconButton(
                             icon = Icons.Rounded.Delete,
                             contentDescription = stringResource(R.string.stitching_clear_all),
-                            backgroundColor = colors.accentCoral,
+                            backgroundColor = colors.accents.coral,
                             onClick = { onEvent(ImageStitchingUiEvent.OnClearAllImages) }
                         )
                     }
@@ -377,7 +377,7 @@ fun ImageGridCard(
                     .align(Alignment.TopStart)
                     .size(24.dp),
                 shape = CircleShape,
-                backgroundColor = colors.accentCoral,
+                backgroundColor = colors.accents.coral,
                 borderColor = colors.outlineAccent,
                 shadowEnabled = false,
                 contentAlignment = Alignment.Center
@@ -385,7 +385,7 @@ fun ImageGridCard(
                 KlickText(
                     text = "#${index + 1}",
                     style = KlickTextStyle.LabelSmall,
-                    color = colors.contentColorFor(colors.accentCoral),
+                    color = colors.contentColorFor(colors.accents.coral),
                     fontFamily = FontFamily.Monospace
                 )
             }
@@ -396,7 +396,7 @@ fun ImageGridCard(
                 size = 28.dp,
                 iconSize = 16.dp,
                 shape = CircleShape,
-                backgroundColor = colors.accentCoral,
+                backgroundColor = colors.accents.coral,
                 onClick = onRemove,
                 modifier = Modifier
                     .padding(6.dp)
@@ -407,7 +407,7 @@ fun ImageGridCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
-                    .background(colors.ink.copy(alpha = 0.72f))
+                    .background(Color.Black.copy(alpha = 0.72f))
             ) {
                 Row(
                     modifier = Modifier
@@ -762,7 +762,7 @@ fun SubtitleEditorContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(colors.ink)
+                .background(Color.Black)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ ->
@@ -824,7 +824,7 @@ fun SubtitleEditorContent(
                     },
                     valueRange = 0.50f..1.00f,
                     steps = 49,
-                    activeTrackColor = colors.accentCoral,
+                    activeTrackColor = colors.accents.coral,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -927,7 +927,7 @@ fun ResultPreviewContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(colors.ink)
+                .background(Color.Black)
                 .clipToBounds()
                 .pointerInput(Unit) {
                     detectTransformGestures { _, _, zoom, _ ->

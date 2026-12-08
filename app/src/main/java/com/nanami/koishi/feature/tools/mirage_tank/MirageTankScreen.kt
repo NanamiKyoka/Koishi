@@ -226,7 +226,7 @@ fun MirageTankScreen(
                         ImageSourceCard(
                             title = stringResource(R.string.mirage_tank_front_image),
                             subTitle = stringResource(R.string.mirage_tank_front_image_desc),
-                            badgeColor = colors.accentCoral,
+                            badgeColor = colors.accents.coral,
                             bitmap = state.frontImage?.bitmap,
                             placeholderText = stringResource(R.string.mirage_tank_tap_to_pick),
                             onPick = {
@@ -239,7 +239,7 @@ fun MirageTankScreen(
                         ImageSourceCard(
                             title = stringResource(R.string.mirage_tank_back_image),
                             subTitle = stringResource(R.string.mirage_tank_back_image_desc),
-                            badgeColor = colors.accentBlue,
+                            badgeColor = colors.accents.blue,
                             bitmap = state.backImage?.bitmap,
                             placeholderText = stringResource(R.string.mirage_tank_tap_to_pick),
                             onPick = {
@@ -447,7 +447,7 @@ fun MirageTankScreen(
                             val overlayContentColor = if (targetBgColor.red < 0.5f) {
                                 Color.White
                             } else {
-                                colors.ink
+                                Color(0xFF1E1E1E)
                             }
 
                             Box(
@@ -616,7 +616,7 @@ private fun RevealPanel(
         ImageSourceCard(
             title = stringResource(R.string.mirage_tank_source_image),
             subTitle = stringResource(R.string.mirage_tank_source_desc),
-            badgeColor = colors.accentCoral,
+            badgeColor = colors.accents.coral,
             bitmap = state.sourceImage?.bitmap,
             placeholderText = stringResource(R.string.mirage_tank_tap_to_pick),
             onPick = onPickSource,

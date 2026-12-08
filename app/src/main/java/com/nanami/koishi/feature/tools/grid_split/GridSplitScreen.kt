@@ -136,7 +136,7 @@ fun GridSplitScreen(
                         KlickIconButton(
                             icon = Icons.Rounded.Delete,
                             contentDescription = stringResource(R.string.grid_split_clear_image),
-                            backgroundColor = colors.accentCoral,
+                            backgroundColor = colors.accents.coral,
                             onClick = { onEvent(GridSplitUiEvent.OnClearImage) }
                         )
                     }

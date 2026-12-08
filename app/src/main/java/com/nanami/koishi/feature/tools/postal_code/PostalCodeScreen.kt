@@ -124,7 +124,7 @@ fun PostalCodeScreen(
                         KlickIconButton(
                             icon = Icons.Rounded.DeleteOutline,
                             contentDescription = stringResource(R.string.postal_dataset_clear),
-                            iconTint = colors.accentCoral,
+                            iconTint = colors.accents.coral,
                             onClick = { onEvent(PostalCodeUiEvent.OnClearDataset) }
                         )
                     }
@@ -380,7 +380,7 @@ private fun PostalSearchField(
             enabled = canSubmit,
             size = 44.dp,
             iconSize = 20.dp,
-            backgroundColor = colors.accentBlue,
+            backgroundColor = colors.accents.blue,
             onClick = onSubmit
         )
     }

@@ -55,7 +55,7 @@ internal fun rememberTubePalette(): TubePalette {
             capBottom = colors.surface,
             capEdge = colors.outline,
             edgeLine = colors.outline,
-            bandFill = colors.accentYellow,
+            bandFill = colors.accents.yellow,
             bandStroke = colors.outline,
             cavityTop = Color.Black.copy(alpha = if (dark) 0.72f else 0.38f),
             cavityBottom = Color.Black.copy(alpha = if (dark) 0.48f else 0.2f),

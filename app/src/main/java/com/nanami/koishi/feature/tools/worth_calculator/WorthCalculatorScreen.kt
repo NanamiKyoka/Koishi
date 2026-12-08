@@ -170,7 +170,7 @@ fun WorthCalculatorScreen(
                             KlickIconButton(
                                 icon = Icons.Rounded.BookmarkAdd,
                                 contentDescription = stringResource(R.string.worth_save_record),
-                                backgroundColor = colors.accentYellow,
+                                backgroundColor = colors.accents.yellow,
                                 onClick = { showSaveDialog = true }
                             )
                         } else {
@@ -182,7 +182,7 @@ fun WorthCalculatorScreen(
                             KlickIconButton(
                                 icon = Icons.Rounded.DeleteOutline,
                                 contentDescription = stringResource(R.string.worth_delete),
-                                iconTint = colors.accentCoral,
+                                iconTint = colors.accents.coral,
                                 onClick = { onEvent(WorthCalculatorUiEvent.OnDeleteRecord(record.id)) }
                             )
                         }

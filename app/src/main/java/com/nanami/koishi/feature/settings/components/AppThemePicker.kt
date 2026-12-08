@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,7 +35,7 @@ import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.theme.AppTheme
 import com.nanami.koishi.core.designsystem.theme.KoishiTheme
-import com.nanami.koishi.core.designsystem.theme.colorscheme.isDynamicColorAvailable
+import com.nanami.koishi.core.designsystem.theme.isDynamicColorAvailable
 
 @Composable
 fun AppThemePicker(
@@ -135,7 +134,7 @@ private fun AppThemePreviewItem(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(klickColors.primary),
             )
         }
 
@@ -150,22 +149,22 @@ private fun AppThemePreviewItem(
                     .fillMaxWidth(0.42f)
                     .height(10.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .background(klickColors.primaryContainer),
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.32f)
                     .height(10.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    .background(klickColors.surfaceElevated),
             )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        PreviewToolCard(accent = klickColors.accentCoral)
+        PreviewToolCard(accent = klickColors.accents.coral)
         Spacer(modifier = Modifier.height(5.dp))
-        PreviewToolCard(accent = klickColors.accentMint)
+        PreviewToolCard(accent = klickColors.accents.mint)
 
         Spacer(modifier = Modifier.weight(1f))
 
@@ -185,7 +184,7 @@ private fun AppThemePreviewItem(
                         .clip(CircleShape)
                         .background(
                             if (index == 0) {
-                                MaterialTheme.colorScheme.primary
+                                klickColors.primary
                             } else {
                                 klickColors.onSurfaceMuted
                             },

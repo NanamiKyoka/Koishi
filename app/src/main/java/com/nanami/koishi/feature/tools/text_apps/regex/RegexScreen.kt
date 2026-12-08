@@ -301,7 +301,7 @@ fun RegexRoute(
                     KlickText(
                         text = "${stringResource(R.string.text_regex_invalid)}: ${it.message.orEmpty()}",
                         style = KlickTextStyle.LabelSmall,
-                        color = colors.accentCoral
+                        color = colors.accents.coral
                     )
                 }
 

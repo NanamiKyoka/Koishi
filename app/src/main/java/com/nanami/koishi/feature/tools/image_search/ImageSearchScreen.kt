@@ -574,7 +574,7 @@ private fun EngineResultSection(
                     KlickText(
                         text = stringResource(R.string.image_search_engine_status_error, errorMsg),
                         style = KlickTextStyle.BodyMedium,
-                        color = colors.accentCoral
+                        color = colors.accents.coral
                     )
                     engineState.fallbackUrl?.let { url ->
                         KlickButton(
@@ -634,7 +634,7 @@ private fun EngineResultSection(
                     modifier = Modifier.fillMaxWidth(),
                     shape = KlickTheme.shapes.medium,
                     backgroundColor = colors.canvas,
-                    borderColor = colors.accentCoral,
+                    borderColor = colors.accents.coral,
                     shadowEnabled = false,
                     contentPadding = PaddingValues(spacing.gutterMd)
                 ) {

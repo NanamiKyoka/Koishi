@@ -156,7 +156,7 @@ fun MemeMakerScreen(
                     KlickIconButton(
                         icon = Icons.Rounded.Save,
                         contentDescription = stringResource(R.string.image_preview_save),
-                        backgroundColor = colors.accentCoral,
+                        backgroundColor = colors.accents.coral,
                         onClick = { onEvent(MemeMakerUiEvent.OnSavePng) }
                     )
                 }
@@ -457,7 +457,7 @@ private fun ToolBarButton(
     onLongClick: (() -> Unit)? = null
 ) {
     val colors = KlickTheme.colors
-    val backgroundColor = if (emphasized) colors.accentCoral else colors.surface
+    val backgroundColor = if (emphasized) colors.accents.coral else colors.surface
     val contentColor = colors.contentColorFor(backgroundColor)
     val borderColor = if (emphasized) colors.outlineAccent else colors.outline
 

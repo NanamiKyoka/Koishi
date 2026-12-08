@@ -186,7 +186,7 @@ fun ColorPickerScreen(
                             KlickIconButton(
                                 icon = Icons.Rounded.DeleteOutline,
                                 contentDescription = stringResource(R.string.color_picker_clear_image),
-                                backgroundColor = colors.accentCoral,
+                                backgroundColor = colors.accents.coral,
                                 onClick = { onEvent(ColorPickerUiEvent.OnClearImage) }
                             )
                         }
@@ -194,7 +194,7 @@ fun ColorPickerScreen(
                         KlickIconButton(
                             icon = Icons.Rounded.DeleteSweep,
                             contentDescription = stringResource(R.string.color_picker_clear_favorites),
-                            backgroundColor = colors.accentCoral,
+                            backgroundColor = colors.accents.coral,
                             onClick = { onEvent(ColorPickerUiEvent.OnShowClearFavoritesDialog) }
                         )
                     }

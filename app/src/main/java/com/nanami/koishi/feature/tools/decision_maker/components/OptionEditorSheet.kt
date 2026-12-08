@@ -253,7 +253,7 @@ private fun OptionRow(
                     size = 36.dp,
                     iconSize = 18.dp,
                     backgroundColor = colors.surface,
-                    iconTint = colors.accentCoral,
+                    iconTint = colors.accents.coral,
                     onClick = onRemove
                 )
             }

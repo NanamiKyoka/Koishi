@@ -64,7 +64,7 @@ fun ToolCard(
                         contentDescription = stringResource(
                             if (tool.isFavorite) R.string.remove_favorite else R.string.add_favorite
                         ),
-                        tint = if (tool.isFavorite) colors.accentCoral else colors.onSurfaceMuted,
+                        tint = if (tool.isFavorite) colors.accents.coral else colors.onSurfaceMuted,
                         modifier = Modifier.size(16.dp),
                     )
                 }

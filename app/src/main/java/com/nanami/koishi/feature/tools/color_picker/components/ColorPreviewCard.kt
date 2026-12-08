@@ -96,7 +96,7 @@ fun ColorPreviewCard(
                         Icon(
                             imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                             contentDescription = null,
-                            tint = if (isFavorite) colors.accentCoral else contentColor,
+                            tint = if (isFavorite) colors.accents.coral else contentColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }

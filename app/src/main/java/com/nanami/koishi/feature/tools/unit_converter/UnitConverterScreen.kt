@@ -241,7 +241,7 @@ private fun ConverterCard(
                 KlickIconButton(
                     icon = Icons.Rounded.SwapHoriz,
                     contentDescription = stringResource(R.string.unit_converter_swap),
-                    backgroundColor = colors.accentYellow,
+                    backgroundColor = colors.accents.yellow,
                     onClick = { onEvent(UnitConverterUiEvent.OnSwapUnits) }
                 )
                 UnitSelectorButton(

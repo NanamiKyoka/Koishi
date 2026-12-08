@@ -255,7 +255,7 @@ private fun PasswordResultCard(
                     enabled = issue == null,
                     size = 36.dp,
                     iconSize = 18.dp,
-                    backgroundColor = colors.accentYellow,
+                    backgroundColor = colors.accents.yellow,
                     onClick = onRegenerate
                 )
             }

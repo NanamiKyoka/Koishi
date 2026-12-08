@@ -242,7 +242,7 @@ private fun SketchPreviewCard(
                 KlickIconButton(
                     icon = Icons.Rounded.Delete,
                     contentDescription = stringResource(R.string.grid_split_clear_image),
-                    backgroundColor = colors.accentCoral,
+                    backgroundColor = colors.accents.coral,
                     size = 36.dp,
                     iconSize = 18.dp,
                     onClick = onClearImage,

@@ -165,7 +165,7 @@ fun CurrencyConverterScreen(
                     KlickIconButton(
                         icon = Icons.Rounded.Add,
                         contentDescription = stringResource(R.string.currency_converter_add_currency),
-                        backgroundColor = colors.accentYellow,
+                        backgroundColor = colors.accents.yellow,
                         onClick = { onEvent(CurrencyConverterUiEvent.OnOpenAddCurrencySheet) }
                     )
                 }
@@ -297,7 +297,7 @@ private fun CurrencyCard(
     KlickSurface(
         modifier = modifier.fillMaxWidth(),
         shape = KlickTheme.shapes.large,
-        backgroundColor = if (isActive) colors.accentYellow.copy(alpha = 0.14f) else colors.surface,
+        backgroundColor = if (isActive) colors.accents.yellow.copy(alpha = 0.14f) else colors.surface,
         borderColor = if (isActive) colors.outlineAccent else colors.outline,
         onClick = onCardClick,
         contentPadding = PaddingValues(spacing.gutterLg)
@@ -316,7 +316,7 @@ private fun CurrencyCard(
                         .clip(CircleShape)
                         .background(
                             if (row.isPreciousMetal) {
-                                colors.accentYellow.copy(alpha = 0.45f)
+                                colors.accents.yellow.copy(alpha = 0.45f)
                             } else {
                                 colors.canvas
                             }
@@ -441,7 +441,7 @@ private fun CurrencyCard(
                                 size = 32.dp,
                                 iconSize = 16.dp,
                                 backgroundColor = colors.canvas,
-                                iconTint = colors.accentCoral,
+                                iconTint = colors.accents.coral,
                                 onClick = onDeleteClick
                             )
                         }
@@ -544,7 +544,7 @@ private fun AddCurrencyBottomSheet(
                                     .clip(CircleShape)
                                     .background(
                                         if (currency.isPreciousMetal) {
-                                            colors.accentYellow.copy(alpha = 0.45f)
+                                            colors.accents.yellow.copy(alpha = 0.45f)
                                         } else {
                                             colors.surface
                                         }
@@ -598,7 +598,7 @@ private fun AddCurrencyBottomSheet(
                                     contentDescription = stringResource(R.string.currency_converter_add_currency),
                                     size = 36.dp,
                                     iconSize = 18.dp,
-                                    backgroundColor = colors.accentYellow,
+                                    backgroundColor = colors.accents.yellow,
                                     onClick = { onAddCurrency(currency.code) }
                                 )
                             }

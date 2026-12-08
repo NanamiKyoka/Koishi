@@ -41,7 +41,7 @@ fun DecisionResultPlate(
 ) {
     val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
-    val plateBackground = if (settled) colors.accentYellow else colors.surface
+    val plateBackground = if (settled) colors.accents.yellow else colors.surface
     val plateContentColor = colors.contentColorFor(plateBackground)
 
     KlickSurface(

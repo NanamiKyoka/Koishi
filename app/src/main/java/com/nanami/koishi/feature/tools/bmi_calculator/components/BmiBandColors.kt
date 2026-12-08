@@ -47,10 +47,10 @@ fun rememberBmiBandColors(): BmiBandColors {
     return remember(colors) {
         if (!colors.isDark) {
             BmiBandColors(
-                underweight = colors.accentBlue,
-                normal = colors.accentMint,
-                overweight = colors.accentYellow,
-                obese = colors.accentCoral,
+                underweight = colors.accents.blue,
+                normal = colors.accents.mint,
+                overweight = colors.accents.yellow,
+                obese = colors.accents.coral,
                 underweightText = Color(0xFF2563EB),
                 normalText = Color(0xFF0F766E),
                 overweightText = Color(0xFFB45309),
@@ -58,14 +58,14 @@ fun rememberBmiBandColors(): BmiBandColors {
             )
         } else {
             BmiBandColors(
-                underweight = colors.accentBlue,
-                normal = colors.accentMint,
-                overweight = colors.accentYellow,
-                obese = colors.accentCoral,
-                underweightText = colors.accentBlue,
-                normalText = colors.accentMint,
-                overweightText = colors.accentYellow,
-                obeseText = colors.accentCoral
+                underweight = colors.accents.blue,
+                normal = colors.accents.mint,
+                overweight = colors.accents.yellow,
+                obese = colors.accents.coral,
+                underweightText = colors.accents.blue,
+                normalText = colors.accents.mint,
+                overweightText = colors.accents.yellow,
+                obeseText = colors.accents.coral
             )
         }
     }

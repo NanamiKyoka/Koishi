@@ -417,7 +417,7 @@ fun MiniWebScreen(
                                 R.string.mini_apps_web_switch_to_desktop
                             }
                         ),
-                        backgroundColor = if (entry.desktopMode) colors.accentYellow else colors.surface,
+                        backgroundColor = if (entry.desktopMode) colors.accents.yellow else colors.surface,
                         onClick = {
                             onToggleDesktopMode()
                             showToast(

@@ -174,7 +174,7 @@ private fun FavoriteColorCard(
                         size = 32.dp,
                         iconSize = 16.dp,
                         backgroundColor = colors.canvas,
-                        iconTint = colors.accentCoral,
+                        iconTint = colors.accents.coral,
                         onClick = onDelete
                     )
                 }

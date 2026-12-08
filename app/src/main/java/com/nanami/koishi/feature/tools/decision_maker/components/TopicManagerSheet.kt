@@ -156,7 +156,7 @@ private fun TopicRow(
 ) {
     val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
-    val bgColor = if (selected) colors.accentYellow else colors.canvas
+    val bgColor = if (selected) colors.accents.yellow else colors.canvas
     val fgColor = colors.contentColorFor(bgColor)
 
     KlickSurface(
@@ -219,7 +219,7 @@ private fun TopicRow(
                     size = 34.dp,
                     iconSize = 18.dp,
                     backgroundColor = colors.surface,
-                    iconTint = colors.accentCoral,
+                    iconTint = colors.accents.coral,
                     onClick = onDelete
                 )
             }

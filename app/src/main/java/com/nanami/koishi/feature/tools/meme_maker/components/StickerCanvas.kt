@@ -123,7 +123,7 @@ fun StickerCanvas(
                 targetHeight = drawHeight.roundToInt()
             )
         }
-        val maskPreviewColor = KlickTheme.colors.accentBlue
+        val maskPreviewColor = KlickTheme.colors.accents.blue
         val penHitRadius = with(density) { 22.dp.toPx() }
 
         val currentStickers by rememberUpdatedState(stickers)
@@ -543,7 +543,7 @@ fun StickerCanvas(
             }
 
             if (editMode == MemeEditMode.FOREGROUND && backgroundFit != null) {
-                val handleColor = KlickTheme.colors.accentYellow
+                val handleColor = KlickTheme.colors.accents.yellow
                 when (maskTool) {
                     MemeMaskTool.PAINT,
                     MemeMaskTool.ERASE -> {
@@ -728,7 +728,7 @@ private fun StickerItem(
                 if (isSelected) {
                     Modifier.border(
                         width = 1.dp,
-                        color = KlickTheme.colors.accentYellow,
+                        color = KlickTheme.colors.accents.yellow,
                         shape = RoundedCornerShape(6.dp)
                     )
                 } else {

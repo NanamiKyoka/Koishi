@@ -79,7 +79,7 @@ fun ImageSourceCard(
                         size = 26.dp,
                         iconSize = 14.dp,
                         backgroundColor = colors.canvas,
-                        iconTint = colors.accentCoral,
+                        iconTint = colors.accents.coral,
                         onClick = onClear
                     )
                 }

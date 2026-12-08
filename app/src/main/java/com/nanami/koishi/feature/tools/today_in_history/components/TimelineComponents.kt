@@ -55,7 +55,7 @@ fun TimelineEventItem(
     val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
     val nodeColor by animateColorAsState(
-        targetValue = if (expanded) colors.accentBlue else colors.surface,
+        targetValue = if (expanded) colors.accents.blue else colors.surface,
         animationSpec = KlickMotion.stateSwitchSpec(),
         label = "timelineNodeColor"
     )

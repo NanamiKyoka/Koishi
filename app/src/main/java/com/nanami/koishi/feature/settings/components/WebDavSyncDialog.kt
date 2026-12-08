@@ -271,8 +271,8 @@ private fun SyncStatusSection(syncState: WebDavSyncUiState) {
 
     AnimatedVisibility(visible = syncState !is WebDavSyncUiState.Idle) {
         val bgColor = when (syncState) {
-            is WebDavSyncUiState.Success -> colors.accentMint
-            is WebDavSyncUiState.Error -> colors.accentCoral
+            is WebDavSyncUiState.Success -> colors.accents.mint
+            is WebDavSyncUiState.Error -> colors.accents.coral
             else -> colors.canvas
         }
         val fgColor = colors.contentColorFor(bgColor)

@@ -256,14 +256,14 @@ fun DiffRoute(
                         KlickSurface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = KlickTheme.shapes.large,
-                            backgroundColor = colors.accentCoral.copy(alpha = 0.16f),
-                            borderColor = colors.accentCoral,
+                            backgroundColor = colors.accents.coral.copy(alpha = 0.16f),
+                            borderColor = colors.accents.coral,
                             shadowEnabled = false,
                             contentPadding = PaddingValues(spacing.gutterMd)
                         ) {
                             KlickText(
                                 text = message,
-                                color = colors.accentCoral,
+                                color = colors.accents.coral,
                                 style = KlickTextStyle.BodyMedium
                             )
                         }
@@ -383,13 +383,13 @@ private fun DiffLineRow(line: DiffLine) {
     val colors = KlickTheme.colors
     val containerColor = when (line.kind) {
         DiffLineKind.EQUAL -> colors.surface
-        DiffLineKind.INSERT -> colors.accentMint.copy(alpha = 0.22f)
-        DiffLineKind.DELETE -> colors.accentCoral.copy(alpha = 0.22f)
+        DiffLineKind.INSERT -> colors.accents.mint.copy(alpha = 0.22f)
+        DiffLineKind.DELETE -> colors.accents.coral.copy(alpha = 0.22f)
     }
     val borderColor = when (line.kind) {
         DiffLineKind.EQUAL -> colors.outline.copy(alpha = 0.25f)
-        DiffLineKind.INSERT -> colors.accentMint
-        DiffLineKind.DELETE -> colors.accentCoral
+        DiffLineKind.INSERT -> colors.accents.mint
+        DiffLineKind.DELETE -> colors.accents.coral
     }
     val contentColor = colors.onSurface
     val marker = when (line.kind) {

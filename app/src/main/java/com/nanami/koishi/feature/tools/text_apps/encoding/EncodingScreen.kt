@@ -256,7 +256,7 @@ fun EncodingRoute(
                 KlickIconButton(
                     icon = Icons.Rounded.SwapVert,
                     contentDescription = stringResource(R.string.text_tool_reverse_direction),
-                    backgroundColor = colors.accentYellow,
+                    backgroundColor = colors.accents.yellow,
                     onClick = {
                         direction = if (direction == EncodingDirection.ENCODE) {
                             EncodingDirection.DECODE
@@ -305,7 +305,7 @@ fun EncodingRoute(
                     KlickText(
                         text = stringResource(R.string.text_encoding_error),
                         style = KlickTextStyle.LabelSmall,
-                        color = colors.accentCoral
+                        color = colors.accents.coral
                     )
                 }
             }

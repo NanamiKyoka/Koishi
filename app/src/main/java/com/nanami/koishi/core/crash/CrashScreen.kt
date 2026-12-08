@@ -68,13 +68,13 @@ fun CrashScreen(
                     .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                val bannerFg = colors.contentColorFor(colors.accentCoral)
+                val bannerFg = colors.contentColorFor(colors.accents.coral)
                 KlickSurface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = KlickTheme.shapes.medium,
-                    backgroundColor = colors.accentCoral,
+                    backgroundColor = colors.accents.coral,
                     contentColor = bannerFg,
-                    borderColor = colors.borderColorFor(colors.accentCoral),
+                    borderColor = colors.borderColorFor(colors.accents.coral),
                     contentPadding = PaddingValues(16.dp),
                 ) {
                     Row(

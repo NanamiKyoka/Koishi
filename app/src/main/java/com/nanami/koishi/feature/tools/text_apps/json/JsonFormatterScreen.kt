@@ -515,7 +515,7 @@ private fun JsonOutputField(
             KlickText(
                 text = "${stringResource(R.string.text_tool_invalid_json)}: $detail",
                 style = KlickTextStyle.LabelSmall,
-                color = KlickTheme.colors.accentCoral,
+                color = KlickTheme.colors.accents.coral,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
             )
         }
@@ -553,7 +553,7 @@ private fun LargeOutputCard(file: File, onExport: () -> Unit) {
             KlickIconButton(
                 icon = Icons.Rounded.FileDownload,
                 contentDescription = stringResource(R.string.text_tool_export),
-                backgroundColor = KlickTheme.colors.accentYellow,
+                backgroundColor = KlickTheme.colors.accents.yellow,
                 onClick = onExport
             )
         }

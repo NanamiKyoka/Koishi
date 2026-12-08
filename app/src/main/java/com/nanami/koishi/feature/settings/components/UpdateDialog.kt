@@ -120,7 +120,7 @@ fun UpdateDialog(
                         KlickText(
                             text = stringResource(R.string.update_dialog_no_asset),
                             style = KlickTextStyle.LabelSmall,
-                            color = colors.accentCoral,
+                            color = colors.accents.coral,
                         )
                     }
                 }
@@ -206,7 +206,7 @@ fun UpdateDialog(
                         KlickText(
                             text = stringResource(R.string.update_dialog_permission_request),
                             style = KlickTextStyle.LabelSmall,
-                            color = colors.accentCoral,
+                            color = colors.accents.coral,
                         )
                     }
                 }

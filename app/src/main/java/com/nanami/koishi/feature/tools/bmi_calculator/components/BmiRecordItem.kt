@@ -164,7 +164,7 @@ fun BmiRecordItem(
                 size = 34.dp,
                 iconSize = 18.dp,
                 backgroundColor = colors.canvas,
-                iconTint = colors.accentCoral,
+                iconTint = colors.accents.coral,
                 onClick = onDelete
             )
         }

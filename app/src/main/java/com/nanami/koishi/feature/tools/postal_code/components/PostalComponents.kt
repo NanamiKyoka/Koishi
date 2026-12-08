@@ -94,7 +94,7 @@ private fun PostalInfoRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = colors.accentBlue,
+            tint = colors.accents.blue,
             modifier = Modifier
                 .padding(top = 2.dp)
                 .size(16.dp)

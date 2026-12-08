@@ -31,7 +31,7 @@ fun InclineGauge(
 ) {
     val colors = KlickTheme.colors
     val outline = colors.outline
-    val primary = colors.accentPurple
+    val primary = colors.accents.purple
     val onSurface = colors.onSurface
 
     Box(

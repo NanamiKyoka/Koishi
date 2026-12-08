@@ -45,7 +45,7 @@ fun RepeatingIconButton(
 
     val backgroundColor = when {
         !enabled -> colors.canvas
-        isPressed -> colors.accentCoral
+        isPressed -> colors.accents.coral
         else -> colors.surface
     }
     val contentColor = if (enabled) colors.contentColorFor(backgroundColor) else colors.onSurfaceMuted

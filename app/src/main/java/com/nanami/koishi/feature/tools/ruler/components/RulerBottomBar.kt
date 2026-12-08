@@ -54,7 +54,7 @@ fun RulerBottomBar(
                     if (index == 0) RulerTargetMode.RULER else RulerTargetMode.PROTRACTOR
                 )
             },
-            activeIndicatorColor = colors.accentMint,
+            activeIndicatorColor = colors.accents.mint,
             modifier = Modifier.widthIn(max = 420.dp)
         )
     }

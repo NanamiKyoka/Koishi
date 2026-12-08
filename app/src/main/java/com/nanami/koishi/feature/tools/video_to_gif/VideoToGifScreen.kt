@@ -45,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -246,7 +247,7 @@ fun VideoToGifScreen(
                                     .fillMaxWidth()
                                     .aspectRatio(16f / 9f)
                                     .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                                    .background(colors.ink)
+                                    .background(Color.Black)
                             ) {
                                 AndroidView(
                                     factory = { ctx ->
@@ -319,7 +320,7 @@ fun VideoToGifScreen(
                                     imageVector = Icons.Rounded.ContentCut,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
-                                    tint = colors.accentCoral
+                                    tint = colors.accents.coral
                                 )
                                 KlickText(
                                     text = stringResource(R.string.video_to_gif_trim_title),
@@ -351,7 +352,7 @@ fun VideoToGifScreen(
                                     )
                                 },
                                 valueRange = 0f..state.videoDurationMs.toFloat().coerceAtLeast(1f),
-                                activeTrackColor = colors.accentCoral,
+                                activeTrackColor = colors.accents.coral,
                                 modifier = Modifier.fillMaxWidth()
                             )
 
@@ -468,7 +469,7 @@ fun VideoToGifScreen(
                                         imageVector = Icons.Rounded.Speed,
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),
-                                        tint = colors.accentCoral
+                                        tint = colors.accents.coral
                                     )
                                     KlickText(
                                         text = stringResource(R.string.video_to_gif_fps_title),

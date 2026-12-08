@@ -220,7 +220,7 @@ fun ImageCropScreen(
                 KlickIconButton(
                     icon = Icons.Rounded.Check,
                     contentDescription = stringResource(R.string.crop_confirm),
-                    backgroundColor = colors.accentMint,
+                    backgroundColor = colors.accents.mint,
                     onClick = {
                         onConfirm(
                             cropRectPx,

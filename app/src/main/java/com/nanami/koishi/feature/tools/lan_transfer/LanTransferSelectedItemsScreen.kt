@@ -214,7 +214,7 @@ private fun SelectedItemRow(
                 size = 36.dp,
                 iconSize = 18.dp,
                 backgroundColor = KlickTheme.colors.canvas,
-                iconTint = KlickTheme.colors.accentCoral,
+                iconTint = KlickTheme.colors.accents.coral,
                 onClick = onRemove
             )
         },

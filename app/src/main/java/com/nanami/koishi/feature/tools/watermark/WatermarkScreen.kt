@@ -187,14 +187,14 @@ fun WatermarkScreen(
                         KlickSurface(
                             modifier = Modifier.size(40.dp),
                             shape = KlickTheme.shapes.small,
-                            backgroundColor = colors.accentCoral,
+                            backgroundColor = colors.accents.coral,
                             borderColor = colors.outlineAccent,
                             contentAlignment = Alignment.Center
                         ) {
                             KlickLoadingIndicator(
                                 size = 20.dp,
                                 strokeWidth = 2.5.dp,
-                                color = colors.contentColorFor(colors.accentCoral)
+                                color = colors.contentColorFor(colors.accents.coral)
                             )
                         }
                     } else {
@@ -202,7 +202,7 @@ fun WatermarkScreen(
                             icon = Icons.Rounded.Save,
                             contentDescription = stringResource(R.string.watermark_save),
                             enabled = state.backgroundBitmap != null,
-                            backgroundColor = colors.accentCoral,
+                            backgroundColor = colors.accents.coral,
                             onClick = { onEvent(WatermarkUiEvent.OnSaveResult) }
                         )
                     }
@@ -336,7 +336,7 @@ private fun WatermarkPreviewCard(
                                 imageVector = Icons.Rounded.ZoomIn,
                                 contentDescription = null,
                                 modifier = Modifier.size(15.dp),
-                                tint = colors.accentCoral
+                                tint = colors.accents.coral
                             )
                             KlickText(
                                 text = stringResource(R.string.watermark_zoom_hint),
@@ -349,7 +349,7 @@ private fun WatermarkPreviewCard(
                     KlickIconButton(
                         icon = Icons.Rounded.Delete,
                         contentDescription = stringResource(R.string.grid_split_clear_image),
-                        backgroundColor = colors.accentCoral,
+                        backgroundColor = colors.accents.coral,
                         size = 36.dp,
                         iconSize = 18.dp,
                         onClick = onClearBg,
@@ -518,7 +518,7 @@ private fun TextWatermarkPanel(
                         Icon(
                             imageVector = Icons.Rounded.FormatColorFill,
                             contentDescription = null,
-                            tint = colors.accentCoral
+                            tint = colors.accents.coral
                         )
                         KlickText(
                             text = stringResource(R.string.watermark_color_label),
@@ -638,7 +638,7 @@ private fun ImageWatermarkPanel(
                 KlickIconButton(
                     icon = Icons.Rounded.Delete,
                     contentDescription = stringResource(R.string.grid_split_clear_image),
-                    backgroundColor = colors.accentCoral,
+                    backgroundColor = colors.accents.coral,
                     size = 36.dp,
                     iconSize = 18.dp,
                     onClick = onClearWatermark

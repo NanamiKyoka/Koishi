@@ -180,7 +180,7 @@ fun TodayInHistoryScreen(
                     KlickIconButton(
                         icon = Icons.Rounded.Key,
                         contentDescription = stringResource(R.string.history_api_key_label),
-                        backgroundColor = if (state.showApiKeyConfigured) colors.accentYellow else colors.surface,
+                        backgroundColor = if (state.showApiKeyConfigured) colors.accents.yellow else colors.surface,
                         onClick = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(true)) }
                     )
                 }
@@ -346,7 +346,7 @@ private fun DateNavigator(
             onClick = onPrevious
         )
 
-        val centerBg = colors.accentYellow
+        val centerBg = colors.accents.yellow
         val centerFg = colors.contentColorFor(centerBg)
         KlickSurface(
             modifier = Modifier.weight(1f),
@@ -407,7 +407,7 @@ private fun DateNavigator(
             contentDescription = stringResource(R.string.history_refresh),
             size = 42.dp,
             shape = CircleShape,
-            backgroundColor = colors.accentBlue,
+            backgroundColor = colors.accents.blue,
             onClick = onRefresh
         )
     }
@@ -430,8 +430,8 @@ private fun SourceBanner(
     val icon: ImageVector
     val text: String
     val containerColor = when {
-        isPrimary -> colors.accentMint.copy(alpha = 0.22f)
-        state.showApiKeyConfigured -> colors.accentYellow.copy(alpha = 0.25f)
+        isPrimary -> colors.accents.mint.copy(alpha = 0.22f)
+        state.showApiKeyConfigured -> colors.accents.yellow.copy(alpha = 0.25f)
         else -> colors.surface
     }
     val badgeAccent = when {
@@ -696,14 +696,14 @@ private fun ShowApiKeyDialog(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                         contentDescription = null,
-                        tint = colors.accentBlue,
+                        tint = colors.accents.blue,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(spacing.gutterSm))
                     KlickText(
                         text = stringResource(R.string.history_api_key_get),
                         style = KlickTextStyle.LabelMedium,
-                        color = colors.accentBlue
+                        color = colors.accents.blue
                     )
                 }
             }

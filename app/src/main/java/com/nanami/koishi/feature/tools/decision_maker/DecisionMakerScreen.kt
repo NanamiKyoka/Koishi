@@ -441,7 +441,7 @@ private fun TopicHeader(
                     contentDescription = stringResource(R.string.decision_topic_manage),
                     size = 36.dp,
                     iconSize = 18.dp,
-                    backgroundColor = colors.accentYellow,
+                    backgroundColor = colors.accents.yellow,
                     onClick = onManage
                 )
             }

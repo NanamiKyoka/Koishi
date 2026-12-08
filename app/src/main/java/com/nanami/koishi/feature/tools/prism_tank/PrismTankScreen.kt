@@ -252,7 +252,7 @@ private fun CreatePanel(
             ImageSourceCard(
                 title = stringResource(R.string.prism_tank_inner_image),
                 subTitle = stringResource(R.string.prism_tank_inner_image_desc),
-                badgeColor = colors.accentCoral,
+                badgeColor = colors.accents.coral,
                 bitmap = uiState.innerImage?.bitmap,
                 placeholderText = stringResource(R.string.prism_tank_tap_to_pick),
                 onPick = onPickInner,
@@ -262,7 +262,7 @@ private fun CreatePanel(
             ImageSourceCard(
                 title = stringResource(R.string.prism_tank_cover_image),
                 subTitle = stringResource(R.string.prism_tank_cover_image_desc),
-                badgeColor = colors.accentBlue,
+                badgeColor = colors.accents.blue,
                 bitmap = uiState.coverImage?.bitmap,
                 placeholderText = stringResource(R.string.prism_tank_tap_to_pick),
                 onPick = onPickCover,
@@ -472,7 +472,7 @@ private fun RevealPanel(
         ImageSourceCard(
             title = stringResource(R.string.prism_tank_source_image),
             subTitle = stringResource(R.string.prism_tank_source_desc),
-            badgeColor = colors.accentCoral,
+            badgeColor = colors.accents.coral,
             bitmap = uiState.sourceImage?.bitmap,
             placeholderText = stringResource(R.string.prism_tank_tap_to_pick),
             onPick = onPickSource,

@@ -4,7 +4,7 @@ import com.nanami.klickui.theme.KlickAccent
 import com.nanami.koishi.core.model.ToolCategory
 
 fun ToolCategory.toKlickAccent(): KlickAccent = when (this) {
-    ToolCategory.ALL -> KlickAccent.Yellow
+    ToolCategory.ALL -> KlickAccent.Primary
     ToolCategory.LIFE -> KlickAccent.Mint
     ToolCategory.IMAGE_APPS -> KlickAccent.Coral
     ToolCategory.FILE_APPS -> KlickAccent.Blue

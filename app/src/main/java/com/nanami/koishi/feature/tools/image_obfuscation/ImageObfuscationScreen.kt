@@ -457,7 +457,7 @@ private fun ThumbnailRow(
                 modifier = Modifier.size(60.dp),
                 shape = KlickTheme.shapes.small,
                 backgroundColor = colors.surface,
-                borderColor = if (isSelected) colors.accentCoral else colors.outline,
+                borderColor = if (isSelected) colors.accents.coral else colors.outline,
                 borderWidth = if (isSelected) 2.5.dp else elevation.borderWidth,
                 shadowEnabled = isSelected,
                 onClick = { onSelectIndex(index) }
@@ -653,7 +653,7 @@ private fun HelpDialog(onDismiss: () -> Unit) {
             KlickText(
                 text = stringResource(R.string.dialog_help_5),
                 style = KlickTextStyle.LabelSmall,
-                color = colors.accentCoral
+                color = colors.accents.coral
             )
         }
     }

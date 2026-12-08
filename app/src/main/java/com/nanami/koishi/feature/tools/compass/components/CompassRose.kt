@@ -36,7 +36,7 @@ fun CompassRose(
     modifier: Modifier = Modifier
 ) {
     val colors = KlickTheme.colors
-    val primary = colors.accentCoral
+    val primary = colors.accents.coral
     val outline = colors.outline
     val surface = colors.surface
     val onSurface = colors.onSurface

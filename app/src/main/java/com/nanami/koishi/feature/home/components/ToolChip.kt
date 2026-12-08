@@ -40,7 +40,7 @@ fun ToolChip(
         shape = CircleShape,
         backgroundColor = colors.surface,
         contentColor = colors.onSurface,
-        borderColor = if (tool.isFavorite) colors.accentCoral else colors.outline,
+        borderColor = if (tool.isFavorite) colors.accents.coral else colors.outline,
         shadowEnabled = true,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -79,7 +79,7 @@ fun ToolChip(
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(colors.accentCoral)
+                        .background(colors.accents.coral)
                 )
             }
         }

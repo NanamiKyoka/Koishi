@@ -20,9 +20,9 @@ fun BubbleLevel(
     val colors = KlickTheme.colors
     val surface = colors.surface
     val outline = colors.outline
-    val levelColor = colors.accentMint
-    val nearColor = colors.accentYellow
-    val offColor = colors.accentCoral
+    val levelColor = colors.accents.mint
+    val nearColor = colors.accents.yellow
+    val offColor = colors.accents.coral
 
     Canvas(modifier = modifier.fillMaxWidth().aspectRatio(1f)) {
         val center = Offset(size.width / 2f, size.height / 2f)

@@ -48,8 +48,8 @@ fun SearchResultItem(
                 onClick = onToggleFavorite,
                 size = 36.dp,
                 iconSize = 18.dp,
-                backgroundColor = if (tool.isFavorite) colors.accentCoral else colors.surface,
-                iconTint = if (tool.isFavorite) colors.contentColorFor(colors.accentCoral) else colors.onSurfaceMuted,
+                backgroundColor = if (tool.isFavorite) colors.accents.coral else colors.surface,
+                iconTint = if (tool.isFavorite) colors.contentColorFor(colors.accents.coral) else colors.onSurfaceMuted,
             )
         },
         onClick = onClick,

@@ -62,7 +62,7 @@ fun MagnificationSheet(
                 onValueChange = { onMagnificationChange((it * 10).roundToInt() / 10f) },
                 valueRange = 1f..16f,
                 steps = 14,
-                activeTrackColor = colors.accentCoral
+                activeTrackColor = colors.accents.coral
             )
 
             Spacer(modifier = Modifier.height(8.dp))

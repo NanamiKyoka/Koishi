@@ -369,7 +369,7 @@ fun ForegroundMaskPanel(
                             value = brushSize.coerceIn(MIN_MASK_BRUSH_SIZE, MAX_MASK_BRUSH_SIZE),
                             onValueChange = onBrushSizeChanged,
                             valueRange = MIN_MASK_BRUSH_SIZE..MAX_MASK_BRUSH_SIZE,
-                            activeTrackColor = colors.accentCoral,
+                            activeTrackColor = colors.accents.coral,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -601,7 +601,7 @@ private fun TransformSlider(
             onValueChange = onChange,
             valueRange = valueRange,
             enabled = enabled,
-            activeTrackColor = colors.accentCoral,
+            activeTrackColor = colors.accents.coral,
             modifier = Modifier.weight(1f)
         )
     }

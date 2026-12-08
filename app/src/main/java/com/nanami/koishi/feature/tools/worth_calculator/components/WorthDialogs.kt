@@ -256,7 +256,7 @@ private fun HistoryRecordItem(
                 size = 34.dp,
                 iconSize = 18.dp,
                 backgroundColor = colors.surface,
-                iconTint = colors.accentCoral,
+                iconTint = colors.accents.coral,
                 onClick = onDelete
             )
         }
