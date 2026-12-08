@@ -2,35 +2,22 @@ package com.nanami.koishi.feature.tools.worth_calculator.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,12 +25,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.composite.KlickDropdown
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.ToolCardShape
 import com.nanami.koishi.feature.tools.worth_calculator.WorthCalculatorUiEvent
 import com.nanami.koishi.feature.tools.worth_calculator.WorthCalculatorUiState
 import com.nanami.koishi.feature.tools.worth_calculator.engine.CanteenQuality
@@ -58,77 +54,63 @@ import com.nanami.koishi.feature.tools.worth_calculator.engine.WorkEnvironment
 import com.nanami.koishi.feature.tools.worth_calculator.engine.WorkYears
 import com.nanami.koishi.feature.tools.worth_calculator.engine.WorthCountries
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SalaryAndRegionSection(
     state: WorthCalculatorUiState,
     onEvent: (WorthCalculatorUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val context = LocalContext.current
+    var countryExpanded by remember { mutableStateOf(false) }
+
+    KlickSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = ToolCardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        borderColor = colors.outline,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             SectionTitle(title = stringResource(R.string.worth_section_salary_region))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd),
+                verticalAlignment = Alignment.Top
             ) {
-                OutlinedTextField(
+                KlickTextField(
                     value = state.salaryInput,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnSalaryChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_salary)) },
-                    prefix = { Text(state.selectedCountry.currencySymbol) },
-                    singleLine = true,
+                    label = stringResource(R.string.worth_input_salary),
+                    leadingIcon = {
+                        KlickText(
+                            text = state.selectedCountry.currencySymbol,
+                            style = KlickTextStyle.LabelMedium,
+                            muted = true
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
                 )
 
-                var expanded by remember { mutableStateOf(false) }
-
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = it },
+                KlickDropdown(
+                    options = WorthCountries.supportedCountries,
+                    selectedOption = state.selectedCountry,
+                    onOptionSelected = { onEvent(WorthCalculatorUiEvent.OnCountryChange(it)) },
+                    optionLabel = { country ->
+                        "${context.getString(country.nameRes)} (${country.currencySymbol} · PPP ${country.pppFactor})"
+                    },
+                    label = stringResource(R.string.worth_input_country),
+                    accent = KlickAccent.ElectricPurple,
+                    expanded = countryExpanded,
+                    onExpandedChange = { countryExpanded = it },
                     modifier = Modifier.weight(1f)
-                ) {
-                    OutlinedTextField(
-                        value = stringResource(state.selectedCountry.nameRes),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.worth_input_country)) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.menuAnchor(
-                            type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
-                            enabled = true
-                        )
-                    )
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false }
-                    ) {
-                        WorthCountries.supportedCountries.forEach { country ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text("${stringResource(country.nameRes)} (${country.currencySymbol} · PPP ${country.pppFactor})")
-                                },
-                                onClick = {
-                                    onEvent(WorthCalculatorUiEvent.OnCountryChange(country))
-                                    expanded = false
-                                }
-                            )
-                        }
-                    }
-                }
+                )
             }
         }
     }
@@ -140,123 +122,126 @@ fun WorkScheduleSection(
     onEvent: (WorthCalculatorUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = ToolCardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        borderColor = colors.outline,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             SectionTitle(title = stringResource(R.string.worth_section_schedule))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
-                OutlinedTextField(
+                ScheduleNumberField(
                     value = state.workDaysPerWeek,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnWorkDaysChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_work_days)) },
-                    suffix = { Text(stringResource(R.string.worth_unit_day_per_week)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
+                    label = stringResource(R.string.worth_input_work_days),
+                    unit = stringResource(R.string.worth_unit_day_per_week),
                     modifier = Modifier.weight(1f)
                 )
 
-                OutlinedTextField(
+                ScheduleNumberField(
                     value = state.wfhDaysPerWeek,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnWfhDaysChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_wfh_days)) },
-                    suffix = { Text(stringResource(R.string.worth_unit_day_per_week)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
+                    label = stringResource(R.string.worth_input_wfh_days),
+                    unit = stringResource(R.string.worth_unit_day_per_week),
                     modifier = Modifier.weight(1f)
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
-                OutlinedTextField(
+                ScheduleNumberField(
                     value = state.annualLeave,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnAnnualLeaveChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_annual_leave)) },
-                    suffix = { Text(stringResource(R.string.worth_unit_day)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
+                    label = stringResource(R.string.worth_input_annual_leave),
+                    unit = stringResource(R.string.worth_unit_day),
                     modifier = Modifier.weight(1f)
                 )
 
-                OutlinedTextField(
+                ScheduleNumberField(
                     value = state.publicHolidays,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnPublicHolidaysChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_public_holidays)) },
-                    suffix = { Text(stringResource(R.string.worth_unit_day)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
+                    label = stringResource(R.string.worth_input_public_holidays),
+                    unit = stringResource(R.string.worth_unit_day),
                     modifier = Modifier.weight(1f)
                 )
 
-                OutlinedTextField(
+                ScheduleNumberField(
                     value = state.paidSickLeave,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnPaidSickLeaveChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_paid_sick_leave)) },
-                    suffix = { Text(stringResource(R.string.worth_unit_day)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
+                    label = stringResource(R.string.worth_input_paid_sick_leave),
+                    unit = stringResource(R.string.worth_unit_day),
                     modifier = Modifier.weight(1f)
                 )
             }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
-                OutlinedTextField(
+                ScheduleNumberField(
                     value = state.workHours,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnWorkHoursChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_daily_work_hours)) },
-                    suffix = { Text("h") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
+                    label = stringResource(R.string.worth_input_daily_work_hours),
+                    unit = "h",
                     modifier = Modifier.weight(1f)
                 )
 
-                OutlinedTextField(
+                ScheduleNumberField(
                     value = state.commuteHours,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnCommuteHoursChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_daily_commute)) },
-                    suffix = { Text("h") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
+                    label = stringResource(R.string.worth_input_daily_commute),
+                    unit = "h",
                     modifier = Modifier.weight(1f)
                 )
 
-                OutlinedTextField(
+                ScheduleNumberField(
                     value = state.restTime,
                     onValueChange = { onEvent(WorthCalculatorUiEvent.OnRestTimeChange(it)) },
-                    label = { Text(stringResource(R.string.worth_input_daily_rest)) },
-                    suffix = { Text("h") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
+                    label = stringResource(R.string.worth_input_daily_rest),
+                    unit = "h",
                     modifier = Modifier.weight(1f)
                 )
             }
         }
     }
+}
+
+@Composable
+private fun ScheduleNumberField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    unit: String,
+    modifier: Modifier = Modifier
+) {
+    KlickTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        trailingIcon = {
+            KlickText(
+                text = unit,
+                style = KlickTextStyle.LabelSmall,
+                muted = true
+            )
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -266,206 +251,201 @@ fun EnvironmentAndTeamSection(
     onEvent: (WorthCalculatorUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = ToolCardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        borderColor = colors.outline,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             SectionTitle(title = stringResource(R.string.worth_section_environment_team))
 
             SubItemTitle(title = stringResource(R.string.worth_label_job_stability))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 JobStability.entries.forEach { item ->
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(item.labelRes),
                         selected = state.jobStability == item,
-                        onClick = { onEvent(WorthCalculatorUiEvent.OnJobStabilityChange(item)) },
-                        label = { Text(stringResource(item.labelRes)) }
+                        selectedAccent = KlickAccent.ElectricPurple,
+                        onClick = { onEvent(WorthCalculatorUiEvent.OnJobStabilityChange(item)) }
                     )
                 }
             }
 
             SubItemTitle(title = stringResource(R.string.worth_label_city_tier))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 CityTier.entries.forEach { item ->
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(item.labelRes),
                         selected = state.cityTier == item,
-                        onClick = { onEvent(WorthCalculatorUiEvent.OnCityTierChange(item)) },
-                        label = { Text(stringResource(item.labelRes)) }
+                        selectedAccent = KlickAccent.ElectricPurple,
+                        onClick = { onEvent(WorthCalculatorUiEvent.OnCityTierChange(item)) }
                     )
                 }
             }
 
             SubItemTitle(title = stringResource(R.string.worth_label_work_environment))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 WorkEnvironment.entries.forEach { item ->
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(item.labelRes),
                         selected = state.workEnvironment == item,
-                        onClick = { onEvent(WorthCalculatorUiEvent.OnWorkEnvironmentChange(item)) },
-                        label = { Text(stringResource(item.labelRes)) }
+                        selectedAccent = KlickAccent.ElectricPurple,
+                        onClick = { onEvent(WorthCalculatorUiEvent.OnWorkEnvironmentChange(item)) }
                     )
                 }
             }
 
             SubItemTitle(title = stringResource(R.string.worth_label_leadership))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 LeadershipRelation.entries.forEach { item ->
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(item.labelRes),
                         selected = state.leadership == item,
-                        onClick = { onEvent(WorthCalculatorUiEvent.OnLeadershipChange(item)) },
-                        label = { Text(stringResource(item.labelRes)) }
+                        selectedAccent = KlickAccent.ElectricPurple,
+                        onClick = { onEvent(WorthCalculatorUiEvent.OnLeadershipChange(item)) }
                     )
                 }
             }
 
             SubItemTitle(title = stringResource(R.string.worth_label_teamwork))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 TeamAtmosphere.entries.forEach { item ->
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(item.labelRes),
                         selected = state.teamwork == item,
-                        onClick = { onEvent(WorthCalculatorUiEvent.OnTeamworkChange(item)) },
-                        label = { Text(stringResource(item.labelRes)) }
+                        selectedAccent = KlickAccent.ElectricPurple,
+                        onClick = { onEvent(WorthCalculatorUiEvent.OnTeamworkChange(item)) }
                     )
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onEvent(WorthCalculatorUiEvent.OnIsHometownChange(!state.isHometown)) }
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Home,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.worth_label_hometown),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Switch(
-                    checked = state.isHometown,
-                    onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnIsHometownChange(it)) }
-                )
-            }
+            KlickDivider(
+                thickness = 1.dp,
+                color = colors.outline.copy(alpha = 0.2f)
+            )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onEvent(WorthCalculatorUiEvent.OnHasShuttleChange(!state.hasShuttle)) }
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DirectionsBus,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.worth_label_shuttle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Switch(
-                    checked = state.hasShuttle,
-                    onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnHasShuttleChange(it)) }
-                )
-            }
+            WorthSwitchRow(
+                icon = Icons.Rounded.Home,
+                label = stringResource(R.string.worth_label_hometown),
+                checked = state.isHometown,
+                onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnIsHometownChange(it)) }
+            )
+
+            WorthSwitchRow(
+                icon = Icons.Rounded.DirectionsBus,
+                label = stringResource(R.string.worth_label_shuttle),
+                checked = state.hasShuttle,
+                onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnHasShuttleChange(it)) }
+            )
 
             AnimatedVisibility(visible = state.hasShuttle) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
                     ShuttleQuality.entries.forEach { item ->
-                        FilterChip(
+                        KlickChip(
+                            label = stringResource(item.labelRes),
                             selected = state.shuttleQuality == item,
-                            onClick = { onEvent(WorthCalculatorUiEvent.OnShuttleQualityChange(item)) },
-                            label = { Text(stringResource(item.labelRes)) }
+                            selectedAccent = KlickAccent.Mint,
+                            onClick = { onEvent(WorthCalculatorUiEvent.OnShuttleQualityChange(item)) }
                         )
                     }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onEvent(WorthCalculatorUiEvent.OnHasCanteenChange(!state.hasCanteen)) }
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Restaurant,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.worth_label_canteen),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Switch(
-                    checked = state.hasCanteen,
-                    onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnHasCanteenChange(it)) }
-                )
-            }
+            WorthSwitchRow(
+                icon = Icons.Rounded.Restaurant,
+                label = stringResource(R.string.worth_label_canteen),
+                checked = state.hasCanteen,
+                onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnHasCanteenChange(it)) }
+            )
 
             AnimatedVisibility(visible = state.hasCanteen) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
                     CanteenQuality.entries.forEach { item ->
-                        FilterChip(
+                        KlickChip(
+                            label = stringResource(item.labelRes),
                             selected = state.canteenQuality == item,
-                            onClick = { onEvent(WorthCalculatorUiEvent.OnCanteenQualityChange(item)) },
-                            label = { Text(stringResource(item.labelRes)) }
+                            selectedAccent = KlickAccent.Mint,
+                            onClick = { onEvent(WorthCalculatorUiEvent.OnCanteenQualityChange(item)) }
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WorthSwitchRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { onCheckedChange(!checked) }
+            )
+            .padding(vertical = spacing.gutterXs),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colors.onSurface,
+                modifier = Modifier.size(20.dp)
+            )
+            KlickText(
+                text = label,
+                style = KlickTextStyle.BodyMedium,
+                color = colors.onSurface
+            )
+        }
+        KlickSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            checkedAccent = KlickAccent.ElectricPurple
+        )
     }
 }
 
@@ -476,29 +456,33 @@ fun EducationAndExperienceSection(
     onEvent: (WorthCalculatorUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
         modifier = modifier.fillMaxWidth(),
-        shape = ToolCardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        borderColor = colors.outline,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             SectionTitle(title = stringResource(R.string.worth_section_education_experience))
 
             SubItemTitle(title = stringResource(R.string.worth_label_degree_type))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 DegreeType.entries.forEach { item ->
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(item.labelRes),
                         selected = state.degreeType == item,
-                        onClick = { onEvent(WorthCalculatorUiEvent.OnDegreeTypeChange(item)) },
-                        label = { Text(stringResource(item.labelRes)) }
+                        selectedAccent = KlickAccent.ElectricPurple,
+                        onClick = { onEvent(WorthCalculatorUiEvent.OnDegreeTypeChange(item)) }
                     )
                 }
             }
@@ -512,8 +496,8 @@ fun EducationAndExperienceSection(
                     }
                 )
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
                     SchoolTier.entries.forEach { item ->
                         val labelRes = if (state.degreeType == DegreeType.BACHELOR) {
@@ -521,10 +505,11 @@ fun EducationAndExperienceSection(
                         } else {
                             item.postgradLabelRes
                         }
-                        FilterChip(
+                        KlickChip(
+                            label = stringResource(labelRes),
                             selected = state.schoolTier == item,
-                            onClick = { onEvent(WorthCalculatorUiEvent.OnSchoolTierChange(item)) },
-                            label = { Text(stringResource(labelRes)) }
+                            selectedAccent = KlickAccent.ElectricPurple,
+                            onClick = { onEvent(WorthCalculatorUiEvent.OnSchoolTierChange(item)) }
                         )
                     }
                 }
@@ -533,14 +518,15 @@ fun EducationAndExperienceSection(
             if (state.degreeType == DegreeType.MASTERS) {
                 SubItemTitle(title = stringResource(R.string.worth_label_bachelor_tier))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
                     SchoolTier.entries.forEach { item ->
-                        FilterChip(
+                        KlickChip(
+                            label = stringResource(item.bachelorLabelRes),
                             selected = state.bachelorTier == item,
-                            onClick = { onEvent(WorthCalculatorUiEvent.OnBachelorTierChange(item)) },
-                            label = { Text(stringResource(item.bachelorLabelRes)) }
+                            selectedAccent = KlickAccent.ElectricPurple,
+                            onClick = { onEvent(WorthCalculatorUiEvent.OnBachelorTierChange(item)) }
                         )
                     }
                 }
@@ -548,14 +534,15 @@ fun EducationAndExperienceSection(
 
             SubItemTitle(title = stringResource(R.string.worth_label_work_years))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 WorkYears.entries.forEach { item ->
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(item.labelRes),
                         selected = state.workYears == item,
-                        onClick = { onEvent(WorthCalculatorUiEvent.OnWorkYearsChange(item)) },
-                        label = { Text(stringResource(item.labelRes)) }
+                        selectedAccent = KlickAccent.ElectricPurple,
+                        onClick = { onEvent(WorthCalculatorUiEvent.OnWorkYearsChange(item)) }
                     )
                 }
             }
@@ -565,20 +552,18 @@ fun EducationAndExperienceSection(
 
 @Composable
 private fun SectionTitle(title: String) {
-    Text(
+    KlickText(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface
+        style = KlickTextStyle.TitleMedium,
+        color = KlickTheme.colors.onSurface
     )
 }
 
 @Composable
 private fun SubItemTitle(title: String) {
-    Text(
+    KlickText(
         text = title,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        style = KlickTextStyle.LabelMedium,
+        muted = true
     )
 }

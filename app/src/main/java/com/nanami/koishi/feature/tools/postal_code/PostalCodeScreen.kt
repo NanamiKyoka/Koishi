@@ -3,7 +3,6 @@ package com.nanami.koishi.feature.tools.postal_code
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,20 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
@@ -36,47 +28,38 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.TravelExplore
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickIconBadge
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSearchBar
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
-import com.nanami.koishi.core.designsystem.PillShape
-import com.nanami.koishi.core.designsystem.ToolCardShape
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.postal_code.components.PostalEmptyState
 import com.nanami.koishi.feature.tools.postal_code.components.PostalHistorySection
 import com.nanami.koishi.feature.tools.postal_code.components.PostalResultCard
@@ -84,6 +67,7 @@ import com.nanami.koishi.feature.tools.postal_code.components.PostalResultHeader
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalCountries
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalDirection
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalSource
+import kotlinx.coroutines.launch
 
 @Composable
 fun PostalCodeRoute(
@@ -101,7 +85,6 @@ fun PostalCodeRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostalCodeScreen(
     uiState: PostalCodeUiState,
@@ -109,111 +92,86 @@ fun PostalCodeScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
 
-    LaunchedEffect(uiState.userMessageRes) {
-        val res = uiState.userMessageRes
-        if (res != null) {
-            snackbarHostState.showSnackbar(context.getString(res))
+    val message = uiState.userMessageRes?.let { stringResource(it) }
+
+    LaunchedEffect(uiState.userMessageRes, message) {
+        val currentRes = uiState.userMessageRes
+        if (currentRes != null && message != null) {
+            val tone = resolvePostalToastTone(currentRes)
             onEvent(PostalCodeUiEvent.OnDismissMessage)
+            coroutineScope.launch {
+                toastHost?.showToast(message = message, tone = tone)
+            }
         }
     }
 
-    Scaffold(
+    KlickScaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.postal_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        (uiState.datasetState as? PostalDatasetState.Ready)?.let { ready ->
-                            Text(
-                                text = stringResource(R.string.postal_dataset_ready_label, ready.areaCount),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                },
+            KlickTopBar(
+                title = stringResource(R.string.postal_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back),
                 actions = {
                     val datasetReady = uiState.datasetState is PostalDatasetState.Ready
                     if (datasetReady) {
-                        IconButton(
+                        KlickIconButton(
+                            icon = Icons.Rounded.DeleteOutline,
+                            contentDescription = stringResource(R.string.postal_dataset_clear),
+                            iconTint = colors.accentCoral,
                             onClick = { onEvent(PostalCodeUiEvent.OnClearDataset) }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = stringResource(R.string.postal_dataset_clear),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = { onEvent(PostalCodeUiEvent.OnRefresh) },
-                        enabled = uiState.records.isNotEmpty() && !uiState.isLoading
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.postal_refresh),
-                            tint = if (uiState.records.isNotEmpty()) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.outline
-                            }
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
+                    KlickIconButton(
+                        icon = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.postal_refresh),
+                        enabled = uiState.records.isNotEmpty() && !uiState.isLoading,
+                        onClick = { onEvent(PostalCodeUiEvent.OnRefresh) }
+                    )
+                }
             )
         }
     ) { paddingValues ->
         AdaptiveContentWidth(maxWidth = 1100.dp) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            PostalControlPanel(uiState = uiState, onEvent = onEvent)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(paddingValues)
+            ) {
+                PostalControlPanel(uiState = uiState, onEvent = onEvent)
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                KlickDivider(
+                    thickness = 1.dp,
+                    color = colors.outline.copy(alpha = 0.2f)
+                )
 
-            if (uiState.requiresDatasetDownload) {
-                PostalDatasetSection(
-                    datasetState = uiState.datasetState,
-                    onDownload = { onEvent(PostalCodeUiEvent.OnDownloadDataset) },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .navigationBarsPadding()
-                )
-            } else {
-                PostalContent(
-                    uiState = uiState,
-                    onEvent = onEvent,
-                    onCopy = { copyToClipboard(context, it) }
-                )
+                if (uiState.requiresDatasetDownload) {
+                    PostalDatasetSection(
+                        datasetState = uiState.datasetState,
+                        onDownload = { onEvent(PostalCodeUiEvent.OnDownloadDataset) },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .navigationBarsPadding()
+                    )
+                } else {
+                    PostalContent(
+                        uiState = uiState,
+                        onEvent = onEvent,
+                        onCopy = {
+                            copyToClipboard(context, it)
+                            onEvent(PostalCodeUiEvent.OnCopyPostalCode(it))
+                        }
+                    )
+                }
             }
         }
-            }
-}
+    }
 }
 
 @Composable
@@ -222,6 +180,9 @@ private fun PostalDatasetSection(
     onDownload: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
     when (datasetState) {
         is PostalDatasetState.Absent -> PostalEmptyState(
             title = stringResource(R.string.postal_dataset_title),
@@ -229,66 +190,71 @@ private fun PostalDatasetSection(
             icon = Icons.Rounded.CloudDownload,
             modifier = modifier,
             action = {
-                FilledTonalButton(onClick = onDownload, shape = PillShape) {
-                    Icon(
-                        imageVector = Icons.Rounded.Download,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.postal_dataset_download_action))
-                }
+                KlickButton(
+                    text = stringResource(R.string.postal_dataset_download_action),
+                    onClick = onDownload,
+                    variant = KlickButtonVariant.Primary,
+                    leadingIcon = Icons.Rounded.Download
+                )
             },
             footer = {
-                Text(
+                KlickText(
                     text = stringResource(R.string.postal_dataset_size_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
             }
         )
 
-        is PostalDatasetState.Downloading -> Column(
+        is PostalDatasetState.Downloading -> Box(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp, vertical = 72.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = spacing.pageMargin, vertical = 48.dp),
+            contentAlignment = Alignment.TopCenter
         ) {
-            CircularProgressIndicator(
-                progress = { datasetState.progress / 100f },
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeWidth = 4.dp
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = stringResource(R.string.postal_dataset_downloading, datasetState.progress),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.postal_dataset_size_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            KlickSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = KlickTheme.shapes.large,
+                backgroundColor = colors.surface,
+                borderColor = colors.outline,
+                contentPadding = PaddingValues(spacing.gutterLg)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+                ) {
+                    KlickProgressBar(
+                        progress = datasetState.progress / 100f,
+                        accent = KlickAccent.Blue
+                    )
+                    KlickText(
+                        text = stringResource(R.string.postal_dataset_downloading, datasetState.progress),
+                        style = KlickTextStyle.TitleMedium,
+                        color = colors.onSurface
+                    )
+                    KlickText(
+                        text = stringResource(R.string.postal_dataset_size_hint),
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true
+                    )
+                }
+            }
         }
 
         is PostalDatasetState.Failed -> PostalEmptyState(
             title = stringResource(R.string.postal_dataset_failed_title),
             description = stringResource(datasetState.messageRes),
             icon = Icons.Rounded.ErrorOutline,
+            accent = KlickAccent.Coral,
             modifier = modifier,
             action = {
-                FilledTonalButton(onClick = onDownload, shape = PillShape) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.postal_retry))
-                }
+                KlickButton(
+                    text = stringResource(R.string.postal_retry),
+                    onClick = onDownload,
+                    variant = KlickButtonVariant.Primary,
+                    leadingIcon = Icons.Rounded.Refresh
+                )
             }
         )
 
@@ -296,38 +262,52 @@ private fun PostalDatasetSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PostalControlPanel(
     uiState: PostalCodeUiState,
     onEvent: (PostalCodeUiEvent) -> Unit
 ) {
+    val spacing = KlickTheme.spacing
+    val context = LocalContext.current
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)
+            .padding(
+                start = spacing.pageMargin,
+                end = spacing.pageMargin,
+                top = spacing.gutterSm,
+                bottom = spacing.gutterMd
+            ),
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
     ) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            PostalDirection.entries.forEachIndexed { index, direction ->
-                SegmentedButton(
-                    selected = direction == uiState.direction,
-                    onClick = { onEvent(PostalCodeUiEvent.OnDirectionChange(direction)) },
-                    shape = SegmentedButtonDefaults.itemShape(index, PostalDirection.entries.size)
-                ) {
-                    Text(stringResource(direction.labelRes()))
-                }
+        (uiState.datasetState as? PostalDatasetState.Ready)?.let { ready ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+            ) {
+                KlickStatusBadge(
+                    text = stringResource(R.string.postal_dataset_ready_label, ready.areaCount),
+                    accent = KlickAccent.Mint,
+                    showDot = true
+                )
             }
         }
 
+        KlickSegmentedControl(
+            options = PostalDirection.entries,
+            selectedOption = uiState.direction,
+            onOptionSelected = { onEvent(PostalCodeUiEvent.OnDirectionChange(it)) },
+            optionLabel = { context.getString(it.labelRes()) },
+            accent = KlickAccent.Blue
+        )
+
         if (uiState.direction == PostalDirection.CODE_TO_REGION) {
-            Spacer(modifier = Modifier.height(8.dp))
             PostalCountrySelector(
                 selectedCode = uiState.countryCode,
                 onSelect = { onEvent(PostalCodeUiEvent.OnCountryChange(it)) }
             )
         }
-
-        Spacer(modifier = Modifier.height(10.dp))
 
         PostalSearchField(
             value = uiState.queryInput,
@@ -344,54 +324,22 @@ private fun PostalCountrySelector(
     selectedCode: String,
     onSelect: (String) -> Unit
 ) {
+    val spacing = KlickTheme.spacing
+
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
     ) {
         items(
             items = PostalCountries.supported,
             key = { it.code }
         ) { country ->
             val isSelected = country.code.equals(selectedCode, ignoreCase = true)
-            FilterChip(
+            KlickChip(
+                label = "${country.code.uppercase()} · ${stringResource(country.nameRes)}",
                 selected = isSelected,
-                onClick = { onSelect(country.code) },
-                label = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PostalCountryBadge(code = country.code)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(country.nameRes),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                },
-                shape = PillShape,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                border = null
-            )
-        }
-    }
-}
-
-@Composable
-private fun PostalCountryBadge(code: String) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.size(20.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = code.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimary
+                selectedAccent = KlickAccent.Blue,
+                onClick = { onSelect(country.code) }
             )
         }
     }
@@ -405,79 +353,36 @@ private fun PostalSearchField(
     onValueChange: (String) -> Unit,
     onSubmit: () -> Unit
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .height(48.dp)
-                .clip(PillShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(start = 16.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = stringResource(direction.hintRes()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+    ) {
+        KlickSearchBar(
+            query = value,
+            onQueryChange = onValueChange,
+            placeholder = stringResource(direction.hintRes()),
+            onSearch = {
+                if (canSubmit) {
+                    onSubmit()
                 }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    textStyle = LocalTextStyle.current.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = MaterialTheme.typography.bodyMedium.fontSize
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = if (direction == PostalDirection.CODE_TO_REGION) {
-                            KeyboardType.Ascii
-                        } else {
-                            KeyboardType.Text
-                        },
-                        imeAction = ImeAction.Search
-                    ),
-                    keyboardActions = KeyboardActions(onSearch = { onSubmit() })
-                )
-            }
+            },
+            onClear = { onValueChange("") },
+            modifier = Modifier.weight(1f)
+        )
 
-            if (value.isNotEmpty()) {
-                IconButton(
-                    onClick = { onValueChange("") },
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Clear,
-                        contentDescription = stringResource(R.string.clear_search_desc),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.width(10.dp))
-
-        FilledTonalIconButton(
-            onClick = onSubmit,
+        KlickIconButton(
+            icon = Icons.AutoMirrored.Rounded.ArrowForward,
+            contentDescription = stringResource(R.string.postal_search_action),
             enabled = canSubmit,
-            modifier = Modifier.size(48.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = stringResource(R.string.postal_search_action),
-                modifier = Modifier.size(20.dp)
-            )
-        }
+            size = 44.dp,
+            iconSize = 20.dp,
+            backgroundColor = colors.accentBlue,
+            onClick = onSubmit
+        )
     }
 }
 
@@ -487,6 +392,8 @@ private fun PostalContent(
     onEvent: (PostalCodeUiEvent) -> Unit,
     onCopy: (String) -> Unit
 ) {
+    val spacing = KlickTheme.spacing
+
     when (val loadState = uiState.loadState) {
         PostalLoadState.Idle -> PostalIdleContent(uiState = uiState, onEvent = onEvent)
         PostalLoadState.Loading -> PostalLoading()
@@ -494,8 +401,13 @@ private fun PostalContent(
             modifier = Modifier
                 .fillMaxSize()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(
+                start = spacing.pageMargin,
+                end = spacing.pageMargin,
+                top = spacing.gutterMd,
+                bottom = spacing.gutterXl
+            ),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             item(key = "header") {
                 PostalResultHeader(
@@ -526,14 +438,14 @@ private fun PostalContent(
             title = stringResource(R.string.postal_error_title),
             description = stringResource(loadState.messageRes),
             icon = Icons.Rounded.ErrorOutline,
+            accent = KlickAccent.Coral,
             modifier = Modifier.navigationBarsPadding(),
             action = {
-                FilledTonalButton(
+                KlickButton(
+                    text = stringResource(R.string.postal_retry),
                     onClick = { onEvent(PostalCodeUiEvent.OnSubmit) },
-                    shape = PillShape
-                ) {
-                    Text(stringResource(R.string.postal_retry))
-                }
+                    variant = KlickButtonVariant.Primary
+                )
             }
         )
     }
@@ -544,12 +456,14 @@ private fun PostalIdleContent(
     uiState: PostalCodeUiState,
     onEvent: (PostalCodeUiEvent) -> Unit
 ) {
+    val spacing = KlickTheme.spacing
+
     if (uiState.history.isNotEmpty()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .navigationBarsPadding(),
-            contentPadding = PaddingValues(bottom = 28.dp)
+            contentPadding = PaddingValues(bottom = spacing.gutterXl)
         ) {
             item(key = "history") {
                 PostalHistorySection(
@@ -581,49 +495,49 @@ private fun PostalIdleContent(
 
 @Composable
 private fun PostalGuideCard(direction: PostalDirection, showAttribution: Boolean) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd)
     ) {
-        Surface(
-            shape = ToolCardShape,
-            color = MaterialTheme.colorScheme.surfaceContainer
+        KlickSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = KlickTheme.shapes.large,
+            backgroundColor = colors.surface,
+            borderColor = colors.outline,
+            contentPadding = PaddingValues(spacing.gutterLg)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = PillShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.TravelExplore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Text(
+                KlickIconBadge(
+                    icon = Icons.Rounded.TravelExplore,
+                    accent = KlickAccent.Blue,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                    bordered = true
+                )
+                Spacer(modifier = Modifier.width(spacing.gutterMd))
+                KlickText(
                     text = stringResource(direction.guideRes()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.BodyMedium,
+                    muted = true,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
 
         if (showAttribution) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
+            Spacer(modifier = Modifier.height(spacing.gutterSm))
+            KlickText(
                 text = stringResource(R.string.postal_dataset_attribution),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp)
+                style = KlickTextStyle.LabelSmall,
+                muted = true,
+                modifier = Modifier.padding(horizontal = spacing.gutterXs)
             )
         }
     }
@@ -631,27 +545,42 @@ private fun PostalGuideCard(direction: PostalDirection, showAttribution: Boolean
 
 @Composable
 private fun PostalLoading() {
+    val spacing = KlickTheme.spacing
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.primary,
-                strokeWidth = 3.dp
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+        ) {
+            KlickLoadingIndicator(accent = KlickAccent.Blue)
+            KlickText(
                 text = stringResource(R.string.postal_loading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.BodyMedium,
+                muted = true
             )
         }
     }
 }
 
+private fun resolvePostalToastTone(messageRes: Int): KlickToastTone = when (messageRes) {
+    R.string.postal_dataset_ready,
+    R.string.postal_code_copied,
+    R.string.postal_dataset_cleared,
+    R.string.postal_history_cleared -> KlickToastTone.Success
+
+    R.string.postal_error_dataset_missing,
+    R.string.postal_error_not_found,
+    R.string.postal_error_network,
+    R.string.postal_error_parse,
+    R.string.postal_error_server -> KlickToastTone.Error
+
+    else -> KlickToastTone.Default
+}
 
 private fun PostalDirection.labelRes(): Int = when (this) {
     PostalDirection.CODE_TO_REGION -> R.string.postal_direction_code_to_region

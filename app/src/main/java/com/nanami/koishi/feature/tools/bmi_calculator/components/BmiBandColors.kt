@@ -1,11 +1,11 @@
 package com.nanami.koishi.feature.tools.bmi_calculator.components
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.feature.tools.bmi_calculator.engine.BmiCategory
 
 @Immutable
@@ -13,7 +13,11 @@ data class BmiBandColors(
     val underweight: Color,
     val normal: Color,
     val overweight: Color,
-    val obese: Color
+    val obese: Color,
+    val underweightText: Color,
+    val normalText: Color,
+    val overweightText: Color,
+    val obeseText: Color
 ) {
     fun of(category: BmiCategory): Color = when (category) {
         BmiCategory.UNDERWEIGHT -> underweight
@@ -21,25 +25,47 @@ data class BmiBandColors(
         BmiCategory.OVERWEIGHT -> overweight
         BmiCategory.OBESE -> obese
     }
+
+    fun textOf(category: BmiCategory): Color = when (category) {
+        BmiCategory.UNDERWEIGHT -> underweightText
+        BmiCategory.NORMAL -> normalText
+        BmiCategory.OVERWEIGHT -> overweightText
+        BmiCategory.OBESE -> obeseText
+    }
+}
+
+fun BmiCategory.toKlickAccent(): KlickAccent = when (this) {
+    BmiCategory.UNDERWEIGHT -> KlickAccent.Blue
+    BmiCategory.NORMAL -> KlickAccent.Mint
+    BmiCategory.OVERWEIGHT -> KlickAccent.Yellow
+    BmiCategory.OBESE -> KlickAccent.Coral
 }
 
 @Composable
 fun rememberBmiBandColors(): BmiBandColors {
-    val onLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    return remember(onLightSurface) {
-        if (onLightSurface) {
+    val colors = KlickTheme.colors
+    return remember(colors) {
+        if (!colors.isDark) {
             BmiBandColors(
-                underweight = Color(0xFF2563EB),
-                normal = Color(0xFF15803D),
-                overweight = Color(0xFFB45309),
-                obese = Color(0xFFDC2626)
+                underweight = colors.accentBlue,
+                normal = colors.accentMint,
+                overweight = colors.accentYellow,
+                obese = colors.accentCoral,
+                underweightText = Color(0xFF2563EB),
+                normalText = Color(0xFF0F766E),
+                overweightText = Color(0xFFB45309),
+                obeseText = Color(0xFFDC2626)
             )
         } else {
             BmiBandColors(
-                underweight = Color(0xFF60A5FA),
-                normal = Color(0xFF4ADE80),
-                overweight = Color(0xFFFBBF24),
-                obese = Color(0xFFF87171)
+                underweight = colors.accentBlue,
+                normal = colors.accentMint,
+                overweight = colors.accentYellow,
+                obese = colors.accentCoral,
+                underweightText = colors.accentBlue,
+                normalText = colors.accentMint,
+                overweightText = colors.accentYellow,
+                obeseText = colors.accentCoral
             )
         }
     }

@@ -2,13 +2,9 @@ package com.nanami.koishi.feature.tools.today_in_history
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,9 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ChevronLeft
@@ -39,28 +35,8 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,30 +44,45 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickPopupMenu
+import com.nanami.klickui.components.composite.KlickPopupMenuEntry
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
-import com.nanami.koishi.core.designsystem.PillShape
-import com.nanami.koishi.core.designsystem.ToolCardShape
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.core.image.preview.ImagePreviewDialog
 import com.nanami.koishi.core.util.AlbumFolders
 import com.nanami.koishi.feature.tools.today_in_history.components.TimelineEmptyState
 import com.nanami.koishi.feature.tools.today_in_history.components.TimelineEventItem
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistoryEngines
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistorySource
+import kotlinx.coroutines.launch
 
 @Composable
 fun TodayInHistoryRoute(
@@ -100,14 +91,18 @@ fun TodayInHistoryRoute(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    // 在 composable 作用域内解析文案，避免在 LaunchedEffect 中调用 stringResource
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
     val userMessage = uiState.userMessageRes?.let { stringResource(it) }
 
     LaunchedEffect(uiState.userMessageRes, userMessage) {
-        if (userMessage != null) {
-            Toast.makeText(context, userMessage, Toast.LENGTH_SHORT).show()
+        val currentRes = uiState.userMessageRes
+        if (currentRes != null && userMessage != null) {
+            val tone = resolveHistoryToastTone(currentRes)
             viewModel.onEvent(TodayInHistoryUiEvent.OnDismissMessage)
+            coroutineScope.launch {
+                toastHost?.showToast(message = userMessage, tone = tone)
+            }
         }
     }
 
@@ -127,6 +122,8 @@ fun TodayInHistoryScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val context = LocalContext.current
     var previewIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -144,223 +141,182 @@ fun TodayInHistoryScreen(
         }
     }
 
-    if (state.showDatePicker) {
-        HistoryDatePickerDialog(
-            initialMonth = state.month,
-            initialDay = state.day,
-            onConfirm = { month, day ->
-                onEvent(TodayInHistoryUiEvent.OnDatePicked(month, day))
-            },
-            onDismiss = { onEvent(TodayInHistoryUiEvent.OnShowDatePicker(false)) }
-        )
-    }
+    HistoryDatePickerDialog(
+        visible = state.showDatePicker,
+        initialMonth = state.month,
+        initialDay = state.day,
+        onConfirm = { month, day ->
+            onEvent(TodayInHistoryUiEvent.OnDatePicked(month, day))
+        },
+        onDismiss = { onEvent(TodayInHistoryUiEvent.OnShowDatePicker(false)) }
+    )
 
-    if (state.showApiKeyDialog) {
-        ShowApiKeyDialog(
-            configured = state.showApiKeyConfigured,
-            onSave = { onEvent(TodayInHistoryUiEvent.OnSaveShowApiKey(it)) },
-            onClear = { onEvent(TodayInHistoryUiEvent.OnClearShowApiKey) },
-            onDismiss = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(false)) },
-            onOpenConsole = {
-                openWebPage(context, HistoryEngines.SHOW_API_HOME)
-            }
-        )
-    }
+    ShowApiKeyDialog(
+        visible = state.showApiKeyDialog,
+        configured = state.showApiKeyConfigured,
+        onSave = { onEvent(TodayInHistoryUiEvent.OnSaveShowApiKey(it)) },
+        onClear = { onEvent(TodayInHistoryUiEvent.OnClearShowApiKey) },
+        onDismiss = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(false)) },
+        onOpenConsole = {
+            openWebPage(context, HistoryEngines.SHOW_API_HOME)
+        }
+    )
 
-    Scaffold(
+    KlickScaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.history_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back),
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                },
+            KlickTopBar(
+                title = stringResource(R.string.history_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back),
                 actions = {
-                    IconButton(
-                        onClick = { onEvent(TodayInHistoryUiEvent.OnToggleAllEvents(true)) },
-                        enabled = state.events.isNotEmpty()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.UnfoldMore,
-                            contentDescription = stringResource(R.string.history_expand_all),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(
+                    KlickIconButton(
+                        icon = Icons.Rounded.UnfoldMore,
+                        contentDescription = stringResource(R.string.history_expand_all),
+                        enabled = state.events.isNotEmpty(),
+                        onClick = { onEvent(TodayInHistoryUiEvent.OnToggleAllEvents(true)) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.Key,
+                        contentDescription = stringResource(R.string.history_api_key_label),
+                        backgroundColor = if (state.showApiKeyConfigured) colors.accentYellow else colors.surface,
                         onClick = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(true)) }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Key,
-                            contentDescription = stringResource(R.string.history_api_key_label),
-                            tint = if (state.showApiKeyConfigured) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
+                    )
+                }
             )
         }
     ) { paddingValues ->
         AdaptiveContentWidth(maxWidth = 1200.dp) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            DateNavigator(
-                state = state,
-                onPrevious = { onEvent(TodayInHistoryUiEvent.OnPreviousDay) },
-                onNext = { onEvent(TodayInHistoryUiEvent.OnNextDay) },
-                onJumpToToday = { onEvent(TodayInHistoryUiEvent.OnJumpToToday) },
-                onRefresh = { onEvent(TodayInHistoryUiEvent.OnRefresh) },
-                onLongPressDate = { onEvent(TodayInHistoryUiEvent.OnShowDatePicker(true)) }
-            )
-
-            SourceBanner(
-                state = state,
-                onConfigureKey = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(true)) }
-            )
-
-            PullToRefreshBox(
-                isRefreshing = state.isLoading,
-                onRefresh = { onEvent(TodayInHistoryUiEvent.OnRefresh) },
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .navigationBarsPadding()
+                    .padding(paddingValues)
             ) {
-                when (val loadState = state.loadState) {
-                    is HistoryLoadState.Loading -> LoadingState()
-                    is HistoryLoadState.Success -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 8.dp,
-                            bottom = 28.dp
-                        )
-                    ) {
-                        itemsIndexed(
-                            items = loadState.day.events,
-                            key = { index, event ->
-                                TodayInHistoryViewModel.eventKey(index, event)
-                            }
-                        ) { index, event ->
-                            val key = TodayInHistoryViewModel.eventKey(index, event)
-                            TimelineEventItem(
-                                event = event,
-                                index = index,
-                                expanded = state.expandedEventKeys.contains(key),
-                                isFirst = index == 0,
-                                isLast = index == loadState.day.events.lastIndex,
-                                onToggle = {
-                                    onEvent(TodayInHistoryUiEvent.OnToggleEventExpanded(key))
-                                },
-                                onImageClick = {
-                                    previewIndex = imageEvents.indexOf(event)
-                                }
+                DateNavigator(
+                    state = state,
+                    onPrevious = { onEvent(TodayInHistoryUiEvent.OnPreviousDay) },
+                    onNext = { onEvent(TodayInHistoryUiEvent.OnNextDay) },
+                    onJumpToToday = { onEvent(TodayInHistoryUiEvent.OnJumpToToday) },
+                    onRefresh = { onEvent(TodayInHistoryUiEvent.OnRefresh) },
+                    onLongPressDate = { onEvent(TodayInHistoryUiEvent.OnShowDatePicker(true)) }
+                )
+
+                SourceBanner(
+                    state = state,
+                    onConfigureKey = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(true)) }
+                )
+
+                PullToRefreshBox(
+                    isRefreshing = state.isLoading,
+                    onRefresh = { onEvent(TodayInHistoryUiEvent.OnRefresh) },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
+                ) {
+                    when (val loadState = state.loadState) {
+                        is HistoryLoadState.Loading -> LoadingState()
+                        is HistoryLoadState.Success -> LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(
+                                start = spacing.pageMargin,
+                                end = spacing.pageMargin,
+                                top = spacing.gutterSm,
+                                bottom = spacing.gutterXl
                             )
+                        ) {
+                            itemsIndexed(
+                                items = loadState.day.events,
+                                key = { index, event ->
+                                    TodayInHistoryViewModel.eventKey(index, event)
+                                }
+                            ) { index, event ->
+                                val key = TodayInHistoryViewModel.eventKey(index, event)
+                                TimelineEventItem(
+                                    event = event,
+                                    index = index,
+                                    expanded = state.expandedEventKeys.contains(key),
+                                    isFirst = index == 0,
+                                    isLast = index == loadState.day.events.lastIndex,
+                                    onToggle = {
+                                        onEvent(TodayInHistoryUiEvent.OnToggleEventExpanded(key))
+                                    },
+                                    onImageClick = {
+                                        previewIndex = imageEvents.indexOf(event)
+                                    }
+                                )
+                            }
                         }
+
+                        is HistoryLoadState.Empty -> TimelineEmptyState(
+                            title = stringResource(R.string.history_empty_title),
+                            description = stringResource(
+                                R.string.history_empty_desc,
+                                state.month,
+                                state.day
+                            ),
+                            icon = Icons.Rounded.EventBusy,
+                            action = {
+                                KlickButton(
+                                    text = stringResource(R.string.history_empty_action),
+                                    onClick = { onEvent(TodayInHistoryUiEvent.OnPreviousDay) },
+                                    variant = KlickButtonVariant.Primary
+                                )
+                            }
+                        )
+
+                        is HistoryLoadState.Error -> TimelineEmptyState(
+                            title = stringResource(R.string.history_error_title),
+                            description = stringResource(loadState.messageRes),
+                            icon = Icons.Rounded.ErrorOutline,
+                            accent = KlickAccent.Coral,
+                            action = {
+                                Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                                    KlickButton(
+                                        text = stringResource(R.string.history_retry),
+                                        onClick = { onEvent(TodayInHistoryUiEvent.OnRetry) },
+                                        variant = KlickButtonVariant.Primary,
+                                        leadingIcon = Icons.Rounded.Refresh
+                                    )
+                                    KlickButton(
+                                        text = stringResource(R.string.history_api_key_label),
+                                        onClick = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(true)) },
+                                        variant = KlickButtonVariant.Surface
+                                    )
+                                }
+                            }
+                        )
+
+                        is HistoryLoadState.Idle -> LoadingState()
                     }
-                    is HistoryLoadState.Empty -> TimelineEmptyState(
-                        title = stringResource(R.string.history_empty_title),
-                        description = stringResource(
-                            R.string.history_empty_desc,
-                            state.month,
-                            state.day
-                        ),
-                        icon = Icons.Rounded.EventBusy,
-                        action = {
-                            FilledTonalButton(
-                                onClick = { onEvent(TodayInHistoryUiEvent.OnPreviousDay) },
-                                shape = PillShape
-                            ) {
-                                Text(stringResource(R.string.history_empty_action))
-                            }
-                        }
-                    )
-                    is HistoryLoadState.Error -> TimelineEmptyState(
-                        title = stringResource(R.string.history_error_title),
-                        description = stringResource(loadState.messageRes),
-                        icon = Icons.Rounded.ErrorOutline,
-                        action = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(
-                                    onClick = { onEvent(TodayInHistoryUiEvent.OnRetry) },
-                                    shape = PillShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary
-                                    )
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Refresh,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(stringResource(R.string.history_retry))
-                                }
-                                OutlinedButton(
-                                    onClick = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(true)) },
-                                    shape = PillShape,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                    )
-                                ) {
-                                    Text(stringResource(R.string.history_api_key_label))
-                                }
-                            }
-                        }
-                    )
-                    is HistoryLoadState.Idle -> LoadingState()
                 }
             }
         }
-            }
-}
+    }
 }
 
 @Composable
 private fun LoadingState(modifier: Modifier = Modifier) {
+    val spacing = KlickTheme.spacing
+
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(
-                color = MaterialTheme.colorScheme.primary,
-                strokeWidth = 3.dp
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Text(
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+        ) {
+            KlickLoadingIndicator(accent = KlickAccent.Blue)
+            KlickText(
                 text = stringResource(R.string.history_loading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.BodyMedium,
+                muted = true
             )
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DateNavigator(
     state: TodayInHistoryUiState,
@@ -371,101 +327,89 @@ private fun DateNavigator(
     onLongPressDate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterXs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
     ) {
-        Surface(
-            shape = PillShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-        ) {
-            IconButton(onClick = onPrevious, modifier = Modifier.size(42.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.ChevronLeft,
-                    contentDescription = stringResource(R.string.history_previous_day),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
+        KlickIconButton(
+            icon = Icons.Rounded.ChevronLeft,
+            contentDescription = stringResource(R.string.history_previous_day),
+            size = 42.dp,
+            shape = CircleShape,
+            backgroundColor = colors.surface,
+            onClick = onPrevious
+        )
 
-        Surface(
-            modifier = Modifier
-                .weight(1f)
-                .clip(PillShape)
-                .combinedClickable(
-                    onClick = { if (!state.isToday) onJumpToToday() },
-                    onLongClick = onLongPressDate
-                ),
-            shape = PillShape,
-            color = MaterialTheme.colorScheme.primaryContainer
+        val centerBg = colors.accentYellow
+        val centerFg = colors.contentColorFor(centerBg)
+        KlickSurface(
+            modifier = Modifier.weight(1f),
+            shape = CircleShape,
+            backgroundColor = centerBg,
+            contentColor = centerFg,
+            borderColor = colors.outlineAccent,
+            onClick = { if (!state.isToday) onJumpToToday() },
+            onLongClick = onLongPressDate,
+            contentPadding = PaddingValues(horizontal = spacing.gutterMd, vertical = spacing.gutterSm)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Today,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = centerFg,
                     modifier = Modifier.size(17.dp)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(spacing.gutterSm))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
+                    KlickText(
                         text = stringResource(
                             R.string.history_date_label,
                             state.month,
                             state.day
                         ),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        style = KlickTextStyle.LabelLarge,
+                        color = centerFg
                     )
-                    Text(
+                    KlickText(
                         text = if (state.isToday) {
                             stringResource(R.string.history_long_press_to_pick)
                         } else {
                             stringResource(R.string.history_tap_to_today)
                         },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                        style = KlickTextStyle.LabelSmall,
+                        color = centerFg.copy(alpha = 0.78f)
                     )
                 }
             }
         }
 
-        Surface(
-            shape = PillShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-        ) {
-            IconButton(onClick = onNext, modifier = Modifier.size(42.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = stringResource(R.string.history_next_day),
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-        }
+        KlickIconButton(
+            icon = Icons.Rounded.ChevronRight,
+            contentDescription = stringResource(R.string.history_next_day),
+            size = 42.dp,
+            shape = CircleShape,
+            backgroundColor = colors.surface,
+            onClick = onNext
+        )
 
-        Surface(
-            shape = PillShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-        ) {
-            IconButton(onClick = onRefresh, modifier = Modifier.size(42.dp)) {
-                Icon(
-                    imageVector = Icons.Rounded.Refresh,
-                    contentDescription = stringResource(R.string.history_refresh),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+        KlickIconButton(
+            icon = Icons.Rounded.Refresh,
+            contentDescription = stringResource(R.string.history_refresh),
+            size = 42.dp,
+            shape = CircleShape,
+            backgroundColor = colors.accentBlue,
+            onClick = onRefresh
+        )
     }
 }
 
@@ -475,6 +419,8 @@ private fun SourceBanner(
     onConfigureKey: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val loadState = state.loadState
     if (loadState !is HistoryLoadState.Success) return
 
@@ -484,14 +430,14 @@ private fun SourceBanner(
     val icon: ImageVector
     val text: String
     val containerColor = when {
-        isPrimary -> MaterialTheme.colorScheme.primaryContainer
-        state.showApiKeyConfigured -> MaterialTheme.colorScheme.tertiaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+        isPrimary -> colors.accentMint.copy(alpha = 0.22f)
+        state.showApiKeyConfigured -> colors.accentYellow.copy(alpha = 0.25f)
+        else -> colors.surface
     }
-    val contentColor = when {
-        isPrimary -> MaterialTheme.colorScheme.onPrimaryContainer
-        state.showApiKeyConfigured -> MaterialTheme.colorScheme.onTertiaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    val badgeAccent = when {
+        isPrimary -> KlickAccent.Mint
+        state.showApiKeyConfigured -> KlickAccent.Yellow
+        else -> KlickAccent.Blue
     }
 
     when {
@@ -513,37 +459,37 @@ private fun SourceBanner(
         }
     }
 
-    Surface(
+    KlickSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = !state.showApiKeyConfigured, onClick = onConfigureKey),
-        shape = RoundedCornerShape(16.dp),
-        color = containerColor
+            .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterXs),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = containerColor,
+        borderColor = colors.outline,
+        shadowEnabled = false,
+        onClick = if (!state.showApiKeyConfigured) onConfigureKey else null,
+        contentPadding = PaddingValues(horizontal = spacing.gutterMd, vertical = spacing.gutterSm)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = contentColor,
+                tint = colors.onSurface,
                 modifier = Modifier.size(16.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
+            Spacer(modifier = Modifier.width(spacing.gutterSm))
+            KlickText(
                 text = text,
-                style = MaterialTheme.typography.labelMedium,
-                color = contentColor,
+                style = KlickTextStyle.LabelMedium,
+                color = colors.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            Text(
+            KlickStatusBadge(
                 text = stringResource(R.string.history_events_count, loadState.day.totalCount),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = contentColor
+                accent = badgeAccent
             )
         }
     }
@@ -551,17 +497,21 @@ private fun SourceBanner(
 
 @Composable
 private fun HistoryDatePickerDialog(
+    visible: Boolean,
     initialMonth: Int,
     initialDay: Int,
     onConfirm: (month: Int, day: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val spacing = KlickTheme.spacing
     val monthOptions = remember { (1..12).map { it.toString() } }
     val dayOptions = remember(initialMonth) {
         (1..daysInMonth(initialMonth)).map { it.toString() }
     }
-    var monthIndex by remember { mutableIntStateOf((initialMonth - 1).coerceIn(0, 11)) }
-    var dayIndex by remember {
+    var monthIndex by remember(visible, initialMonth) {
+        mutableIntStateOf((initialMonth - 1).coerceIn(0, 11))
+    }
+    var dayIndex by remember(visible, initialMonth, initialDay) {
         mutableIntStateOf((initialDay - 1).coerceIn(0, daysInMonth(initialMonth) - 1))
     }
     var monthExpanded by remember { mutableStateOf(false) }
@@ -572,55 +522,36 @@ private fun HistoryDatePickerDialog(
         if (dayIndex > maxDay - 1) dayIndex = maxDay - 1
     }
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.history_date_picker_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+        title = stringResource(R.string.history_date_picker_title),
+        confirmText = stringResource(R.string.history_date_picker_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmAccent = KlickAccent.Blue,
+        onConfirm = { onConfirm(monthIndex + 1, dayIndex + 1) }
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+            DateUnitSelector(
+                label = stringResource(R.string.history_date_picker_month),
+                options = monthOptions,
+                selectedIndex = monthIndex,
+                expanded = monthExpanded,
+                onExpandedChange = { monthExpanded = it },
+                onSelect = { monthIndex = it },
+                modifier = Modifier.weight(1f)
             )
-        },
-        text = {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                DateUnitSelector(
-                    label = stringResource(R.string.history_date_picker_month),
-                    options = monthOptions,
-                    selectedIndex = monthIndex,
-                    expanded = monthExpanded,
-                    onExpandedChange = { monthExpanded = it },
-                    onSelect = { monthIndex = it },
-                    modifier = Modifier.weight(1f)
-                )
-                DateUnitSelector(
-                    label = stringResource(R.string.history_date_picker_day),
-                    options = dayOptions,
-                    selectedIndex = dayIndex,
-                    expanded = dayExpanded,
-                    onExpandedChange = { dayExpanded = it },
-                    onSelect = { dayIndex = it },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(monthIndex + 1, dayIndex + 1) },
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text(stringResource(R.string.history_date_picker_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
-        },
-        shape = ToolCardShape
-    )
+            DateUnitSelector(
+                label = stringResource(R.string.history_date_picker_day),
+                options = dayOptions,
+                selectedIndex = dayIndex,
+                expanded = dayExpanded,
+                onExpandedChange = { dayExpanded = it },
+                onSelect = { dayIndex = it },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
 }
 
 @Composable
@@ -633,55 +564,55 @@ private fun DateUnitSelector(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+
     Box(modifier = modifier) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .clickable { onExpandedChange(true) },
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+        KlickSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = KlickTheme.shapes.medium,
+            backgroundColor = colors.surface,
+            borderColor = colors.outline,
+            onClick = { onExpandedChange(true) },
+            contentPadding = PaddingValues(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp)
         ) {
             Row(
-                modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
+                    KlickText(
                         text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true
                     )
-                    Text(
+                    KlickText(
                         text = options.getOrElse(selectedIndex) { "" },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = KlickTextStyle.TitleMedium,
+                        color = colors.onSurface
                     )
                 }
                 Icon(
                     imageVector = Icons.Rounded.ArrowDropDown,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = colors.onSurfaceMuted
                 )
             }
         }
 
-        DropdownMenu(
+        KlickPopupMenu(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ) {
-            options.forEachIndexed { index, text ->
-                DropdownMenuItem(
-                    text = { Text(text) },
-                    onClick = {
-                        onSelect(index)
-                        onExpandedChange(false)
-                    }
+            entries = options.mapIndexed { index, text ->
+                KlickPopupMenuEntry.Item(
+                    label = text,
+                    highlighted = index == selectedIndex,
+                    onClick = { onSelect(index) }
                 )
-            }
-        }
+            },
+            minWidth = 100.dp,
+            maxHeight = 260.dp,
+            accent = KlickAccent.Blue
+        )
     }
 }
 
@@ -693,129 +624,134 @@ private fun daysInMonth(month: Int): Int = when (month) {
 
 @Composable
 private fun ShowApiKeyDialog(
+    visible: Boolean,
     configured: Boolean,
     onSave: (String) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
     onOpenConsole: () -> Unit
 ) {
-    var keyInput by remember { mutableStateOf("") }
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    var keyInput by remember(visible) { mutableStateOf("") }
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.history_api_key_dialog_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+        title = stringResource(R.string.history_api_key_dialog_title),
+        confirmText = stringResource(R.string.history_api_key_save),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmEnabled = keyInput.isNotBlank(),
+        onConfirm = { onSave(keyInput) },
+        footer = if (configured) {
+            {
+                KlickButton(
+                    text = stringResource(R.string.history_api_key_clear),
+                    variant = KlickButtonVariant.Destructive,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    onClick = onClear
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                KlickButton(
+                    text = stringResource(R.string.dialog_cancel),
+                    variant = KlickButtonVariant.Surface,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    onClick = onDismiss
+                )
+                KlickButton(
+                    text = stringResource(R.string.history_api_key_save),
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Yellow,
+                    enabled = keyInput.isNotBlank(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    onClick = { onSave(keyInput) }
+                )
+            }
+        } else {
+            null
+        }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+            KlickText(
+                text = stringResource(R.string.history_api_key_dialog_desc),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
             )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.history_api_key_dialog_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
 
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(onClick = onOpenConsole)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.history_api_key_get),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = keyInput,
-                    onValueChange = { keyInput = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.history_api_key_label)) },
-                    placeholder = { Text(stringResource(R.string.history_api_key_hint)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done
+            KlickSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onOpenConsole
                     ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        focusedLabelColor = MaterialTheme.colorScheme.primary,
-                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                )
-
-                Text(
-                    text = stringResource(
-                        if (configured) R.string.history_api_key_status_on
-                        else R.string.history_api_key_status_off
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (configured) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(keyInput) },
-                shape = PillShape,
-                enabled = keyInput.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
+                shape = KlickTheme.shapes.medium,
+                backgroundColor = colors.canvas,
+                borderColor = colors.outline,
+                shadowEnabled = false,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
             ) {
-                Text(stringResource(R.string.history_api_key_save))
-            }
-        },
-        dismissButton = {
-            Row {
-                if (configured) {
-                    TextButton(onClick = onClear) {
-                        Text(
-                            text = stringResource(R.string.history_api_key_clear),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.dialog_cancel))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                        contentDescription = null,
+                        tint = colors.accentBlue,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(spacing.gutterSm))
+                    KlickText(
+                        text = stringResource(R.string.history_api_key_get),
+                        style = KlickTextStyle.LabelMedium,
+                        color = colors.accentBlue
+                    )
                 }
             }
-        },
-        shape = ToolCardShape
-    )
+
+            KlickTextField(
+                value = keyInput,
+                onValueChange = { keyInput = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.history_api_key_label),
+                placeholder = stringResource(R.string.history_api_key_hint),
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done
+                )
+            )
+
+            KlickStatusBadge(
+                text = stringResource(
+                    if (configured) R.string.history_api_key_status_on
+                    else R.string.history_api_key_status_off
+                ),
+                accent = if (configured) KlickAccent.Mint else KlickAccent.Yellow,
+                showDot = configured
+            )
+        }
+    }
+}
+
+private fun resolveHistoryToastTone(messageRes: Int): KlickToastTone = when (messageRes) {
+    R.string.history_key_saved,
+    R.string.history_key_cleared -> KlickToastTone.Success
+
+    R.string.history_error_missing_key,
+    R.string.history_error_invalid_key,
+    R.string.history_error_quota,
+    R.string.history_error_network,
+    R.string.history_error_parse,
+    R.string.history_error_server -> KlickToastTone.Error
+
+    else -> KlickToastTone.Default
 }
 
 private fun openWebPage(context: android.content.Context, url: String) {
     try {
         val intent = CustomTabsIntent.Builder().build()
         intent.launchUrl(context, Uri.parse(url))
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         try {
             context.startActivity(
                 Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {

@@ -1,30 +1,24 @@
 package com.nanami.koishi.feature.tools.bmi_calculator.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.feature.tools.bmi_calculator.engine.BmiCategory
 
 @Composable
@@ -33,43 +27,63 @@ fun BmiScaleGauge(
     category: BmiCategory,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val elevation = KlickTheme.elevation
     val bandColors = rememberBmiBandColors()
 
     Column(modifier = modifier) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val thumbSize = 20.dp
-            val maxTravel = (maxWidth - thumbSize).coerceAtLeast(0.dp)
-            val thumbOffset = (maxWidth * fraction - thumbSize / 2)
-                .coerceIn(0.dp, maxTravel)
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+        ) {
+            val categories = BmiCategory.entries
+            val gapPx = 4.dp.toPx()
+            val barHeightPx = 12.dp.toPx()
+            val barTopPx = (size.height - barHeightPx) / 2f
+            val cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+            val borderStroke = Stroke(width = elevation.borderWidth.toPx())
+            val segmentWidth = ((size.width - gapPx * (categories.size - 1)) / categories.size)
+                .coerceAtLeast(1f)
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxWidth()
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(7.dp))
-            ) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    BmiCategory.entries.forEach { item ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .padding(horizontal = 1.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(bandColors.of(item).copy(alpha = 0.32f))
-                        )
-                    }
-                }
+            categories.forEachIndexed { index, item ->
+                val left = index * (segmentWidth + gapPx)
+                val bandColor = bandColors.of(item)
+                drawRoundRect(
+                    color = bandColor.copy(alpha = 0.42f),
+                    topLeft = Offset(left, barTopPx),
+                    size = Size(segmentWidth, barHeightPx),
+                    cornerRadius = cornerRadius
+                )
+                drawRoundRect(
+                    color = colors.outline,
+                    topLeft = Offset(left, barTopPx),
+                    size = Size(segmentWidth, barHeightPx),
+                    cornerRadius = cornerRadius,
+                    style = borderStroke
+                )
             }
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = thumbOffset)
-                    .size(thumbSize)
-                    .background(MaterialTheme.colorScheme.surface, CircleShape)
-                    .border(4.dp, bandColors.of(category), CircleShape)
+            val thumbRadius = 9.dp.toPx()
+            val thumbCenterX = (size.width * fraction).coerceIn(thumbRadius, (size.width - thumbRadius).coerceAtLeast(thumbRadius))
+            val thumbCenter = Offset(thumbCenterX, size.height / 2f)
+
+            drawCircle(
+                color = colors.surface,
+                radius = thumbRadius,
+                center = thumbCenter
+            )
+            drawCircle(
+                color = bandColors.of(category),
+                radius = thumbRadius - 2.dp.toPx(),
+                center = thumbCenter,
+                style = Stroke(width = 3.5.dp.toPx())
+            )
+            drawCircle(
+                color = colors.outline,
+                radius = thumbRadius,
+                center = thumbCenter,
+                style = borderStroke
             )
         }
 
@@ -80,10 +94,10 @@ fun BmiScaleGauge(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             BmiCategory.entries.forEach { item ->
-                Text(
+                KlickText(
                     text = stringResource(item.labelRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = KlickTextStyle.LabelSmall,
+                    color = if (item == category) colors.onSurface else colors.onSurfaceMuted,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     modifier = Modifier.weight(1f)

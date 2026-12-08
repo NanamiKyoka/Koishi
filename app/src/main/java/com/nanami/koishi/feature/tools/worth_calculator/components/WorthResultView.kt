@@ -1,52 +1,46 @@
 package com.nanami.koishi.feature.tools.worth_calculator.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Functions
-import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.composite.KlickKeyValueRow
+import com.nanami.klickui.components.composite.KlickKeyValueTable
+import com.nanami.klickui.components.composite.KlickResultCard
+import com.nanami.klickui.components.composite.KlickStatCard
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.ToolCardShape
 import com.nanami.koishi.feature.tools.worth_calculator.WorthCalculatorUiState
 import com.nanami.koishi.feature.tools.worth_calculator.engine.WorthAssessmentLevel
 import com.nanami.koishi.feature.tools.worth_calculator.engine.WorthRecord
@@ -62,6 +56,8 @@ fun WorthResultView(
     onBackToForm: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val record = state.activeDetailRecord
     val result = state.result
 
@@ -94,245 +90,128 @@ fun WorthResultView(
         record?.timestamp?.let { dateFormat.format(Date(it)) }
     }
 
-    val badgeColor by animateColorAsState(
-        targetValue = when (assessment) {
-            WorthAssessmentLevel.TERRIBLE -> MaterialTheme.colorScheme.error
-            WorthAssessmentLevel.POOR -> MaterialTheme.colorScheme.errorContainer
-            WorthAssessmentLevel.AVERAGE -> MaterialTheme.colorScheme.tertiary
-            WorthAssessmentLevel.GOOD -> MaterialTheme.colorScheme.primary
-            WorthAssessmentLevel.GREAT -> MaterialTheme.colorScheme.primaryContainer
-            WorthAssessmentLevel.EXCELLENT, WorthAssessmentLevel.PERFECT -> MaterialTheme.colorScheme.secondary
-        },
-        label = "badgeColor"
-    )
+    val assessmentAccent = assessment.toKlickAccent()
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(spacing.pageMargin),
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = ToolCardShape,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+        if (record != null) {
+            KlickSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = KlickTheme.shapes.medium,
+                backgroundColor = colors.surface,
+                borderColor = colors.outline,
+                contentPadding = PaddingValues(horizontal = spacing.gutterLg, vertical = spacing.gutterMd)
             ) {
-                if (record != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = record.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        recordTimeText?.let {
-                            Text(
-                                text = stringResource(R.string.worth_record_time_format, it),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                }
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.worth_score_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "${stringResource(R.string.worth_input_salary)}: $salaryDisplay",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = badgeColor.copy(alpha = 0.15f),
-                        contentColor = badgeColor
-                    ) {
-                        Text(
-                            text = stringResource(assessment.titleRes),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    KlickText(
+                        text = record.title,
+                        style = KlickTextStyle.TitleMedium,
+                        color = colors.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    recordTimeText?.let {
+                        KlickText(
+                            text = stringResource(R.string.worth_record_time_format, it),
+                            style = KlickTextStyle.LabelSmall,
+                            muted = true
                         )
                     }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = String.format(Locale.US, "%.2f", score),
-                        style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(assessment.summaryRes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    ResultMetricChip(
-                        icon = Icons.Rounded.Payments,
-                        label = stringResource(R.string.worth_metric_daily_salary),
-                        value = dailySalaryText,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ResultMetricChip(
-                        icon = Icons.Rounded.CalendarMonth,
-                        label = stringResource(R.string.worth_metric_annual_days),
-                        value = workingDaysText,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ResultMetricChip(
-                        icon = Icons.Rounded.Schedule,
-                        label = stringResource(R.string.worth_metric_effective_hours),
-                        value = effectiveHoursText,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
         }
 
-        Card(
+        KlickStatCard(
+            title = stringResource(R.string.worth_score_title),
+            value = String.format(Locale.US, "%.2f", score),
+            subtitle = "${stringResource(assessment.summaryRes)} · ${stringResource(R.string.worth_input_salary)}: $salaryDisplay",
+            trendLabel = stringResource(assessment.titleRes),
+            trendAccent = assessmentAccent,
+            icon = Icons.Rounded.Functions,
+            accent = assessmentAccent,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = ToolCardShape,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            )
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Functions,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.worth_factors_breakdown),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    FactorItem(
-                        label = stringResource(R.string.worth_factor_env),
-                        value = "${String.format(Locale.US, "%.2f", envFactor)}x",
-                        modifier = Modifier.weight(1f)
-                    )
-                    FactorItem(
-                        label = stringResource(R.string.worth_factor_edu),
-                        value = "${String.format(Locale.US, "%.2f", eduFactor)}x",
-                        modifier = Modifier.weight(1f)
-                    )
-                    FactorItem(
-                        label = stringResource(R.string.worth_factor_exp),
-                        value = "${String.format(Locale.US, "%.2f", expMultiplier)}x",
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            KlickStatCard(
+                title = stringResource(R.string.worth_metric_daily_salary),
+                value = dailySalaryText,
+                icon = Icons.Rounded.Payments,
+                accent = KlickAccent.Mint,
+                modifier = Modifier.weight(1f)
+            )
+            KlickStatCard(
+                title = stringResource(R.string.worth_metric_annual_days),
+                value = workingDaysText,
+                icon = Icons.Rounded.CalendarMonth,
+                accent = KlickAccent.Blue,
+                modifier = Modifier.weight(1f)
+            )
         }
+
+        KlickKeyValueTable(
+            title = stringResource(R.string.worth_factors_breakdown),
+            rows = listOf(
+                KlickKeyValueRow(
+                    key = stringResource(R.string.worth_metric_effective_hours),
+                    value = effectiveHoursText
+                ),
+                KlickKeyValueRow(
+                    key = stringResource(R.string.worth_factor_env),
+                    value = "${String.format(Locale.US, "%.2f", envFactor)}x"
+                ),
+                KlickKeyValueRow(
+                    key = stringResource(R.string.worth_factor_edu),
+                    value = "${String.format(Locale.US, "%.2f", eduFactor)}x"
+                ),
+                KlickKeyValueRow(
+                    key = stringResource(R.string.worth_factor_exp),
+                    value = "${String.format(Locale.US, "%.2f", expMultiplier)}x"
+                )
+            )
+        )
 
         if (adviceList.isNotEmpty()) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = ToolCardShape,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
+            KlickResultCard(
+                title = stringResource(R.string.worth_analysis_advice_title)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                adviceList.forEachIndexed { index, adviceRes ->
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = spacing.gutterXs),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lightbulb,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 6.dp)
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(colors.accentElectricPurple)
+                                .border(1.dp, colors.outline, CircleShape)
                         )
-                        Text(
-                            text = stringResource(R.string.worth_analysis_advice_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                        KlickText(
+                            text = stringResource(adviceRes),
+                            style = KlickTextStyle.BodyMedium,
+                            color = colors.onSurface
                         )
                     }
-
-                    adviceList.forEach { adviceRes ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 8.dp)
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                            )
-                            Text(
-                                text = stringResource(adviceRes),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 20.sp
-                            )
-                        }
+                    if (index < adviceList.lastIndex) {
+                        KlickDivider(
+                            thickness = 1.dp,
+                            color = colors.outline.copy(alpha = 0.16f)
+                        )
                     }
                 }
             }
@@ -340,172 +219,52 @@ fun WorthResultView(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
         ) {
             if (record == null) {
-                Button(
+                KlickButton(
+                    text = stringResource(R.string.worth_save_record),
                     onClick = onSaveClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.BookmarkAdd,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.worth_save_record),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                OutlinedButton(
+                    variant = KlickButtonVariant.Primary,
+                    leadingIcon = Icons.Rounded.BookmarkAdd,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                KlickButton(
+                    text = stringResource(R.string.worth_recalculate),
                     onClick = onBackToForm,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Tune,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.worth_recalculate),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    variant = KlickButtonVariant.Surface,
+                    leadingIcon = Icons.Rounded.Tune,
+                    modifier = Modifier.fillMaxWidth()
+                )
             } else {
-                Button(
+                KlickButton(
+                    text = stringResource(R.string.worth_apply_to_form),
                     onClick = { onApplyRecord(record) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.EditNote,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.worth_apply_to_form),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                OutlinedButton(
+                    variant = KlickButtonVariant.Primary,
+                    leadingIcon = Icons.Rounded.EditNote,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                KlickButton(
+                    text = stringResource(R.string.worth_back_to_form),
                     onClick = onBackToForm,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.worth_back_to_form),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    variant = KlickButtonVariant.Surface,
+                    leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(spacing.gutterLg))
     }
 }
 
-@Composable
-private fun ResultMetricChip(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
+fun WorthAssessmentLevel.toKlickAccent(): KlickAccent = when (this) {
+    WorthAssessmentLevel.TERRIBLE,
+    WorthAssessmentLevel.POOR -> KlickAccent.Coral
 
-@Composable
-private fun FactorItem(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
+    WorthAssessmentLevel.AVERAGE -> KlickAccent.Yellow
+    WorthAssessmentLevel.GOOD -> KlickAccent.Blue
+    WorthAssessmentLevel.GREAT -> KlickAccent.Mint
+    WorthAssessmentLevel.EXCELLENT,
+    WorthAssessmentLevel.PERFECT -> KlickAccent.ElectricPurple
 }
