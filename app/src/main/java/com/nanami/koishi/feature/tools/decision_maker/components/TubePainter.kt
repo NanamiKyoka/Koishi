@@ -1,6 +1,5 @@
 package com.nanami.koishi.feature.tools.decision_maker.components
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
@@ -11,8 +10,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.theme.KlickTheme
 
 internal data class TubePalette(
     val facetFront: Color,
@@ -40,26 +40,26 @@ internal data class TubePalette(
 
 @Composable
 internal fun rememberTubePalette(): TubePalette {
-    val scheme = MaterialTheme.colorScheme
-    return remember(scheme) {
-        val dark = scheme.surface.luminance() < 0.5f
+    val colors = KlickTheme.colors
+    return remember(colors) {
+        val dark = colors.isDark
         TubePalette(
-            facetFront = scheme.surfaceContainerHighest,
-            facetLeft = scheme.surfaceContainerHigh,
-            facetRight = scheme.surfaceContainer,
-            plinthFront = scheme.surfaceContainerHigh,
-            plinthLeft = scheme.surfaceContainer,
-            plinthRight = scheme.surfaceContainerLow,
-            chamfer = scheme.surfaceContainer,
-            capTop = scheme.surfaceContainerHigh,
-            capBottom = scheme.surfaceContainerHighest,
-            capEdge = scheme.outlineVariant.copy(alpha = 0.65f),
-            edgeLine = scheme.outlineVariant.copy(alpha = 0.55f),
-            bandFill = scheme.primaryContainer,
-            bandStroke = scheme.primary.copy(alpha = 0.85f),
-            cavityTop = Color.Black.copy(alpha = if (dark) 0.68f else 0.36f),
-            cavityBottom = Color.Black.copy(alpha = if (dark) 0.46f else 0.18f),
-            cavityRim = scheme.outlineVariant.copy(alpha = if (dark) 0.45f else 0.65f),
+            facetFront = colors.surface,
+            facetLeft = lerp(colors.surface, colors.canvas, 0.35f),
+            facetRight = lerp(colors.surface, colors.canvas, 0.65f),
+            plinthFront = colors.surface,
+            plinthLeft = lerp(colors.surface, colors.canvas, 0.4f),
+            plinthRight = colors.canvas,
+            chamfer = lerp(colors.surface, colors.canvas, 0.5f),
+            capTop = colors.canvas,
+            capBottom = colors.surface,
+            capEdge = colors.outline,
+            edgeLine = colors.outline,
+            bandFill = colors.accentYellow,
+            bandStroke = colors.outline,
+            cavityTop = Color.Black.copy(alpha = if (dark) 0.72f else 0.38f),
+            cavityBottom = Color.Black.copy(alpha = if (dark) 0.48f else 0.2f),
+            cavityRim = colors.outline,
             stickBody = if (dark) Color(0xFFF2E8D6) else Color(0xFFFCF8EF),
             stickEdge = if (dark) Color(0xFFC8B79A) else Color(0xFFDED1B8),
             stickTip = if (dark) Color(0xFFDE6A55) else Color(0xFFC0392B),
@@ -81,7 +81,7 @@ internal fun DrawScope.drawOmikujiTube(geometry: HexTubeGeometry, palette: TubeP
         Triple(TubeFacet.RIGHT, palette.facetRight, palette.plinthRight)
     )
 
-    facets.forEach { (facet, bodyColor, plinthColor) ->
+    facets.forEach { (facet, bodyColor, _) ->
         drawPath(
             path = geometry.facetQuad(facet, 0f, geometry.bodyHeight, edgeOverlap = FACET_SEAM_OVERLAP),
             color = bodyColor

@@ -4,11 +4,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.BrandingWatermark
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.DataObject
+import androidx.compose.material.icons.rounded.Difference
 import androidx.compose.material.icons.rounded.EmojiEmotions
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.FindReplace
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Flare
 import androidx.compose.material.icons.rounded.Gif
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.GridView
@@ -18,9 +25,12 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.LocalPostOffice
 import androidx.compose.material.icons.rounded.MonitorWeight
+import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material.icons.rounded.Wallpaper
 import com.nanami.koishi.R
@@ -71,6 +81,14 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_mirage_tank_name,
                 descriptionRes = R.string.tool_mirage_tank_desc,
                 icon = Icons.Rounded.Contrast,
+                category = ToolCategory.IMAGE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),            ToolItem(
+                id = "prism_tank",
+                nameRes = R.string.tool_prism_tank_name,
+                descriptionRes = R.string.tool_prism_tank_desc,
+                icon = Icons.Rounded.Flare,
                 category = ToolCategory.IMAGE_APPS,
                 isFavorite = false,
                 hasDot = true
@@ -157,10 +175,91 @@ class InMemoryToolRepository : ToolRepository {
                 hasDot = true
             ),
             ToolItem(
+                id = "json_formatter",
+                nameRes = R.string.tool_json_formatter_name,
+                descriptionRes = R.string.tool_json_formatter_desc,
+                icon = Icons.Rounded.DataObject,
+                category = ToolCategory.TEXT_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "text_encoding",
+                nameRes = R.string.tool_text_encoding_name,
+                descriptionRes = R.string.tool_text_encoding_desc,
+                icon = Icons.Rounded.SwapHoriz,
+                category = ToolCategory.TEXT_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "text_hash",
+                nameRes = R.string.tool_text_hash_name,
+                descriptionRes = R.string.tool_text_hash_desc,
+                icon = Icons.Rounded.Fingerprint,
+                category = ToolCategory.TEXT_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "regex_tool",
+                nameRes = R.string.tool_regex_tool_name,
+                descriptionRes = R.string.tool_regex_tool_desc,
+                icon = Icons.Rounded.FindReplace,
+                category = ToolCategory.TEXT_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "text_process",
+                nameRes = R.string.tool_text_process_name,
+                descriptionRes = R.string.tool_text_process_desc,
+                icon = Icons.Rounded.TextFields,
+                category = ToolCategory.TEXT_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "text_diff",
+                nameRes = R.string.tool_text_diff_name,
+                descriptionRes = R.string.tool_text_diff_desc,
+                icon = Icons.Rounded.Difference,
+                category = ToolCategory.TEXT_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "password_generator",
+                nameRes = R.string.tool_password_generator_name,
+                descriptionRes = R.string.tool_password_generator_desc,
+                icon = Icons.Rounded.Password,
+                category = ToolCategory.TEXT_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "compass",
+                nameRes = R.string.tool_compass_name,
+                descriptionRes = R.string.tool_compass_desc,
+                icon = Icons.Rounded.Explore,
+                category = ToolCategory.DEVICE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
                 id = "noise_meter",
                 nameRes = R.string.tool_noise_meter_name,
                 descriptionRes = R.string.tool_noise_meter_desc,
                 icon = Icons.Rounded.GraphicEq,
+                category = ToolCategory.DEVICE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "spirit_level",
+                nameRes = R.string.tool_spirit_level_name,
+                descriptionRes = R.string.tool_spirit_level_desc,
+                icon = Icons.Rounded.Straighten,
                 category = ToolCategory.DEVICE_APPS,
                 isFavorite = false,
                 hasDot = true
@@ -197,6 +296,24 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_currency_converter_name,
                 descriptionRes = R.string.tool_currency_converter_desc,
                 icon = Icons.Rounded.CurrencyExchange,
+                category = ToolCategory.CALCULATION,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "unit_converter",
+                nameRes = R.string.tool_unit_converter_name,
+                descriptionRes = R.string.tool_unit_converter_desc,
+                icon = Icons.Rounded.SwapHoriz,
+                category = ToolCategory.CALCULATION,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "date_time_calculator",
+                nameRes = R.string.tool_date_time_calculator_name,
+                descriptionRes = R.string.tool_date_time_calculator_desc,
+                icon = Icons.Rounded.CalendarMonth,
                 category = ToolCategory.CALCULATION,
                 isFavorite = false,
                 hasDot = true

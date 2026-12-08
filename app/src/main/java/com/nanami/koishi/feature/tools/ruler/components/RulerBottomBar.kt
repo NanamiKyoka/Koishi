@@ -1,19 +1,21 @@
 package com.nanami.koishi.feature.tools.ruler.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SquareFoot
 import androidx.compose.material.icons.rounded.Straighten
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickBottomBarItem
+import com.nanami.klickui.components.KlickFloatingBottomBar
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.ruler.RulerTargetMode
 
@@ -23,43 +25,37 @@ fun RulerBottomBar(
     onModeSelected: (RulerTargetMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    NavigationBar(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val items = listOf(
+        KlickBottomBarItem(
+            label = stringResource(R.string.ruler_straight_title),
+            icon = Icons.Rounded.Straighten
+        ),
+        KlickBottomBarItem(
+            label = stringResource(R.string.ruler_protractor_title),
+            icon = Icons.Rounded.SquareFoot
+        )
+    )
+    val selectedIndex = if (currentMode == RulerTargetMode.RULER) 0 else 1
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(58.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+            .navigationBarsPadding()
+            .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
+        contentAlignment = Alignment.Center
     ) {
-        NavigationBarItem(
-            selected = currentMode == RulerTargetMode.RULER,
-            onClick = { onModeSelected(RulerTargetMode.RULER) },
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.Straighten,
-                    contentDescription = null
+        KlickFloatingBottomBar(
+            items = items,
+            selectedIndex = selectedIndex,
+            onSelect = { index ->
+                onModeSelected(
+                    if (index == 0) RulerTargetMode.RULER else RulerTargetMode.PROTRACTOR
                 )
             },
-            label = {
-                Text(
-                    text = stringResource(R.string.ruler_straight_title),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
-        )
-        NavigationBarItem(
-            selected = currentMode == RulerTargetMode.PROTRACTOR,
-            onClick = { onModeSelected(RulerTargetMode.PROTRACTOR) },
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.SquareFoot,
-                    contentDescription = null
-                )
-            },
-            label = {
-                Text(
-                    text = stringResource(R.string.ruler_protractor_title),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
+            activeIndicatorColor = colors.accentMint,
+            modifier = Modifier.widthIn(max = 420.dp)
         )
     }
 }

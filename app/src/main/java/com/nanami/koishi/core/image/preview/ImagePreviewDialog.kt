@@ -1,13 +1,14 @@
 package com.nanami.koishi.core.image.preview
 
+import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -22,6 +23,7 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,11 +38,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,18 +59,31 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toBitmap
-import coil.ImageLoader
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastHost
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.rememberKlickToastHostState
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
+import com.nanami.koishi.R
+import com.nanami.koishi.core.data.cache.TempImageStore
 import com.nanami.koishi.core.util.AlbumFolders
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -92,7 +103,7 @@ import kotlin.math.min
 fun ImagePreviewDialog(
     images: List<Any>,
     initialIndex: Int = 0,
-    title: String = "图片预览",
+    title: String? = null,
     albumFolder: String = AlbumFolders.ROOT,
     showSaveButton: Boolean = true,
     onIndexChanged: ((Int) -> Unit)? = null,
@@ -104,6 +115,8 @@ fun ImagePreviewDialog(
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val dialogToastHost = rememberKlickToastHostState()
+    val resolvedTitle = title ?: stringResource(R.string.image_preview_title)
     val safeInitialIndex = initialIndex.coerceIn(0, images.size - 1)
     val pagerState = rememberPagerState(initialPage = safeInitialIndex) { images.size }
 
@@ -170,34 +183,29 @@ fun ImagePreviewDialog(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
+                    KlickIconButton(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.image_preview_close),
                         onClick = onDismissRequest,
+                        size = 40.dp,
+                        iconSize = 22.dp,
                         shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.5f),
-                        contentColor = Color.White,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "关闭预览",
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
+                        backgroundColor = Color.Black.copy(alpha = 0.6f),
+                        iconTint = Color.White
+                    )
 
                     Spacer(modifier = Modifier.size(12.dp))
 
                     val displayTitle = if (images.size > 1) {
-                        "$title (${pagerState.currentPage + 1} / ${images.size})"
+                        "$resolvedTitle (${pagerState.currentPage + 1} / ${images.size})"
                     } else {
-                        title
+                        resolvedTitle
                     }
 
-                    Text(
+                    KlickText(
                         text = displayTitle,
                         color = Color.White,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = KlickTextStyle.TitleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -206,56 +214,87 @@ fun ImagePreviewDialog(
                     if (showSaveButton) {
                         Spacer(modifier = Modifier.size(12.dp))
 
-                        // 保存当前显示的图片到相册
-                        Surface(
+                        KlickIconButton(
+                            icon = Icons.Rounded.Download,
+                            contentDescription = stringResource(R.string.image_preview_save),
                             onClick = {
                                 val currentItem = images.getOrNull(pagerState.currentPage)
                                 if (currentItem != null) {
                                     coroutineScope.launch {
                                         val success = saveItemToGallery(context, currentItem, albumFolder)
-                                        Toast.makeText(
-                                            context,
-                                            if (success) "已保存到相册" else "保存失败",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        dialogToastHost.showToast(
+                                            message = if (success) context.getString(R.string.image_preview_saved) else context.getString(R.string.image_preview_save_failed),
+                                            tone = if (success) KlickToastTone.Success else KlickToastTone.Error
+                                        )
                                     }
                                 }
                             },
+                            size = 40.dp,
+                            iconSize = 20.dp,
                             shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.5f),
-                            contentColor = Color.White,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Download,
-                                    contentDescription = "保存到相册",
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
+                            backgroundColor = Color.Black.copy(alpha = 0.6f),
+                            iconTint = Color.White
+                        )
+
+                        Spacer(modifier = Modifier.size(12.dp))
+
+                        KlickIconButton(
+                            icon = Icons.Rounded.Share,
+                            contentDescription = stringResource(R.string.image_preview_share),
+                            onClick = {
+                                val currentItem = images.getOrNull(pagerState.currentPage)
+                                if (currentItem != null) {
+                                    coroutineScope.launch {
+                                        val shareUri = buildShareUri(context, currentItem)
+                                        val shared = shareUri != null && launchShare(context, shareUri)
+                                        if (!shared) {
+                                            dialogToastHost.showToast(
+                                                message = context.getString(R.string.image_preview_share_failed),
+                                                tone = KlickToastTone.Error
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            size = 40.dp,
+                            iconSize = 20.dp,
+                            shape = CircleShape,
+                            backgroundColor = Color.Black.copy(alpha = 0.6f),
+                            iconTint = Color.White
+                        )
                     }
                 }
             }
 
-            // 底部缩放提示条 (放大时展示当前倍率)
             if (currentPageScale > 1.05f) {
-                Surface(
+                KlickSurface(
                     shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.6f),
+                    backgroundColor = Color.Black.copy(alpha = 0.72f),
                     contentColor = Color.White,
+                    borderColor = Color.White.copy(alpha = 0.35f),
+                    shadowEnabled = false,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
                         .padding(bottom = 24.dp)
                 ) {
-                    Text(
+                    KlickText(
                         text = String.format(LocalConfiguration.current.locales[0], "%.1fx", currentPageScale),
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                        style = KlickTextStyle.LabelMedium,
+                        color = Color.White,
+                        fontFamily = FontFamily.Monospace
                     )
                 }
             }
+
+            KlickToastHost(
+                hostState = dialogToastHost,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 24.dp)
+            )
         }
     }
 }
@@ -267,7 +306,7 @@ fun ImagePreviewDialog(
 fun ImagePreviewDialog(
     bitmap: Bitmap? = null,
     uri: Uri? = null,
-    title: String = "图片预览",
+    title: String? = null,
     albumFolder: String = AlbumFolders.ROOT,
     showSaveButton: Boolean = true,
     onDismissRequest: () -> Unit
@@ -297,6 +336,7 @@ private fun ZoomableImagePage(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val dialogToastHost = rememberKlickToastHostState()
     val isRemoteUrl = item is String && item.startsWith("http")
     var loadedBitmap by remember(item) { mutableStateOf((item as? Bitmap)) }
     var isLoading by remember(item) { mutableStateOf(loadedBitmap == null && (item is Uri || isRemoteUrl)) }
@@ -578,16 +618,18 @@ private fun ZoomableImagePage(
                     contentScale = ContentScale.Fit
                 )
             } else if (isLoading) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(48.dp)
+                KlickLoadingIndicator(
+                    size = 42.dp,
+                    strokeWidth = 3.5.dp,
+                    accent = KlickAccent.Yellow,
+                    trackColor = Color.White.copy(alpha = 0.2f),
+                    borderColor = Color.White.copy(alpha = 0.5f)
                 )
             } else {
-                Text(
-                    text = "无法加载图片",
+                KlickText(
+                    text = stringResource(R.string.image_preview_load_failed),
                     color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodyLarge
+                    style = KlickTextStyle.TitleMedium
                 )
             }
         }
@@ -751,3 +793,44 @@ private suspend fun saveItemToGallery(context: Context, item: Any, albumFolder: 
         false
     }
 }
+
+private suspend fun buildShareUri(context: Context, item: Any): Uri? = withContext(Dispatchers.IO) {
+    try {
+        when (item) {
+            is Bitmap -> writeShareFile(context, item, Bitmap.CompressFormat.PNG, "png")
+            is Uri -> item
+            is String -> {
+                val bitmap = decodeSampledBitmapFromUrl(context, item) ?: return@withContext null
+                writeShareFile(context, bitmap, Bitmap.CompressFormat.JPEG, "jpg")
+            }
+            else -> null
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+        null
+    }
+}
+
+private fun writeShareFile(
+    context: Context,
+    bitmap: Bitmap,
+    format: Bitmap.CompressFormat,
+    extension: String
+): Uri {
+    val file = TempImageStore.newFile(context, "share", extension)
+    file.outputStream().use { bitmap.compress(format, 95, it) }
+    return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+}
+
+private fun launchShare(context: Context, uri: Uri): Boolean = runCatching {
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "image/*"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val chooser = Intent.createChooser(sendIntent, context.getString(R.string.image_preview_share_chooser))
+    if (context !is Activity) {
+        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    context.startActivity(chooser)
+}.isSuccess

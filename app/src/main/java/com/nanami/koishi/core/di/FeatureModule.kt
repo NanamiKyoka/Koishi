@@ -5,7 +5,10 @@ import com.nanami.koishi.feature.home.poetry.HitokotoRepository
 import com.nanami.koishi.feature.tools.bili_cover.engine.BiliCoverSettingsRepository
 import com.nanami.koishi.feature.tools.bmi_calculator.engine.BmiRepository
 import com.nanami.koishi.feature.tools.color_picker.engine.ColorPickerRepository
+import com.nanami.koishi.feature.tools.compass.engine.CompassEngine
 import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyConverterRepository
+import com.nanami.koishi.feature.tools.date_time_calculator.engine.DateTimeCalculatorRepository
+import com.nanami.koishi.feature.tools.unit_converter.engine.UnitConverterRepository
 import com.nanami.koishi.feature.tools.decision_maker.engine.BuiltInPresets
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionArchiveStore
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionRepository
@@ -22,10 +25,14 @@ import com.nanami.koishi.feature.tools.meme_maker.data.MemeLocalStickerRepositor
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetRepository
 import com.nanami.koishi.feature.tools.mini_apps.engine.MiniAppStore
 import com.nanami.koishi.feature.tools.noise_meter.engine.NoiseMeterEngine
+import com.nanami.koishi.feature.tools.spirit_level.engine.SpiritLevelEngine
+import com.nanami.koishi.feature.tools.spirit_level.engine.SpiritLevelSettingsRepository
 import com.nanami.koishi.feature.tools.noise_meter.engine.NoiseMeterRepository
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalDatasetRepository
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalRepository
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalSettingsRepository
+import com.nanami.koishi.feature.tools.mirage_tank.engine.MirageTankSettingsRepository
+import com.nanami.koishi.feature.tools.prism_tank.engine.PrismTankSettingsRepository
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistoryCache
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistoryRepository
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistorySettingsRepository
@@ -41,10 +48,14 @@ val featureModule = module {
     single { BmiRepository(get()) }
     single { ColorPickerRepository(get()) }
     single { CurrencyConverterRepository(get()) }
+    single { UnitConverterRepository(get()) }
+    single { DateTimeCalculatorRepository(get()) }
     single { WorthRepository(get()) }
 
     single { BiliCoverSettingsRepository(get()) }
     single { ImageSearchSettingsRepository(get()) }
+    single { MirageTankSettingsRepository(get()) }
+    single { PrismTankSettingsRepository(get()) }
 
     single { HistorySettingsRepository(get()) }
     single { HistoryCache(get()) }
@@ -52,6 +63,9 @@ val featureModule = module {
 
     single { MiniAppStore(get()) }
 
+    single { CompassEngine() }
+    single { SpiritLevelEngine() }
+    single { SpiritLevelSettingsRepository(get()) }
     single { NoiseMeterEngine() }
     single { NoiseMeterRepository(get()) }
 

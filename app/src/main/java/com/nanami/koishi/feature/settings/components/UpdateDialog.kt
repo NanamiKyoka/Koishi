@@ -2,31 +2,26 @@ package com.nanami.koishi.feature.settings.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickAlertDialog
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.data.update.ReleaseAsset
 import com.nanami.koishi.feature.settings.UpdateUiState
@@ -44,212 +39,199 @@ fun UpdateDialog(
     onRequestPermission: () -> Unit,
     onOpenWebPage: (String) -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
     when (state) {
         is UpdateUiState.Idle -> Unit
-        is UpdateUiState.Checking -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.settings_check_update)) },
-                text = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(28.dp),
-                            strokeWidth = 3.dp
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Text(stringResource(R.string.update_dialog_checking))
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.dialog_cancel))
-                    }
-                }
-            )
-        }
-        is UpdateUiState.Latest -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.update_dialog_latest_title)) },
-                text = {
-                    Text(stringResource(R.string.update_dialog_latest_desc, state.currentVersion))
-                },
-                confirmButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.dialog_confirm))
-                    }
-                }
-            )
-        }
         is UpdateUiState.Available -> {
-            AlertDialog(
+            KlickModalDialog(
+                visible = true,
                 onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.update_dialog_new_version_title)) },
-                text = {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        Text(
-                            text = stringResource(R.string.update_dialog_new_version_label, state.release.versionName),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        if (state.matchedAsset != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stringResource(R.string.update_dialog_asset_size, formatFileSize(state.matchedAsset.size)),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (state.release.changelog.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = stringResource(R.string.update_dialog_changelog),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = state.release.changelog.trim(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(10.dp)
-                                )
-                            }
-                        }
-                        if (state.matchedAsset == null) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.update_dialog_no_asset),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
+                title = stringResource(R.string.update_dialog_new_version_title),
+                footer = {
+                    KlickButton(
+                        text = stringResource(R.string.dialog_cancel),
+                        variant = KlickButtonVariant.Ghost,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        onClick = onDismiss,
+                    )
                     if (state.matchedAsset != null) {
-                        Button(onClick = { onDownload(state.matchedAsset) }) {
-                            Text(stringResource(R.string.update_dialog_btn_update))
-                        }
+                        KlickButton(
+                            text = stringResource(R.string.update_dialog_btn_browser),
+                            variant = KlickButtonVariant.Surface,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            onClick = { onOpenWebPage(state.release.htmlUrl) },
+                        )
+                        KlickButton(
+                            text = stringResource(R.string.update_dialog_btn_update),
+                            variant = KlickButtonVariant.Primary,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            onClick = { onDownload(state.matchedAsset) },
+                        )
                     } else {
-                        Button(onClick = { onOpenWebPage(state.release.htmlUrl) }) {
-                            Text(stringResource(R.string.update_dialog_btn_browser))
-                        }
+                        KlickButton(
+                            text = stringResource(R.string.update_dialog_btn_browser),
+                            variant = KlickButtonVariant.Primary,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            onClick = { onOpenWebPage(state.release.htmlUrl) },
+                        )
                     }
                 },
-                dismissButton = {
-                    Row {
-                        if (state.matchedAsset != null) {
-                            TextButton(onClick = { onOpenWebPage(state.release.htmlUrl) }) {
-                                Text(stringResource(R.string.update_dialog_btn_browser))
-                            }
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                ) {
+                    KlickText(
+                        text = stringResource(R.string.update_dialog_new_version_label, state.release.versionName),
+                        style = KlickTextStyle.TitleMedium,
+                    )
+                    if (state.matchedAsset != null) {
+                        KlickText(
+                            text = stringResource(R.string.update_dialog_asset_size, formatFileSize(state.matchedAsset.size)),
+                            style = KlickTextStyle.BodyMedium,
+                            muted = true,
+                        )
+                    }
+                    if (state.release.changelog.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        KlickText(
+                            text = stringResource(R.string.update_dialog_changelog),
+                            style = KlickTextStyle.LabelMedium,
+                            color = colors.primary,
+                        )
+                        KlickSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = KlickTheme.shapes.small,
+                            backgroundColor = colors.canvas,
+                            borderColor = colors.outline,
+                            shadowEnabled = false,
+                            contentPadding = PaddingValues(spacing.gutterMd),
+                        ) {
+                            KlickText(
+                                text = state.release.changelog.trim(),
+                                style = KlickTextStyle.LabelSmall,
+                                color = colors.onSurface,
+                            )
                         }
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.dialog_cancel))
-                        }
+                    }
+                    if (state.matchedAsset == null) {
+                        KlickText(
+                            text = stringResource(R.string.update_dialog_no_asset),
+                            style = KlickTextStyle.LabelSmall,
+                            color = colors.accentCoral,
+                        )
                     }
                 }
-            )
+            }
         }
         is UpdateUiState.Downloading -> {
-            AlertDialog(
+            KlickModalDialog(
+                visible = true,
                 onDismissRequest = {},
-                title = { Text(stringResource(R.string.update_dialog_downloading)) },
-                text = {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        LinearProgressIndicator(
-                            progress = { state.progress.coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "${(state.progress * 100).toInt()}%",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = "${formatFileSize(state.bytesDownloaded)} / ${formatFileSize(state.totalBytes)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                dismissOnClickOutside = false,
+                title = stringResource(R.string.update_dialog_downloading),
+                footer = {
+                    KlickButton(
+                        text = stringResource(R.string.dialog_cancel),
+                        variant = KlickButtonVariant.Ghost,
+                        onClick = onCancelDownload,
+                    )
                 },
-                confirmButton = {},
-                dismissButton = {
-                    TextButton(onClick = onCancelDownload) {
-                        Text(stringResource(R.string.dialog_cancel))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = KlickTheme.elevation.shadowOffset, bottom = KlickTheme.elevation.shadowOffset),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                ) {
+                    KlickProgressBar(
+                        progress = state.progress.coerceIn(0f, 1f),
+                        accent = KlickAccent.Blue,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        KlickText(
+                            text = "${(state.progress * 100).toInt()}%",
+                            style = KlickTextStyle.LabelMedium,
+                        )
+                        KlickText(
+                            text = "${formatFileSize(state.bytesDownloaded)} / ${formatFileSize(state.totalBytes)}",
+                            style = KlickTextStyle.LabelSmall,
+                            muted = true,
+                        )
                     }
                 }
-            )
+            }
         }
         is UpdateUiState.ReadyToInstall -> {
-            AlertDialog(
+            KlickModalDialog(
+                visible = true,
                 onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.update_dialog_install)) },
-                text = {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.update_dialog_ready_to_install))
-                        if (!canInstallPackages) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.update_dialog_permission_request),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
+                title = stringResource(R.string.update_dialog_install),
+                footer = {
+                    KlickButton(
+                        text = stringResource(R.string.dialog_cancel),
+                        variant = KlickButtonVariant.Ghost,
+                        onClick = onDismiss,
+                    )
                     if (!canInstallPackages) {
-                        Button(onClick = onRequestPermission) {
-                            Text(stringResource(R.string.update_dialog_permission_action))
-                        }
+                        KlickButton(
+                            text = stringResource(R.string.update_dialog_permission_action),
+                            variant = KlickButtonVariant.Accent,
+                            accent = KlickAccent.Yellow,
+                            onClick = onRequestPermission,
+                        )
                     } else {
-                        Button(onClick = { onInstall(state.apkFile) }) {
-                            Text(stringResource(R.string.update_dialog_install))
-                        }
+                        KlickButton(
+                            text = stringResource(R.string.update_dialog_install),
+                            variant = KlickButtonVariant.Primary,
+                            onClick = { onInstall(state.apkFile) },
+                        )
                     }
                 },
-                dismissButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.dialog_cancel))
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                ) {
+                    KlickText(
+                        text = stringResource(R.string.update_dialog_ready_to_install),
+                        style = KlickTextStyle.BodyMedium,
+                    )
+                    if (!canInstallPackages) {
+                        KlickText(
+                            text = stringResource(R.string.update_dialog_permission_request),
+                            style = KlickTextStyle.LabelSmall,
+                            color = colors.accentCoral,
+                        )
                     }
                 }
-            )
+            }
         }
         is UpdateUiState.Error -> {
-            AlertDialog(
+            val message = state.messageRes?.let { stringResource(it) } ?: state.message.orEmpty()
+            KlickAlertDialog(
+                visible = true,
                 onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.update_dialog_error_title)) },
-                text = {
-                    val message = state.messageRes?.let { stringResource(it) } ?: state.message.orEmpty()
-                    Text(message.ifBlank { stringResource(R.string.update_dialog_download_error) })
+                title = stringResource(R.string.update_dialog_error_title),
+                onConfirm = onDismiss,
+                footer = {
+                    KlickButton(
+                        text = stringResource(R.string.dialog_confirm),
+                        variant = KlickButtonVariant.Primary,
+                        onClick = onDismiss,
+                    )
                 },
-                confirmButton = {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.dialog_confirm))
-                    }
-                }
-            )
+            ) {
+                KlickText(
+                    text = message.ifBlank { stringResource(R.string.update_dialog_download_error) },
+                    style = KlickTextStyle.BodyMedium,
+                )
+            }
         }
     }
 }

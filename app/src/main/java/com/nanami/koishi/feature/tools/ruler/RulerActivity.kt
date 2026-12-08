@@ -7,30 +7,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.theme.KlickTheme
+import com.nanami.koishi.R
 import com.nanami.koishi.core.data.preferences.ThemePreferences
 import com.nanami.koishi.core.designsystem.theme.KoishiTheme
 import com.nanami.koishi.core.designsystem.theme.isDarkTheme
@@ -91,6 +89,7 @@ class RulerActivity : ComponentActivity() {
                 amoled = amoled,
                 darkTheme = themeMode.isDarkTheme
             ) {
+                val colors = KlickTheme.colors
                 var currentMode by remember { mutableStateOf(initialMode) }
                 var isCalibrating by remember { mutableStateOf(false) }
 
@@ -102,61 +101,60 @@ class RulerActivity : ComponentActivity() {
                     }
                 }
 
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surface
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(colors.canvas)
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxSize()
-                            ) {
-                                when (currentMode) {
-                                    RulerTargetMode.RULER -> {
-                                        StraightRulerView(
-                                            onOpenCalibration = { isCalibrating = true },
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
-                                    RulerTargetMode.PROTRACTOR -> {
-                                        ProtractorView(
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    }
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxSize()
+                        ) {
+                            when (currentMode) {
+                                RulerTargetMode.RULER -> {
+                                    StraightRulerView(
+                                        onOpenCalibration = { isCalibrating = true },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
                                 }
-
-                                IconButton(
-                                    onClick = { finish() },
-                                    modifier = Modifier
-                                        .align(Alignment.TopStart)
-                                        .padding(start = 12.dp, top = 8.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurface
+                                RulerTargetMode.PROTRACTOR -> {
+                                    ProtractorView(
+                                        modifier = Modifier.fillMaxSize()
                                     )
                                 }
                             }
 
-                            RulerBottomBar(
-                                currentMode = currentMode,
-                                onModeSelected = { currentMode = it }
+                            KlickIconButton(
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.btn_back),
+                                size = 40.dp,
+                                shape = CircleShape,
+                                backgroundColor = colors.surface,
+                                onClick = { finish() },
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(start = 12.dp, top = 8.dp)
                             )
                         }
 
-                        if (isCalibrating) {
-                            Surface(
-                                modifier = Modifier.fillMaxSize(),
-                                color = MaterialTheme.colorScheme.surface
-                            ) {
-                                RulerCalibrationScreen(
-                                    onDismiss = { isCalibrating = false },
-                                    onCalibrationSaved = { isCalibrating = false }
-                                )
-                            }
+                        RulerBottomBar(
+                            currentMode = currentMode,
+                            onModeSelected = { currentMode = it }
+                        )
+                    }
+
+                    if (isCalibrating) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(colors.canvas)
+                        ) {
+                            RulerCalibrationScreen(
+                                onDismiss = { isCalibrating = false },
+                                onCalibrationSaved = { isCalibrating = false }
+                            )
                         }
                     }
                 }

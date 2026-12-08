@@ -2,15 +2,17 @@ package com.nanami.koishi.core.image.crop
 
 import android.graphics.Bitmap
 import android.graphics.RectF
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Check
@@ -32,15 +33,7 @@ import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material.icons.rounded.Rotate90DegreesCw
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -49,22 +42,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import kotlin.math.hypot
 import kotlin.math.min
@@ -109,7 +113,6 @@ private fun detectCropHandle(touch: Offset, rect: RectF, touchRadius: Float): Cr
 /**
  * 专业 MD3 图片裁剪与调整界面 (支持 1:1 正方形裁剪与全图自适应自由拉伸裁剪)
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImageCropScreen(
     sourceBitmap: Bitmap?,
@@ -129,9 +132,18 @@ fun ImageCropScreen(
         baseScale: Float
     ) -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val elevation = KlickTheme.elevation
+
     if (sourceBitmap == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.canvas),
+            contentAlignment = Alignment.Center
+        ) {
+            KlickLoadingIndicator(size = 36.dp, accent = KlickAccent.Coral)
         }
         return
     }
@@ -142,26 +154,22 @@ fun ImageCropScreen(
     val touchRadius = with(density) { 30.dp.toPx() }
     val minSize = with(density) { 48.dp.toPx() }
     val boundPadding = with(density) { 16.dp.toPx() }
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val primaryColor = colors.primary
     var activeTab by remember { mutableStateOf(CropToolTab.ROTATE) }
 
-    // 持久化存储记忆的“限定在图片范围内”设置
     var constrainToImage by remember { mutableStateOf(CropPreferences.isConstrainToImage(context)) }
 
-    // 变换参数状态
-    var baseRotateSteps by remember { mutableFloatStateOf(0f) } // 0, 90, 180, 270
-    var fineAngle by remember { mutableFloatStateOf(0f) }       // -45° .. +45°
+    var baseRotateSteps by remember { mutableFloatStateOf(0f) }
+    var fineAngle by remember { mutableFloatStateOf(0f) }
     val totalRotation = (baseRotateSteps + fineAngle)
 
-    var scaleFactor by remember { mutableFloatStateOf(1f) }     // 1.0f .. 3.0f
+    var scaleFactor by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
 
-    // 图像色彩调节参数 (-100 .. +100)
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(0f) }
     var saturation by remember { mutableFloatStateOf(0f) }
 
-    // 视口与裁剪框几何参数记录
     var viewportSizePx by remember { mutableStateOf(Size.Zero) }
     var cropRectPx by remember { mutableStateOf(RectF()) }
     var freeCropRect by remember { mutableStateOf<RectF?>(null) }
@@ -174,37 +182,45 @@ fun ImageCropScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(colors.canvas)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        // 1. 顶部操作栏
-        Surface(
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainer
+            shape = RectangleShape,
+            backgroundColor = colors.surface,
+            borderWidth = 0.dp,
+            shadowEnabled = false,
+            contentPadding = PaddingValues(horizontal = spacing.pageMargin, vertical = spacing.gutterSm)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(onClick = onCancel) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.dialog_cancel),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.crop_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface
+                KlickIconButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.dialog_cancel),
+                    onClick = onCancel
                 )
 
-                androidx.compose.material3.FilledIconButton(
+                KlickText(
+                    text = stringResource(R.string.crop_title),
+                    style = KlickTextStyle.HeadlineMedium,
+                    color = colors.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = spacing.gutterSm)
+                )
+
+                KlickIconButton(
+                    icon = Icons.Rounded.Check,
+                    contentDescription = stringResource(R.string.crop_confirm),
+                    backgroundColor = colors.accentMint,
                     onClick = {
                         onConfirm(
                             cropRectPx,
@@ -219,60 +235,58 @@ fun ImageCropScreen(
                             saturation,
                             currentBaseScale
                         )
-                    },
-                    colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Check,
-                        contentDescription = stringResource(R.string.crop_confirm)
-                    )
-                }
+                    }
+                )
             }
         }
 
-        // 1.5 范围约束开关栏 (持久化记忆)
-        Surface(
+        KlickDivider(thickness = elevation.borderWidth, color = colors.outline)
+
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
+            shape = RectangleShape,
+            backgroundColor = colors.canvas,
+            borderWidth = 0.dp,
+            shadowEnabled = false,
+            contentPadding = PaddingValues(horizontal = spacing.pageMargin, vertical = spacing.gutterSm)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = spacing.gutterSm),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.FitScreen,
                         contentDescription = null,
-                        tint = if (constrainToImage) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (constrainToImage) colors.primary else colors.onSurfaceMuted,
                         modifier = Modifier.size(20.dp)
                     )
                     Column {
-                        Text(
+                        KlickText(
                             text = stringResource(R.string.crop_constrain_to_image),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = KlickTextStyle.LabelLarge,
+                            color = colors.onSurface
                         )
-                        Text(
+                        KlickText(
                             text = stringResource(
                                 if (constrainToImage) R.string.crop_constrain_desc_on else R.string.crop_constrain_desc_off
                             ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = KlickTextStyle.LabelSmall,
+                            muted = true
                         )
                     }
                 }
 
-                Switch(
+                KlickSwitch(
                     checked = constrainToImage,
+                    checkedAccent = KlickAccent.Mint,
                     onCheckedChange = { checked ->
                         constrainToImage = checked
                         CropPreferences.setConstrainToImage(context, checked)
@@ -290,11 +304,7 @@ fun ImageCropScreen(
                             panOffset = clampedPan
                             scaleFactor = clampedScale
                         }
-                    },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary
-                    )
+                    }
                 )
             }
         }
@@ -558,26 +568,30 @@ fun ImageCropScreen(
             )
         }
 
-        // 标尺滑杆控制区 (重置按钮 + 当前数值指示 + 90°旋转 + 刻度标尺)
-        Surface(
+        KlickDivider(thickness = elevation.borderWidth, color = colors.outline)
+
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainer
+            shape = RectangleShape,
+            backgroundColor = colors.surface,
+            borderWidth = 0.dp,
+            shadowEnabled = false,
+            contentPadding = PaddingValues(vertical = spacing.gutterSm)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp)
-            ) {
-                // 上排控制：重置 (✕)、数值指示 (主题色)、90° 旋转快捷键
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = spacing.pageMargin),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // 重置当前工具为默认值
-                    IconButton(
+                    KlickIconButton(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.crop_reset),
+                        size = 36.dp,
+                        iconSize = 18.dp,
+                        backgroundColor = colors.canvas,
                         onClick = {
                             when (activeTab) {
                                 CropToolTab.ROTATE -> {
@@ -594,18 +608,9 @@ fun ImageCropScreen(
                                 CropToolTab.CONTRAST -> contrast = 0f
                                 CropToolTab.SATURATION -> saturation = 0f
                             }
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = stringResource(R.string.crop_reset),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                        }
+                    )
 
-                    // 居中数值文本
                     val valueDisplay = when (activeTab) {
                         CropToolTab.ROTATE -> String.format("%.1f°", totalRotation)
                         CropToolTab.SCALE -> "${(scaleFactor * 100).roundToInt()}%"
@@ -614,14 +619,19 @@ fun ImageCropScreen(
                         CropToolTab.SATURATION -> "${saturation.roundToInt()}"
                     }
 
-                    Text(
+                    KlickText(
                         text = valueDisplay,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
+                        style = KlickTextStyle.TitleMedium,
+                        color = colors.primary,
+                        fontFamily = FontFamily.Monospace
                     )
 
-                    // 90° 旋转快捷键
-                    IconButton(
+                    KlickIconButton(
+                        icon = Icons.Rounded.Rotate90DegreesCw,
+                        contentDescription = stringResource(R.string.crop_rotate_90),
+                        size = 36.dp,
+                        iconSize = 18.dp,
+                        backgroundColor = colors.canvas,
                         onClick = {
                             val newRotate = (baseRotateSteps + 90f) % 360f
                             baseRotateSteps = newRotate
@@ -640,21 +650,12 @@ fun ImageCropScreen(
                                 panOffset = clampedPan
                                 scaleFactor = clampedScale
                             }
-                        },
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Rotate90DegreesCw,
-                            contentDescription = stringResource(R.string.crop_rotate_90),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                        }
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(2.dp))
 
-                // 下排标尺滑动调节器
                 when (activeTab) {
                     CropToolTab.ROTATE -> {
                         RulerSlider(
@@ -740,57 +741,31 @@ fun ImageCropScreen(
             }
         }
 
-        // 4. 底部 5 大工具栏 (旋转、缩放、亮度、对比度、饱和度)
-        Surface(
+        KlickDivider(thickness = elevation.borderWidth, color = colors.outline.copy(alpha = 0.25f))
+
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+            shape = RectangleShape,
+            backgroundColor = colors.canvas,
+            borderWidth = 0.dp,
+            shadowEnabled = false
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 CropToolTab.entries.forEach { tab ->
-                    val isSelected = activeTab == tab
-                    val tabTitle = stringResource(tab.titleRes)
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { activeTab = tab }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = tabTitle,
-                                tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        Text(
-                            text = tabTitle,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                            ),
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    KlickChip(
+                        label = stringResource(tab.titleRes),
+                        selected = activeTab == tab,
+                        leadingIcon = tab.icon,
+                        selectedAccent = KlickAccent.Coral,
+                        onClick = { activeTab = tab }
+                    )
                 }
             }
         }

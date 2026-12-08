@@ -1,21 +1,21 @@
 package com.nanami.koishi.feature.tools.lan_transfer
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
 import androidx.compose.material.icons.automirrored.rounded.TextSnippet
@@ -24,19 +24,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,10 +32,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickIconBadge
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickSectionHeader
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.lan_transfer.engine.transfer.PickedFile
 
@@ -58,19 +58,16 @@ internal fun SendSelectionOptions(
     onPickText: () -> Unit,
     onPickFolder: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = stringResource(R.string.lan_transfer_selection_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)) {
+        KlickSectionHeader(title = stringResource(R.string.lan_transfer_selection_title))
         LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
         ) {
             item {
                 SelectionOptionButton(
                     icon = Icons.AutoMirrored.Rounded.InsertDriveFile,
                     label = stringResource(R.string.lan_transfer_pick_file),
+                    accent = KlickAccent.Blue,
                     onClick = onPickFiles
                 )
             }
@@ -78,6 +75,7 @@ internal fun SendSelectionOptions(
                 SelectionOptionButton(
                     icon = Icons.Rounded.Image,
                     label = stringResource(R.string.lan_transfer_pick_media),
+                    accent = KlickAccent.Coral,
                     onClick = onPickMedia
                 )
             }
@@ -85,6 +83,7 @@ internal fun SendSelectionOptions(
                 SelectionOptionButton(
                     icon = Icons.AutoMirrored.Rounded.TextSnippet,
                     label = stringResource(R.string.lan_transfer_pick_text),
+                    accent = KlickAccent.Yellow,
                     onClick = onPickText
                 )
             }
@@ -92,6 +91,7 @@ internal fun SendSelectionOptions(
                 SelectionOptionButton(
                     icon = Icons.Rounded.Folder,
                     label = stringResource(R.string.lan_transfer_pick_folder),
+                    accent = KlickAccent.Mint,
                     onClick = onPickFolder
                 )
             }
@@ -103,31 +103,33 @@ internal fun SendSelectionOptions(
 private fun SelectionOptionButton(
     icon: ImageVector,
     label: String,
+    accent: KlickAccent,
     onClick: () -> Unit
 ) {
-    Surface(
+    KlickSurface(
         modifier = Modifier
-            .width(88.dp)
-            .height(72.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer
+            .width(92.dp)
+            .height(82.dp),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = KlickTheme.colors.surface,
+        onClick = onClick,
+        contentPadding = PaddingValues(KlickTheme.spacing.gutterSm),
+        contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(26.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            KlickIconBadge(
+                icon = icon,
+                accent = accent,
+                size = 34.dp,
+                iconSize = 18.dp
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
+            KlickText(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = KlickTextStyle.LabelMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -142,43 +144,54 @@ internal fun SelectedItemsSummaryCard(
     onEdit: () -> Unit,
     onAdd: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                KlickText(
                     text = stringResource(R.string.lan_transfer_selection_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = KlickTextStyle.TitleMedium,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onClear) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.lan_transfer_clear_files)
-                    )
-                }
+                KlickIconButton(
+                    icon = Icons.Rounded.Close,
+                    contentDescription = stringResource(R.string.lan_transfer_clear_files),
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    backgroundColor = colors.canvas,
+                    onClick = onClear
+                )
             }
-            Text(
-                text = stringResource(R.string.lan_transfer_selection_count, files.size),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = stringResource(
-                    R.string.lan_transfer_selection_size,
-                    formatBytes(files.sumOf { it.size })
-                ),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                KlickStatusBadge(
+                    text = stringResource(R.string.lan_transfer_selection_count, files.size),
+                    accent = KlickAccent.Blue
+                )
+                KlickStatusBadge(
+                    text = stringResource(
+                        R.string.lan_transfer_selection_size,
+                        formatBytes(files.sumOf { it.size })
+                    ),
+                    backgroundColor = colors.canvas
+                )
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
                 items(files, key = { it.uri.toString() }) { file ->
                     SendItemThumbnail(
                         file = file,
@@ -191,85 +204,70 @@ internal fun SelectedItemsSummaryCard(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton(onClick = onEdit) {
-                    Text(stringResource(R.string.lan_transfer_edit_items))
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                FilledTonalButton(onClick = onAdd) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.lan_transfer_add_items))
-                }
+                KlickButton(
+                    text = stringResource(R.string.lan_transfer_edit_items),
+                    variant = KlickButtonVariant.Surface,
+                    onClick = onEdit
+                )
+                Spacer(modifier = Modifier.width(spacing.gutterSm))
+                KlickButton(
+                    text = stringResource(R.string.lan_transfer_add_items),
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Blue,
+                    leadingIcon = Icons.Rounded.Add,
+                    onClick = onAdd
+                )
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddItemsBottomSheet(
+    visible: Boolean,
     onDismiss: () -> Unit,
     onPickFiles: () -> Unit,
     onPickMedia: () -> Unit,
     onPickText: () -> Unit,
     onPickFolder: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    ModalBottomSheet(
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        title = stringResource(R.string.lan_transfer_add_items_title),
+        subtitle = stringResource(R.string.lan_transfer_add_items_desc)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd),
+            verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd),
+            maxItemsInEachRow = 3
         ) {
-            Text(
-                text = stringResource(R.string.lan_transfer_add_items_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth()
+            AddItemButton(
+                icon = Icons.AutoMirrored.Rounded.InsertDriveFile,
+                label = stringResource(R.string.lan_transfer_pick_file),
+                accent = KlickAccent.Blue,
+                onClick = onPickFiles
             )
-            Text(
-                text = stringResource(R.string.lan_transfer_add_items_desc),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            AddItemButton(
+                icon = Icons.Rounded.Image,
+                label = stringResource(R.string.lan_transfer_pick_media),
+                accent = KlickAccent.Coral,
+                onClick = onPickMedia
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                maxItemsInEachRow = 3
-            ) {
-                AddItemButton(
-                    icon = Icons.AutoMirrored.Rounded.InsertDriveFile,
-                    label = stringResource(R.string.lan_transfer_pick_file),
-                    onClick = onPickFiles
-                )
-                AddItemButton(
-                    icon = Icons.Rounded.Image,
-                    label = stringResource(R.string.lan_transfer_pick_media),
-                    onClick = onPickMedia
-                )
-                AddItemButton(
-                    icon = Icons.AutoMirrored.Rounded.TextSnippet,
-                    label = stringResource(R.string.lan_transfer_pick_text),
-                    onClick = onPickText
-                )
-                AddItemButton(
-                    icon = Icons.Rounded.Folder,
-                    label = stringResource(R.string.lan_transfer_pick_folder),
-                    onClick = onPickFolder
-                )
-            }
+            AddItemButton(
+                icon = Icons.AutoMirrored.Rounded.TextSnippet,
+                label = stringResource(R.string.lan_transfer_pick_text),
+                accent = KlickAccent.Yellow,
+                onClick = onPickText
+            )
+            AddItemButton(
+                icon = Icons.Rounded.Folder,
+                label = stringResource(R.string.lan_transfer_pick_folder),
+                accent = KlickAccent.Mint,
+                onClick = onPickFolder
+            )
         }
     }
 }
@@ -278,15 +276,18 @@ internal fun AddItemsBottomSheet(
 private fun AddItemButton(
     icon: ImageVector,
     label: String,
+    accent: KlickAccent,
     onClick: () -> Unit
 ) {
-    Surface(
+    KlickSurface(
         modifier = Modifier
-            .width(92.dp)
-            .height(84.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer
+            .width(96.dp)
+            .height(86.dp),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = accent.resolve(KlickTheme.colors),
+        onClick = onClick,
+        contentPadding = PaddingValues(KlickTheme.spacing.gutterSm),
+        contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
@@ -296,14 +297,14 @@ private fun AddItemButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                modifier = Modifier.size(22.dp)
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
+            Spacer(modifier = Modifier.height(6.dp))
+            KlickText(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1
+                style = KlickTextStyle.LabelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -312,12 +313,18 @@ private fun AddItemButton(
 @Composable
 internal fun SendItemThumbnail(
     file: PickedFile,
-    size: androidx.compose.ui.unit.Dp
+    size: Dp
 ) {
+    val shape = KlickTheme.shapes.small
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(shape)
+            .border(
+                width = KlickTheme.elevation.borderWidth,
+                color = KlickTheme.colors.outline,
+                shape = shape
+            )
     ) {
         when {
             file.mimeType.startsWith("image/") -> AsyncImage(
@@ -339,17 +346,19 @@ internal fun SendItemThumbnail(
 
 @Composable
 private fun ThumbnailIcon(icon: ImageVector) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = Modifier.fillMaxSize()
+    KlickSurface(
+        shape = KlickTheme.shapes.small,
+        backgroundColor = KlickTheme.colors.canvas,
+        borderWidth = 0.dp,
+        shadowEnabled = false,
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(28.dp)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = KlickTheme.colors.onSurface,
+            modifier = Modifier.size(26.dp)
+        )
     }
 }

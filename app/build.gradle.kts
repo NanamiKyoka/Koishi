@@ -18,8 +18,8 @@ android {
         applicationId = "com.nanami.koishi"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -150,6 +150,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.materialIcons)
     implementation(libs.materialKolor)
+    implementation(libs.klick.ui)
 
     // Navigation & Serialization
     implementation("androidx.navigation:navigation-compose:2.8.8")

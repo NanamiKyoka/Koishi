@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionOption
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionTopic
@@ -330,11 +330,11 @@ fun FortuneStickTube(
                                     result.text.forEach { char ->
                                         Text(
                                             text = char.toString(),
-                                            style = MaterialTheme.typography.titleSmall.copy(
+                                            style = KlickTheme.typography.titleMedium.copy(
                                                 fontSize = 15.sp,
-                                                lineHeight = 19.sp
+                                                lineHeight = 19.sp,
+                                                fontWeight = FontWeight.Bold
                                             ),
-                                            fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.Center,
                                             color = palette.stickInk
                                         )

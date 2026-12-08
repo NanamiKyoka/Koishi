@@ -3,8 +3,11 @@ package com.nanami.koishi.core.data.sync
 import android.content.Context
 import com.nanami.koishi.BuildConfig
 import com.nanami.koishi.core.data.preferences.ThemePreferences
+import com.nanami.koishi.core.data.repository.LaunchTab
+import com.nanami.koishi.core.data.repository.NavigationPreferencesRepository
 import com.nanami.koishi.core.data.repository.SearchHistoryRepository
 import com.nanami.koishi.core.data.repository.ToolFavoritesRepository
+import com.nanami.koishi.core.data.repository.ToolVisibilityRepository
 import com.nanami.koishi.core.data.storage.ToolStorageDao
 import com.nanami.koishi.core.data.storage.ToolStorageEntity
 import com.nanami.koishi.core.data.sync.model.KoishiBackup
@@ -18,6 +21,7 @@ import com.nanami.koishi.feature.tools.image_search.engine.ImageSearchSettingsRe
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistorySettings
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistorySettingsRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -27,6 +31,8 @@ class WebDavSyncManager(
     private val dao: ToolStorageDao,
     private val favoritesRepository: ToolFavoritesRepository,
     private val searchHistoryRepository: SearchHistoryRepository,
+    private val navigationPreferencesRepository: NavigationPreferencesRepository,
+    private val toolVisibilityRepository: ToolVisibilityRepository,
     private val client: WebDavClient = WebDavClient()
 ) {
 
@@ -41,7 +47,7 @@ class WebDavSyncManager(
     }
 
     suspend fun backup(config: WebDavConfig): KoishiBackup = withContext(Dispatchers.IO) {
-        val backupData = createBackup(config.syncSensitive)
+        val backupData = createBackupSnapshot(config.syncSensitive)
         val backupJson = json.encodeToString(backupData)
         client.uploadBackup(config, backupJson)
         val now = System.currentTimeMillis()
@@ -52,13 +58,17 @@ class WebDavSyncManager(
     suspend fun restore(config: WebDavConfig): KoishiBackup = withContext(Dispatchers.IO) {
         val rawJson = client.downloadBackup(config)
         val backupData = json.decodeFromString<KoishiBackup>(rawJson)
-        restoreBackup(backupData, config.syncSensitive)
+        restoreBackupSnapshot(backupData, config.syncSensitive)
         val now = System.currentTimeMillis()
         WebDavPreferences.updateLastRestoreTime(context, now)
         backupData
     }
 
-    private suspend fun createBackup(includeSensitive: Boolean): KoishiBackup {
+    fun encodeBackup(backup: KoishiBackup): String = json.encodeToString(backup)
+
+    fun decodeBackup(raw: String): KoishiBackup = json.decodeFromString(raw)
+
+    suspend fun createBackupSnapshot(includeSensitive: Boolean): KoishiBackup {
         val settingsPrefs = context.getSharedPreferences("koishi_settings", Context.MODE_PRIVATE)
         val langOrdinal = settingsPrefs.getInt("language", AppLanguage.SYSTEM.ordinal)
         val language = AppLanguage.entries.getOrElse(langOrdinal) { AppLanguage.SYSTEM }
@@ -118,6 +128,8 @@ class WebDavSyncManager(
                 appTheme = ThemePreferences.appTheme(context).name,
                 amoled = ThemePreferences.isAmoled(context),
                 language = language.name,
+                lastMainTab = navigationPreferencesRepository.lastMainTab.name,
+                hiddenToolIds = toolVisibilityRepository.hiddenToolIds.first(),
                 cropConstrainToImage = CropPreferences.isConstrainToImage(context)
             ),
             favorites = favorites,
@@ -126,7 +138,7 @@ class WebDavSyncManager(
         )
     }
 
-    private suspend fun restoreBackup(backup: KoishiBackup, syncSensitive: Boolean) {
+    suspend fun restoreBackupSnapshot(backup: KoishiBackup, syncSensitive: Boolean) {
         val pref = backup.preferences
         ThemeMode.entries.find { it.name == pref.themeMode }?.let {
             ThemePreferences.setThemeMode(context, it)
@@ -142,6 +154,11 @@ class WebDavSyncManager(
                 .putInt("language", lang.ordinal)
                 .commit()
         }
+
+        LaunchTab.entries.find { it.name == pref.lastMainTab }?.let {
+            navigationPreferencesRepository.setLastMainTab(it)
+        }
+        toolVisibilityRepository.setHiddenToolIds(pref.hiddenToolIds)
 
         CropPreferences.setConstrainToImage(context, pref.cropConstrainToImage)
 

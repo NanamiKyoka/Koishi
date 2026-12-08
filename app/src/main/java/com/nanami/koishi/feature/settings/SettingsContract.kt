@@ -1,10 +1,13 @@
 package com.nanami.koishi.feature.settings
 
+import android.net.Uri
 import androidx.annotation.StringRes
 import com.nanami.koishi.R
 import com.nanami.koishi.core.data.sync.WebDavConfig
+import com.nanami.koishi.core.data.sync.model.KoishiBackup
 import com.nanami.koishi.core.designsystem.theme.AppTheme
 import com.nanami.koishi.core.designsystem.theme.ThemeMode
+import com.nanami.koishi.core.model.ToolItem
 
 enum class AppLanguage(@StringRes val titleRes: Int, val tag: String) {
     SYSTEM(R.string.settings_lang_system, ""),
@@ -23,8 +26,6 @@ sealed interface WebDavSyncUiState {
 
 sealed interface UpdateUiState {
     data object Idle : UpdateUiState
-    data object Checking : UpdateUiState
-    data class Latest(val currentVersion: String) : UpdateUiState
     data class Available(
         val release: com.nanami.koishi.core.data.update.AppRelease,
         val matchedAsset: com.nanami.koishi.core.data.update.ReleaseAsset?
@@ -49,10 +50,23 @@ data class SettingsUiState(
     val amoled: Boolean = false,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val showLanguageDialog: Boolean = false,
+    val allTools: List<ToolItem> = emptyList(),
+    val hiddenToolIds: Set<String> = emptySet(),
+    val showToolVisibilityDialog: Boolean = false,
     val showWebDavDialog: Boolean = false,
     val webDavConfig: WebDavConfig = WebDavConfig(),
     val webDavSyncState: WebDavSyncUiState = WebDavSyncUiState.Idle,
     val updateState: UpdateUiState = UpdateUiState.Idle,
+    val isCheckingUpdate: Boolean = false,
+    val userMessage: Int? = null,
+    val cacheSizeBytes: Long = 0L,
+    val dataSizeBytes: Long = 0L,
+    val isClearingCache: Boolean = false,
+    val showClearCacheDialog: Boolean = false,
+    val showLocalBackupDialog: Boolean = false,
+    val localBackupIncludeSensitive: Boolean = false,
+    val isLocalBackupBusy: Boolean = false,
+    val pendingImportBackup: KoishiBackup? = null,
     val refreshKey: Long = 0L
 )
 
@@ -62,6 +76,9 @@ sealed interface SettingsUiEvent {
     data class OnAmoledToggled(val enabled: Boolean) : SettingsUiEvent
     data class OnLanguageSelected(val language: AppLanguage) : SettingsUiEvent
     data class OnShowLanguageDialog(val show: Boolean) : SettingsUiEvent
+    data class OnShowToolVisibilityDialog(val show: Boolean) : SettingsUiEvent
+    data class OnSetToolHidden(val toolId: String, val hidden: Boolean) : SettingsUiEvent
+    data object OnShowAllTools : SettingsUiEvent
     data class OnShowWebDavDialog(val show: Boolean) : SettingsUiEvent
     data class OnUpdateWebDavConfig(val config: WebDavConfig) : SettingsUiEvent
     data object OnTestWebDavConnection : SettingsUiEvent
@@ -73,4 +90,14 @@ sealed interface SettingsUiEvent {
     data class OnInstallUpdate(val file: java.io.File) : SettingsUiEvent
     data object OnCancelDownload : SettingsUiEvent
     data object OnDismissUpdateDialog : SettingsUiEvent
+    data object OnDismissUserMessage : SettingsUiEvent
+    data object OnRefreshStorageUsage : SettingsUiEvent
+    data object OnClearCache : SettingsUiEvent
+    data class OnShowClearCacheDialog(val show: Boolean) : SettingsUiEvent
+    data class OnShowLocalBackupDialog(val show: Boolean) : SettingsUiEvent
+    data class OnLocalBackupSensitiveChange(val include: Boolean) : SettingsUiEvent
+    data class OnExportLocalBackup(val uri: Uri) : SettingsUiEvent
+    data class OnImportLocalBackup(val uri: Uri) : SettingsUiEvent
+    data object OnConfirmLocalImport : SettingsUiEvent
+    data object OnCancelLocalImport : SettingsUiEvent
 }

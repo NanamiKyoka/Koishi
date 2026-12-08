@@ -15,6 +15,8 @@ import com.nanami.koishi.R
 import com.nanami.koishi.core.util.AlbumFolders
 import com.nanami.koishi.feature.tools.meme_maker.data.MemeLocalSticker
 import com.nanami.koishi.feature.tools.meme_maker.data.MemeLocalStickerRepository
+import com.nanami.koishi.feature.tools.meme_maker.engine.ForegroundMask
+import com.nanami.koishi.feature.tools.meme_maker.engine.MaskOperation
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetPack
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetRepository
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetSource
@@ -24,6 +26,7 @@ import com.nanami.koishi.feature.tools.meme_maker.engine.StickerKind
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerSource
 import com.nanami.koishi.feature.tools.meme_maker.engine.StickerTransform
 import com.nanami.koishi.feature.tools.meme_maker.engine.TextStickerSpec
+import com.nanami.koishi.feature.tools.meme_maker.engine.VectorPath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +53,10 @@ class MemeMakerViewModel(
 
     private var taskJob: Job? = null
 
+    private var foregroundOverlayJob: Job? = null
+
+    private var foregroundEditBackup: ForegroundMask? = null
+
     init {
         refreshLibrary()
     }
@@ -57,8 +64,10 @@ class MemeMakerViewModel(
     override fun onCleared() {
         super.onCleared()
         taskJob?.cancel()
+        foregroundOverlayJob?.cancel()
         backgroundCache.values.forEach { if (!it.isRecycled) it.recycle() }
         stickerBitmapCache.values.forEach { if (!it.isRecycled) it.recycle() }
+        _uiState.value.foregroundOverlayBitmap?.takeIf { !it.isRecycled }?.recycle()
         _uiState.value.previewBitmap?.takeIf { !it.isRecycled }?.recycle()
         backgroundCache.clear()
         stickerBitmapCache.clear()
@@ -84,6 +93,22 @@ class MemeMakerViewModel(
             }
             is MemeMakerUiEvent.OnBringStickerToFront -> reorderSticker(event.stickerId, toFront = true)
             is MemeMakerUiEvent.OnSendStickerToBack -> reorderSticker(event.stickerId, toFront = false)
+
+            MemeMakerUiEvent.OnBeginForegroundEdit -> beginForegroundEdit()
+            is MemeMakerUiEvent.OnSetMaskTool -> _uiState.update { it.copy(maskTool = event.tool) }
+            is MemeMakerUiEvent.OnSetMaskBrushSize -> _uiState.update {
+                it.copy(maskBrushSize = event.size.coerceIn(MIN_MASK_BRUSH_SIZE, MAX_MASK_BRUSH_SIZE))
+            }
+            is MemeMakerUiEvent.OnCommitMaskOperation -> commitMaskOperation(event.operation)
+            is MemeMakerUiEvent.OnPenPathChanged -> updatePenPath(event.path)
+            MemeMakerUiEvent.OnClosePenPath -> closePenPath()
+            MemeMakerUiEvent.OnUndoPenAnchor -> undoPenAnchor()
+            MemeMakerUiEvent.OnCommitPenPath -> commitPenPath()
+            MemeMakerUiEvent.OnCancelPenPath -> cancelPenPath()
+            MemeMakerUiEvent.OnUndoMaskOperation -> undoMaskOperation()
+            MemeMakerUiEvent.OnClearForegroundMask -> clearForegroundMask()
+            MemeMakerUiEvent.OnConfirmForegroundEdit -> confirmForegroundEdit()
+            MemeMakerUiEvent.OnCancelForegroundEdit -> cancelForegroundEdit()
 
             is MemeMakerUiEvent.OnOpenTextEditor -> openTextEditor(event.stickerId)
             MemeMakerUiEvent.OnCloseTextEditor -> _uiState.update { it.copy(textEditorStickerId = null) }
@@ -172,6 +197,7 @@ class MemeMakerViewModel(
             backgroundCache.values.forEach { cached -> if (!cached.isRecycled) cached.recycle() }
             backgroundCache.clear()
             backgroundCache[key] = bitmap
+            clearForegroundState()
 
             _uiState.update {
                 it.copy(
@@ -188,6 +214,7 @@ class MemeMakerViewModel(
     private fun clearBackground() {
         backgroundCache.values.forEach { if (!it.isRecycled) it.recycle() }
         backgroundCache.clear()
+        clearForegroundState()
         _uiState.update {
             it.copy(
                 background = null,
@@ -249,6 +276,163 @@ class MemeMakerViewModel(
                 )
             }
             syncStickerBitmaps()
+        }
+    }
+
+    private fun beginForegroundEdit() {
+        val state = _uiState.value
+        val background = state.backgroundBitmap
+        if (background == null || background.isRecycled) {
+            _uiState.update { it.copy(userMessage = getString(R.string.meme_need_background)) }
+            return
+        }
+
+        foregroundEditBackup = state.foregroundMask
+        _uiState.update {
+            it.copy(
+                editMode = MemeEditMode.FOREGROUND,
+                selectedStickerId = null,
+                showAssetPanel = false,
+                textEditorStickerId = null
+            )
+        }
+    }
+
+    private fun commitMaskOperation(operation: MaskOperation) {
+        if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
+        appendMaskOperation(operation)
+    }
+
+    private fun appendMaskOperation(operation: MaskOperation) {
+        val existing = _uiState.value.foregroundMask
+        val updated = (existing ?: ForegroundMask(id = java.util.UUID.randomUUID().toString()))
+            .copy(operations = existing?.operations.orEmpty() + operation)
+        _uiState.update { it.copy(foregroundMask = updated) }
+        rebuildForegroundOverlay()
+    }
+
+    private fun updatePenPath(path: VectorPath?) {
+        if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
+        _uiState.update { it.copy(penDraft = path) }
+        rebuildForegroundOverlay()
+    }
+
+    private fun closePenPath() {
+        val path = _uiState.value.penDraft ?: return
+        if (path.anchors.size < 3) return
+        _uiState.update { it.copy(penDraft = path.copy(closed = true)) }
+        rebuildForegroundOverlay()
+    }
+
+    private fun undoPenAnchor() {
+        val path = _uiState.value.penDraft ?: return
+        val anchors = path.anchors.dropLast(1)
+        val updated = path.copy(anchors = anchors, closed = path.closed && anchors.size >= 3)
+        _uiState.update { it.copy(penDraft = updated.takeIf { anchors.isNotEmpty() }) }
+        rebuildForegroundOverlay()
+    }
+
+    private fun commitPenPath() {
+        val path = _uiState.value.penDraft ?: return
+        if (path.anchors.size < 2) return
+        _uiState.update { it.copy(penDraft = null) }
+        appendMaskOperation(MaskOperation.PenPath(path.copy(closed = true)))
+    }
+
+    private fun cancelPenPath() {
+        if (_uiState.value.penDraft == null) return
+        _uiState.update { it.copy(penDraft = null) }
+        rebuildForegroundOverlay()
+    }
+
+    private fun undoMaskOperation() {
+        if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
+        val existing = _uiState.value.foregroundMask ?: return
+        val operations = existing.operations.dropLast(1)
+        val updated = if (operations.isEmpty()) null else existing.copy(operations = operations)
+        _uiState.update { it.copy(foregroundMask = updated) }
+        rebuildForegroundOverlay()
+    }
+
+    private fun clearForegroundMask() {
+        if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
+        _uiState.update {
+            it.copy(foregroundMask = null, penDraft = null)
+        }
+        replaceForegroundOverlay(null)
+    }
+
+    private fun confirmForegroundEdit() {
+        if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
+        val path = _uiState.value.penDraft
+        if (path != null && path.anchors.size >= 2) {
+            appendMaskOperation(MaskOperation.PenPath(path.copy(closed = true)))
+        }
+        _uiState.update { it.copy(penDraft = null) }
+        foregroundEditBackup = null
+        _uiState.update { it.copy(editMode = MemeEditMode.NORMAL) }
+    }
+
+    private fun cancelForegroundEdit() {
+        if (_uiState.value.editMode != MemeEditMode.FOREGROUND) return
+        val backup = foregroundEditBackup
+        foregroundEditBackup = null
+        _uiState.update {
+            it.copy(
+                editMode = MemeEditMode.NORMAL,
+                foregroundMask = backup,
+                penDraft = null
+            )
+        }
+        rebuildForegroundOverlay()
+    }
+
+    private fun rebuildForegroundOverlay() {
+        foregroundOverlayJob?.cancel()
+        val snapshot = _uiState.value
+        val background = snapshot.backgroundBitmap?.takeIf { !it.isRecycled }
+        val mask = effectiveForegroundMask(snapshot)
+        if (background == null || mask == null || !mask.enabled || mask.operations.isEmpty()) {
+            replaceForegroundOverlay(null)
+            return
+        }
+
+        foregroundOverlayJob = viewModelScope.launch {
+            val overlay = withContext(Dispatchers.Default) {
+                MemeRenderer.renderForegroundOverlay(
+                    background = background,
+                    mask = mask,
+                    width = snapshot.canvasWidth,
+                    height = snapshot.canvasHeight
+                )
+            }
+            val current = _uiState.value
+            val stillCurrent = current.backgroundBitmap === background &&
+                current.foregroundMask == mask &&
+                current.canvasWidth == snapshot.canvasWidth &&
+                current.canvasHeight == snapshot.canvasHeight
+            if (!stillCurrent) {
+                overlay?.takeIf { !it.isRecycled }?.recycle()
+                return@launch
+            }
+            replaceForegroundOverlay(overlay)
+        }
+    }
+
+    private fun replaceForegroundOverlay(overlay: Bitmap?) {
+        _uiState.update { it.copy(foregroundOverlayBitmap = overlay) }
+    }
+
+    private fun clearForegroundState() {
+        foregroundOverlayJob?.cancel()
+        foregroundEditBackup = null
+        _uiState.update {
+            it.copy(
+                foregroundMask = null,
+                penDraft = null,
+                foregroundOverlayBitmap = null,
+                editMode = MemeEditMode.NORMAL
+            )
         }
     }
 
@@ -476,22 +660,47 @@ class MemeMakerViewModel(
         _uiState.update { it.copy(previewBitmap = null, selectedStickerId = null) }
     }
 
+    private fun effectiveForegroundMask(state: MemeMakerUiState): ForegroundMask? {
+        val draftOperation = state.penDraft
+            ?.takeIf { it.closed && it.anchors.size >= 2 }
+            ?.let(MaskOperation::PenPath)
+        val base = state.foregroundMask
+        return when {
+            base == null && draftOperation == null -> null
+            base == null -> ForegroundMask(id = "draft", operations = listOf(draftOperation!!))
+            draftOperation == null -> base
+            else -> base.copy(operations = base.operations + draftOperation)
+        }
+    }
+
     private suspend fun composeResult(snapshot: MemeMakerUiState): Bitmap? = withContext(Dispatchers.Default) {
         val background = snapshot.backgroundBitmap?.takeIf { !it.isRecycled }
         val bitmaps = snapshot.stickers.mapNotNull { it.source }.distinctBy { it.key }
             .mapNotNull { source -> ensureStickerBitmap(source)?.let { source.key to it } }
             .toMap()
+        var foregroundOverlay: Bitmap? = null
 
         try {
+            foregroundOverlay = background?.let { bitmap ->
+                MemeRenderer.renderForegroundOverlay(
+                    background = bitmap,
+                    mask = effectiveForegroundMask(snapshot),
+                    width = snapshot.canvasWidth,
+                    height = snapshot.canvasHeight
+                )
+            }
             MemeRenderer.render(
                 background = background,
                 stickers = snapshot.stickers,
                 width = snapshot.canvasWidth,
                 height = snapshot.canvasHeight,
-                stickerBitmaps = bitmaps
+                stickerBitmaps = bitmaps,
+                foregroundOverlay = foregroundOverlay
             )
         } catch (t: Throwable) {
             null
+        } finally {
+            foregroundOverlay?.takeIf { !it.isRecycled }?.recycle()
         }
     }
 
@@ -604,6 +813,8 @@ class MemeMakerViewModel(
         private const val INITIAL_IMAGE_STICKER_SCALE = 0.4f
         private const val INITIAL_TEXT_STICKER_SCALE = 0.09f
         private const val DUPLICATE_OFFSET_RATIO = 0.04f
+        private const val MIN_MASK_BRUSH_SIZE = 0.005f
+        private const val MAX_MASK_BRUSH_SIZE = 0.15f
         private const val MIME_PNG = "image/png"
     }
 }

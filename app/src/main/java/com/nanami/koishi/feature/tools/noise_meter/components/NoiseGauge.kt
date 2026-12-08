@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,9 +18,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.feature.tools.noise_meter.NoiseMeterUiState
 import com.nanami.koishi.feature.tools.noise_meter.engine.NoiseLevel
 import kotlin.math.cos
@@ -49,7 +52,10 @@ fun NoiseGauge(
     levelLabel: String,
     modifier: Modifier = Modifier
 ) {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val colors = KlickTheme.colors
+    val elevation = KlickTheme.elevation
+    val trackColor = colors.surface
+    val outlineColor = colors.outline
     val valueText = if (isActive) value.toInt().toString() else "--"
 
     Box(
@@ -64,8 +70,22 @@ fun NoiseGauge(
                 .padding(8.dp)
         ) {
             val stroke = size.minDimension * 0.085f
-            val topLeft = Offset(stroke / 2f, stroke / 2f)
-            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val borderPx = elevation.borderWidth.toPx()
+            val topLeft = Offset(stroke / 2f + borderPx, stroke / 2f + borderPx)
+            val arcSize = Size(
+                size.width - stroke - borderPx * 2f,
+                size.height - stroke - borderPx * 2f
+            )
+
+            drawArc(
+                color = outlineColor,
+                startAngle = START_ANGLE,
+                sweepAngle = SWEEP_ANGLE,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = stroke + borderPx * 2f, cap = StrokeCap.Round)
+            )
 
             drawArc(
                 color = trackColor,
@@ -118,31 +138,44 @@ fun NoiseGauge(
             val markerAngle = Math.toRadians((START_ANGLE + SWEEP_ANGLE * fraction).toDouble())
             val centerX = topLeft.x + arcSize.width / 2f
             val centerY = topLeft.y + arcSize.height / 2f
-            val markerX = centerX + (arcSize.width / 2f) * cos(markerAngle).toFloat()
-            val markerY = centerY + (arcSize.height / 2f) * sin(markerAngle).toFloat()
+            val markerCenter = Offset(
+                centerX + (arcSize.width / 2f) * cos(markerAngle).toFloat(),
+                centerY + (arcSize.height / 2f) * sin(markerAngle).toFloat()
+            )
+            val markerRadius = stroke * 0.75f
             drawCircle(
                 color = color,
-                radius = stroke * 0.75f,
-                center = Offset(markerX, markerY)
+                radius = markerRadius,
+                center = markerCenter
+            )
+            drawCircle(
+                color = outlineColor,
+                radius = markerRadius,
+                center = markerCenter,
+                style = Stroke(width = borderPx)
             )
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = valueText,
-                fontSize = 58.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isActive) color else MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTheme.typography.headlineLarge.copy(
+                    fontSize = 58.sp,
+                    fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = if (isActive) color else colors.onSurfaceMuted
             )
-            Text(
+            KlickText(
                 text = unit,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.TitleMedium,
+                muted = true
             )
             Spacer(modifier = Modifier.height(6.dp))
-            Text(
+            KlickText(
                 text = levelLabel,
-                style = MaterialTheme.typography.labelLarge,
+                style = KlickTextStyle.LabelLarge,
                 color = color
             )
         }

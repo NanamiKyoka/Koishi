@@ -36,19 +36,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -58,19 +58,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.OpenInBrowser
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -80,14 +67,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -96,6 +82,15 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.theme.KoishiTheme
 import com.nanami.koishi.core.util.LocaleHelper
@@ -131,7 +126,6 @@ class QrScanActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QrScanScreen(
     onBack: () -> Unit,
@@ -139,6 +133,8 @@ fun QrScanScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -167,8 +163,15 @@ fun QrScanScreen(
     var isTorchEnabled by remember { mutableStateOf(false) }
     var cameraControl: Camera? by remember { mutableStateOf(null) }
     var scanResult by remember { mutableStateOf<String?>(null) }
+    var cachedScanResult by remember { mutableStateOf("") }
     var isProcessing by remember { mutableStateOf(false) }
     var cameraError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(scanResult) {
+        if (scanResult != null) {
+            cachedScanResult = scanResult.orEmpty()
+        }
+    }
 
     val barcodeScanner = remember {
         try {
@@ -184,7 +187,6 @@ fun QrScanScreen(
 
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
 
-    // 相册图片选择识别
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -226,7 +228,6 @@ fun QrScanScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         if (hasCameraPermission && cameraError == null) {
-            // 1. CameraX 预览
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
@@ -284,10 +285,8 @@ fun QrScanScreen(
                 }
             )
 
-            // 2. 扫码取景框与扫描线动画
             ScanOverlayView(modifier = Modifier.fillMaxSize())
         } else {
-            // 权限不足或硬件异常提示
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -295,70 +294,61 @@ fun QrScanScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
+                KlickText(
                     text = cameraError ?: stringResource(R.string.qr_scan_permission_denied),
                     color = Color.White,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = KlickTextStyle.BodyMedium,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(spacing.gutterLg))
                 if (cameraError == null) {
-                    Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
-                        Text(stringResource(R.string.qr_scan_grant_permission))
-                    }
+                    KlickButton(
+                        text = stringResource(R.string.qr_scan_grant_permission),
+                        variant = KlickButtonVariant.Accent,
+                        accent = KlickAccent.Yellow,
+                        onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }
+                    )
                 }
             }
         }
 
-        // 3. 顶部操作栏
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f))
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.btn_back),
-                    tint = Color.White
-                )
-            }
+            KlickIconButton(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.btn_back),
+                size = 42.dp,
+                shape = CircleShape,
+                backgroundColor = colors.surface,
+                onClick = onBack
+            )
 
-            Text(
+            KlickText(
                 text = stringResource(R.string.qr_scan_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                style = KlickTextStyle.HeadlineMedium,
                 color = Color.White
             )
 
-            IconButton(
+            KlickIconButton(
+                icon = if (isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
+                contentDescription = stringResource(R.string.qr_scan_flashlight),
+                size = 42.dp,
+                shape = CircleShape,
+                backgroundColor = if (isTorchEnabled) colors.accentYellow else colors.surface,
                 onClick = {
                     val target = !isTorchEnabled
                     cameraControl?.cameraControl?.enableTorch(target)
                     isTorchEnabled = target
-                },
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.45f))
-            ) {
-                Icon(
-                    imageVector = if (isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
-                    contentDescription = stringResource(R.string.qr_scan_flashlight),
-                    tint = if (isTorchEnabled) Color(0xFFFFD54F) else Color.White
-                )
-            }
+                }
+            )
         }
 
-        // 4. 底部相册导入按钮
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -367,44 +357,34 @@ fun QrScanScreen(
                 .padding(bottom = 36.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            androidx.compose.material3.Button(
-                onClick = { galleryLauncher.launch("image/*") },
-                shape = RoundedCornerShape(24.dp),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
-            ) {
-                Icon(imageVector = Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.qr_scan_gallery),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                )
-            }
-        }
-
-        // 5. 扫描结果弹窗
-        scanResult?.let { text ->
-            ScanResultBottomSheet(
-                resultText = text,
-                onDismiss = {
-                    scanResult = null
-                    isProcessing = false
-                },
-                onFillTool = {
-                    onResultFilled(text)
-                }
+            KlickButton(
+                text = stringResource(R.string.qr_scan_gallery),
+                variant = KlickButtonVariant.Accent,
+                accent = KlickAccent.Yellow,
+                leadingIcon = Icons.Rounded.AddPhotoAlternate,
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                onClick = { galleryLauncher.launch("image/*") }
             )
         }
+
+        ScanResultBottomSheet(
+            visible = scanResult != null,
+            resultText = scanResult ?: cachedScanResult,
+            onDismiss = {
+                scanResult = null
+                isProcessing = false
+            },
+            onFillTool = {
+                val resolved = scanResult ?: cachedScanResult
+                if (resolved.isNotBlank()) {
+                    onResultFilled(resolved)
+                }
+            }
+        )
     }
 }
 
-/**
- * 带有高亮角标与平滑激光扫描线的取景框
- * 纯 dp 布局与尺寸计算，杜绝屏幕约束异常
- */
 @Composable
 fun ScanOverlayView(modifier: Modifier = Modifier) {
     val infiniteTransition = rememberInfiniteTransition(label = "laser")
@@ -417,7 +397,7 @@ fun ScanOverlayView(modifier: Modifier = Modifier) {
         ),
         label = "laserProgress"
     )
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val primaryColor = KlickTheme.colors.accentYellow
 
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val boxSizeDp = minOf(360.dp, maxWidth * 0.72f, maxHeight * 0.58f).coerceAtLeast(200.dp)
@@ -427,7 +407,6 @@ fun ScanOverlayView(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.padding(bottom = 40.dp)
         ) {
-            // 方形取景框
             Box(
                 modifier = Modifier
                     .size(boxSizeDp)
@@ -437,29 +416,22 @@ fun ScanOverlayView(modifier: Modifier = Modifier) {
                     val cornerLen = 28.dp.toPx()
                     val cornerStroke = 4.dp.toPx()
 
-                    // 取景框微透明主题色轮廓线
                     drawRect(
                         color = primaryColor.copy(alpha = 0.35f),
                         topLeft = Offset.Zero,
                         size = Size(boxSize, boxSize),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
+                        style = Stroke(width = 1.5.dp.toPx())
                     )
 
-                    // 4 个高亮角标
-                    // 左上
                     drawLine(primaryColor, Offset(0f, 0f), Offset(cornerLen, 0f), cornerStroke)
                     drawLine(primaryColor, Offset(0f, 0f), Offset(0f, cornerLen), cornerStroke)
-                    // 右上
                     drawLine(primaryColor, Offset(boxSize, 0f), Offset(boxSize - cornerLen, 0f), cornerStroke)
                     drawLine(primaryColor, Offset(boxSize, 0f), Offset(boxSize, cornerLen), cornerStroke)
-                    // 左下
                     drawLine(primaryColor, Offset(0f, boxSize), Offset(cornerLen, boxSize), cornerStroke)
                     drawLine(primaryColor, Offset(0f, boxSize), Offset(0f, boxSize - cornerLen), cornerStroke)
-                    // 右下
                     drawLine(primaryColor, Offset(boxSize, boxSize), Offset(boxSize - cornerLen, boxSize), cornerStroke)
                     drawLine(primaryColor, Offset(boxSize, boxSize), Offset(boxSize, boxSize - cornerLen), cornerStroke)
 
-                    // 动态激光扫描线
                     val laserY = boxSize * laserFraction
                     val gradientBrush = Brush.horizontalGradient(
                         colors = listOf(
@@ -481,128 +453,104 @@ fun ScanOverlayView(modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // 提示文案
-            Text(
+            KlickText(
                 text = stringResource(R.string.qr_scan_tip),
                 color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodyMedium,
+                style = KlickTextStyle.BodyMedium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
             )
         }
     }
 }
 
-/**
- * 扫码成功底部卡片
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanResultBottomSheet(
+    visible: Boolean,
     resultText: String,
     onDismiss: () -> Unit,
     onFillTool: () -> Unit
 ) {
     val context = LocalContext.current
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
-    // 在 composable 作用域内解析文案，避免在 onClick 回调中调用 stringResource
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val copiedMessage = stringResource(R.string.qr_scan_copied)
+    val isUrl = resultText.startsWith("http://", ignoreCase = true) ||
+        resultText.startsWith("https://", ignoreCase = true)
 
-    ModalBottomSheet(
-        sheetMaxWidth = 640.dp,
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.qr_scan_result_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(140.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Text(
-                    text = resultText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp)
-                        .verticalScroll(rememberScrollState())
-                )
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Row(
+        title = stringResource(R.string.qr_scan_result_title),
+        footer = {
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
-                // 复制按钮
-                OutlinedButton(
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("QR", resultText))
-                        Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier.weight(1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
                 ) {
-                    Icon(imageVector = Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.qr_scan_btn_copy))
-                }
-
-                // 如果是网址，支持直接在浏览器打开
-                if (resultText.startsWith("http://", ignoreCase = true) || resultText.startsWith("https://", ignoreCase = true)) {
-                    OutlinedButton(
+                    KlickButton(
+                        text = stringResource(R.string.qr_scan_btn_copy),
+                        variant = KlickButtonVariant.Surface,
+                        leadingIcon = Icons.Rounded.ContentCopy,
+                        modifier = Modifier.weight(1f),
                         onClick = {
-                            try {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resultText))
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                Toast.makeText(context, e.message, Toast.LENGTH_SHORT).show()
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("QR", resultText))
+                            Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
+                        }
+                    )
+
+                    if (isUrl) {
+                        KlickButton(
+                            text = stringResource(R.string.qr_scan_btn_open_url),
+                            variant = KlickButtonVariant.Surface,
+                            leadingIcon = Icons.Rounded.OpenInBrowser,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                try {
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(resultText))
+                                    context.startActivity(intent)
+                                } catch (e: Exception) {
+                                    Toast.makeText(context, e.message, Toast.LENGTH_SHORT).show()
+                                }
                             }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(imageVector = Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.qr_scan_btn_open_url))
+                        )
                     }
                 }
+
+                KlickButton(
+                    text = stringResource(R.string.qr_scan_btn_fill_tool),
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Yellow,
+                    leadingIcon = Icons.Rounded.Edit,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onFillTool
+                )
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // 填入二维码生成器
-            Button(
-                onClick = onFillTool,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(imageVector = Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.qr_scan_btn_fill_tool))
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
+        }
+    ) {
+        KlickSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp, max = 180.dp),
+            shape = KlickTheme.shapes.medium,
+            backgroundColor = colors.canvas,
+            shadowEnabled = false,
+            contentPadding = PaddingValues(spacing.gutterLg)
+        ) {
+            KlickText(
+                text = resultText,
+                style = KlickTextStyle.BodyMedium,
+                color = colors.onSurface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            )
         }
     }
 }

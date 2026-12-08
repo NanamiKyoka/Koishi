@@ -1,35 +1,19 @@
 package com.nanami.koishi.feature.tools.worth_calculator.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Functions
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,12 +21,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.worth_calculator.engine.WorthAssessmentLevel
 import com.nanami.koishi.feature.tools.worth_calculator.engine.WorthRecord
@@ -52,197 +47,128 @@ import java.util.Locale
 
 @Composable
 fun WorthFormulaDialog(
+    visible: Boolean,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                imageVector = Icons.Rounded.Functions,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        title = {
-            Text(
-                text = stringResource(R.string.worth_formula_dialog_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "性价比 = (日薪 × 环境综合系数) ÷ [35 × 实际在岗工时 × 学历系数 × 资历期望系数]",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(12.dp)
-                    )
-                }
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
 
-                Text(
-                    text = stringResource(R.string.worth_formula_explanation),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 20.sp
+    KlickModalDialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.worth_formula_dialog_title),
+        showDismissButton = false,
+        confirmText = stringResource(R.string.dialog_confirm),
+        onConfirm = onDismiss
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+        ) {
+            KlickSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = KlickTheme.shapes.small,
+                backgroundColor = colors.canvas,
+                borderColor = colors.outline,
+                shadowEnabled = false,
+                contentPadding = PaddingValues(spacing.gutterMd)
+            ) {
+                KlickText(
+                    text = "性价比 = (日薪 × 环境综合系数) ÷ [35 × 实际在岗工时 × 学历系数 × 资历期望系数]",
+                    style = KlickTextStyle.LabelMedium,
+                    color = colors.onSurface,
+                    fontFamily = FontFamily.Monospace
                 )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
+
+            KlickText(
+                text = stringResource(R.string.worth_formula_explanation),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
         }
-    )
+    }
 }
 
 @Composable
 fun WorthSaveDialog(
+    visible: Boolean,
     initialTitle: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var title by remember { mutableStateOf(initialTitle) }
+    var title by remember(visible, initialTitle) { mutableStateOf(initialTitle) }
 
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = stringResource(R.string.worth_save_dialog_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.worth_save_dialog_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(stringResource(R.string.worth_save_dialog_name_hint)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onConfirm(title)
-                    onDismiss()
-                }
-            ) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
+        title = stringResource(R.string.worth_save_dialog_title),
+        subtitle = stringResource(R.string.worth_save_dialog_desc),
+        confirmText = stringResource(R.string.dialog_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        onConfirm = {
+            onConfirm(title)
+            onDismiss()
         }
-    )
+    ) {
+        KlickTextField(
+            value = title,
+            onValueChange = { title = it },
+            label = stringResource(R.string.worth_save_dialog_name_hint),
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorthHistorySheet(
+    visible: Boolean,
     records: List<WorthRecord>,
     onSelectRecord: (WorthRecord) -> Unit,
     onDeleteRecord: (String) -> Unit,
     onClearAll: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-    )
+    val spacing = KlickTheme.spacing
 
-    ModalBottomSheet(
-        sheetMaxWidth = 640.dp,
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.History,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.worth_history_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                if (records.isNotEmpty()) {
-                    TextButton(onClick = onClearAll) {
-                        Text(
-                            text = stringResource(R.string.worth_history_clear),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
+        title = stringResource(R.string.worth_history_title),
+        footer = if (records.isNotEmpty()) {
+            {
+                KlickButton(
+                    text = stringResource(R.string.worth_history_clear),
+                    onClick = onClearAll,
+                    variant = KlickButtonVariant.Destructive,
+                    leadingIcon = Icons.Rounded.DeleteOutline,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-
-            if (records.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.worth_history_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            null
+        }
+    ) {
+        if (records.isEmpty()) {
+            KlickEmptyState(
+                title = stringResource(R.string.worth_history_empty),
+                icon = Icons.Rounded.History,
+                accent = KlickAccent.ElectricPurple,
+                bordered = false
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+            ) {
+                items(records, key = { it.id }) { record ->
+                    HistoryRecordItem(
+                        record = record,
+                        onClick = { onSelectRecord(record) },
+                        onDelete = { onDeleteRecord(record.id) }
                     )
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(records, key = { it.id }) { record ->
-                        HistoryRecordItem(
-                            record = record,
-                            onClick = { onSelectRecord(record) },
-                            onDelete = { onDeleteRecord(record.id) }
-                        )
-                    }
                 }
             }
         }
@@ -255,22 +181,24 @@ private fun HistoryRecordItem(
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val assessment = WorthAssessmentLevel.entries.find { it.id == record.assessmentId }
         ?: WorthAssessmentLevel.AVERAGE
 
     val dateFormat = remember { SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()) }
     val formattedTime = remember(record.timestamp) { dateFormat.format(Date(record.timestamp)) }
 
-    Surface(
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = colors.canvas,
+        borderColor = colors.outline,
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
+        contentPadding = PaddingValues(spacing.gutterMd)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -280,41 +208,33 @@ private fun HistoryRecordItem(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
-                    Text(
+                    KlickText(
                         text = record.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = KlickTextStyle.TitleMedium,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Text(
-                            text = stringResource(assessment.titleRes),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
+                    KlickStatusBadge(
+                        text = stringResource(assessment.titleRes),
+                        accent = assessment.toKlickAccent()
+                    )
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+                    KlickText(
                         text = "得分 ${String.format(Locale.US, "%.2f", record.score)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        style = KlickTextStyle.LabelMedium,
+                        color = colors.onSurface,
+                        fontFamily = FontFamily.Monospace
                     )
-                    Text(
+                    KlickText(
                         text = "${record.salaryText} · ${record.dailySalaryText}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true
                     )
                 }
 
@@ -323,27 +243,30 @@ private fun HistoryRecordItem(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    KlickText(
                         text = formattedTime,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true
                     )
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.worth_history_item_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        style = KlickTextStyle.LabelSmall,
+                        color = colors.onSurface
                     )
                 }
             }
 
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = stringResource(R.string.worth_delete),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            Spacer(modifier = Modifier.width(spacing.gutterSm))
+
+            KlickIconButton(
+                icon = Icons.Rounded.DeleteOutline,
+                contentDescription = stringResource(R.string.worth_delete),
+                size = 34.dp,
+                iconSize = 18.dp,
+                backgroundColor = colors.surface,
+                iconTint = colors.accentCoral,
+                onClick = onDelete
+            )
         }
     }
 }

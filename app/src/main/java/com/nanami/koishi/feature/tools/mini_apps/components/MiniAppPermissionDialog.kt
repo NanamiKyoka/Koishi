@@ -1,88 +1,83 @@
 package com.nanami.koishi.feature.tools.mini_apps.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickIconBadge
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.mini_apps.engine.MiniAppWebPermission
 
 @Composable
 fun MiniAppPermissionDialog(
+    visible: Boolean,
     permissions: List<MiniAppWebPermission>,
     onAllow: () -> Unit,
     onDeny: () -> Unit
 ) {
-    AlertDialog(
+    val spacing = KlickTheme.spacing
+
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDeny,
-        icon = {
-            Icon(
-                imageVector = Icons.Rounded.PrivacyTip,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        title = { Text(stringResource(R.string.mini_apps_permission_title)) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(R.string.mini_apps_permission_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.size(10.dp))
-                permissions.forEach { permission ->
-                    Row(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = permission.icon(),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
+        title = stringResource(R.string.mini_apps_permission_title),
+        subtitle = stringResource(R.string.mini_apps_permission_desc),
+        confirmText = stringResource(R.string.mini_apps_permission_allow),
+        dismissText = stringResource(R.string.mini_apps_permission_deny),
+        confirmAccent = KlickAccent.Mint,
+        onConfirm = onAllow
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+        ) {
+            permissions.forEach { permission ->
+                KlickSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = KlickTheme.shapes.small,
+                    backgroundColor = KlickTheme.colors.canvas,
+                    shadowEnabled = false,
+                    contentPadding = PaddingValues(
+                        horizontal = spacing.gutterMd,
+                        vertical = spacing.gutterSm
+                    )
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        KlickIconBadge(
+                            icon = permission.icon(),
+                            accent = KlickAccent.Blue,
+                            size = 32.dp,
+                            iconSize = 18.dp
                         )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
+                        Spacer(modifier = Modifier.width(spacing.gutterSm))
+                        KlickText(
                             text = stringResource(permission.labelRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            style = KlickTextStyle.TitleMedium
                         )
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onAllow) {
-                Text(stringResource(R.string.mini_apps_permission_allow))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDeny) {
-                Text(stringResource(R.string.mini_apps_permission_deny))
-            }
         }
-    )
+    }
 }
 
 private fun MiniAppWebPermission.icon(): ImageVector = when (this) {

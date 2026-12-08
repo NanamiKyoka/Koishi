@@ -7,22 +7,14 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,11 +32,20 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.ruler.engine.RulerPreferences
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -54,6 +55,7 @@ fun StraightRulerView(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val colors = KlickTheme.colors
     var pxPerMm by remember { mutableFloatStateOf(RulerPreferences.getCalibratedPxPerMm(context)) }
     var measurementLineX by remember { mutableFloatStateOf(10f * pxPerMm) }
 
@@ -72,14 +74,14 @@ fun StraightRulerView(
         (lengthMm.roundToInt() % 10)
     }
 
-    val mintColor = Color(0xFF66BFA8)
-    val tickColor = Color(0xFFD6D6D6)
-    val minorTickColor = Color(0xFF888888)
+    val tickColor = if (colors.isDark) Color(0xFFD6D6D6) else colors.onSurface.copy(alpha = 0.78f)
+    val minorTickColor = if (colors.isDark) Color(0xFF888888) else colors.onSurfaceMuted.copy(alpha = 0.65f)
+    val measurementLineColor = if (colors.isDark) Color.White else colors.accentMint
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(colors.surface)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     measurementLineX = offset.x.coerceIn(0f, size.width.toFloat())
@@ -158,7 +160,7 @@ fun StraightRulerView(
             }
 
             drawLine(
-                color = Color.White,
+                color = measurementLineColor,
                 start = Offset(measurementLineX, 0f),
                 end = Offset(measurementLineX, size.height),
                 strokeWidth = 2.dp.toPx(),
@@ -180,13 +182,16 @@ fun StraightRulerView(
                     modifier = Modifier
                         .size(74.dp)
                         .background(Color(0xFFEDECE8), CircleShape)
-                        .border(2.dp, Color(0xFFDEDCD5), CircleShape),
+                        .border(2.dp, colors.outline, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = integerCm.toString(),
-                        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp),
-                        fontWeight = FontWeight.Bold,
+                        style = KlickTheme.typography.headlineLarge.copy(
+                            fontSize = 34.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace
+                        ),
                         color = Color(0xFF222222)
                     )
                 }
@@ -197,55 +202,44 @@ fun StraightRulerView(
                         .size(34.dp)
                         .offset(x = 2.dp, y = 2.dp)
                         .background(Color(0xFFFAF7EE), CircleShape)
-                        .border(2.dp, Color(0xFFE5E0D4), CircleShape),
+                        .border(2.dp, colors.outline, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    KlickText(
                         text = remainderMm.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF222222)
+                        style = KlickTextStyle.TitleMedium,
+                        color = Color(0xFF222222),
+                        fontFamily = FontFamily.Monospace
                     )
                 }
             }
 
-            Surface(
+            KlickSurface(
                 modifier = Modifier.padding(top = 8.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
+                shape = KlickTheme.shapes.small,
+                backgroundColor = colors.canvas.copy(alpha = 0.92f),
+                shadowEnabled = false,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)
             ) {
-                Text(
-                    text = "${String.format("%.1f", lengthMm / 10f)} cm (${lengthMm.roundToInt()} mm)",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                KlickText(
+                    text = "${String.format(Locale.getDefault(), "%.1f", lengthMm / 10f)} cm (${lengthMm.roundToInt()} mm)",
+                    style = KlickTextStyle.LabelMedium,
+                    color = colors.onSurface,
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum"
                 )
             }
         }
 
-        Button(
+        KlickButton(
+            text = stringResource(R.string.ruler_calibrate),
+            variant = KlickButtonVariant.Accent,
+            accent = KlickAccent.Mint,
+            leadingIcon = Icons.Rounded.Settings,
             onClick = onOpenCalibration,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 16.dp),
-            shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF293B35),
-                contentColor = mintColor
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Settings,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = stringResource(R.string.ruler_calibrate),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
-        }
+                .padding(end = 20.dp, bottom = 16.dp)
+        )
     }
 }

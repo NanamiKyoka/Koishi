@@ -18,7 +18,6 @@ dependencyResolutionManagement {
     }
 }
 
-enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
-
 rootProject.name = "Koishi"
+includeBuild("libs/KlickUI")
 include(":app")

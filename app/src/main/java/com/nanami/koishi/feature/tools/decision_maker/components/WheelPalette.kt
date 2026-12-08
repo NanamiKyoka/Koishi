@@ -1,11 +1,11 @@
 package com.nanami.koishi.feature.tools.decision_maker.components
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import com.nanami.klickui.theme.KlickTheme
 
 internal data class SliceTone(
     val fill: Color,
@@ -88,21 +88,21 @@ internal fun sliceTone(palette: WheelPalette, index: Int): SliceTone {
 
 @Composable
 internal fun rememberWheelPalette(): WheelPalette {
-    val scheme = MaterialTheme.colorScheme
-    return remember(scheme) {
-        val isDark = scheme.surface.luminance() < 0.5f
+    val colors = KlickTheme.colors
+    return remember(colors) {
+        val isDark = colors.isDark
         WheelPalette(
             tones = SLICE_HUES.map { hue -> toneFor(hue, isDark) },
             isDark = isDark,
-            rimFill = scheme.surfaceContainerHigh,
-            rimStroke = scheme.outlineVariant.copy(alpha = 0.55f),
+            rimFill = colors.surface,
+            rimStroke = colors.outline,
             gloss = Color.White.copy(alpha = if (isDark) 0.14f else 0.5f),
             innerShadow = Color.Black.copy(alpha = if (isDark) 0.28f else 0.12f),
-            divider = Color.Black.copy(alpha = if (isDark) 0.26f else 0.18f),
-            hubShadow = Color.Black.copy(alpha = if (isDark) 0.42f else 0.16f),
-            hubBase = scheme.surfaceContainerHighest,
-            hubBaseStroke = scheme.outlineVariant.copy(alpha = 0.6f),
-            pointerOutline = scheme.surface.copy(alpha = 0.55f)
+            divider = colors.outline.copy(alpha = if (isDark) 0.55f else 0.45f),
+            hubShadow = colors.shadow.copy(alpha = if (isDark) 0.52f else 0.26f),
+            hubBase = colors.canvas,
+            hubBaseStroke = colors.outline,
+            pointerOutline = colors.outline
         )
     }
 }

@@ -1,90 +1,105 @@
 package com.nanami.koishi.feature.favorites
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickAlertDialog
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickExpandableCard
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.adaptive.LocalWindowLayoutMode
+import com.nanami.koishi.core.designsystem.adaptive.WindowLayoutMode
 import com.nanami.koishi.core.model.ToolItem
-import com.nanami.koishi.feature.home.components.ToolChip
+import com.nanami.koishi.feature.home.components.ToolCard
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FavoritesScreen(
     favoriteTools: List<ToolItem>,
+    recentTools: List<ToolItem>,
+    isRecentExpanded: Boolean,
+    isFavoritesExpanded: Boolean,
     onToolClick: (ToolItem) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    onToggleRecentExpanded: () -> Unit,
+    onToggleFavoritesExpanded: () -> Unit,
     onNavigateToToolbox: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
+    val spacing = KlickTheme.spacing
+    var pendingRemoveTool by remember { mutableStateOf<ToolItem?>(null) }
+    var lastPendingRemoveTool by remember { mutableStateOf<ToolItem?>(null) }
+
+    val handleFavoriteRequest: (ToolItem) -> Unit = { tool ->
+        if (tool.isFavorite) {
+            lastPendingRemoveTool = tool
+            pendingRemoveTool = tool
+        } else {
+            onToggleFavorite(tool.id)
+        }
+    }
+
     Column(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .background(KlickTheme.colors.canvas),
     ) {
-        TopAppBar(
-            title = {
-                Text(
-                    text = stringResource(R.string.favorites_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            )
+        KlickTopBar(
+            title = stringResource(R.string.favorites_title),
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
         )
 
-        if (favoriteTools.isEmpty()) {
+        if (favoriteTools.isEmpty() && recentTools.isEmpty()) {
             AdaptiveContentWidth(
                 maxWidth = 640.dp,
                 modifier = Modifier.weight(1f),
             ) {
-                FavoritesEmptyView(
-                    onNavigateToToolbox = onNavigateToToolbox,
-                    modifier = Modifier.fillMaxSize()
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = spacing.pageMargin,
+                            end = spacing.pageMargin,
+                            bottom = contentPadding.calculateBottomPadding(),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    KlickEmptyState(
+                        title = stringResource(R.string.favorites_add_guide),
+                        icon = Icons.Rounded.FavoriteBorder,
+                        accent = KlickAccent.Coral,
+                        actionText = stringResource(R.string.go_to_toolbox),
+                        onAction = onNavigateToToolbox,
+                    )
+                }
             }
         } else {
             AdaptiveContentWidth(
@@ -93,191 +108,116 @@ fun FavoritesScreen(
             ) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    contentPadding = PaddingValues(
+                        start = spacing.pageMargin,
+                        end = spacing.pageMargin,
+                        top = 8.dp,
+                        bottom = 24.dp + contentPadding.calculateBottomPadding(),
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(4.dp)
-                                                .height(18.dp)
-                                                .clip(RoundedCornerShape(2.dp))
-                                                .background(MaterialTheme.colorScheme.primary)
-                                        )
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Text(
-                                            text = stringResource(R.string.favorites_title),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                    Text(
-                                        text = stringResource(R.string.tools_count_summary, favoriteTools.size),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    favoriteTools.forEach { tool ->
-                                        ToolChip(
-                                            tool = tool,
-                                            onClick = { onToolClick(tool) },
-                                            onLongClick = { onToggleFavorite(tool.id) }
-                                        )
-                                    }
-                                }
-                            }
+                    if (recentTools.isNotEmpty()) {
+                        item(key = "recent_tools") {
+                            ToolCollectionCard(
+                                title = stringResource(R.string.favorites_recent_title),
+                                tools = recentTools,
+                                badgeAccent = KlickAccent.Blue,
+                                isExpanded = isRecentExpanded,
+                                onToolClick = onToolClick,
+                                onRequestToggleFavorite = handleFavoriteRequest,
+                                onToggleExpand = onToggleRecentExpanded,
+                            )
                         }
                     }
+                    if (favoriteTools.isNotEmpty()) {
+                        item(key = "favorite_tools") {
+                            ToolCollectionCard(
+                                title = stringResource(R.string.favorites_title),
+                                tools = favoriteTools,
+                                badgeAccent = KlickAccent.Coral,
+                                isExpanded = isFavoritesExpanded,
+                                onToolClick = onToolClick,
+                                onRequestToggleFavorite = handleFavoriteRequest,
+                                onToggleExpand = onToggleFavoritesExpanded,
+                            )
+                        }
+                    }
+                }
             }
-            }
+        }
+    }
+
+    val dialogTool = pendingRemoveTool ?: lastPendingRemoveTool
+    if (dialogTool != null) {
+        KlickAlertDialog(
+            visible = pendingRemoveTool != null,
+            onDismissRequest = { pendingRemoveTool = null },
+            title = stringResource(R.string.remove_favorite),
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            onConfirm = {
+                pendingRemoveTool?.let { onToggleFavorite(it.id) }
+                pendingRemoveTool = null
+            },
+        ) {
+            KlickText(
+                text = stringResource(dialogTool.nameRes),
+                style = KlickTextStyle.BodyMedium,
+                color = KlickTheme.colors.onSurface,
+            )
         }
     }
 }
 
-/**
- * 图2风格的极简空状态视图（精致插画 + 胶囊跳转引导按钮）
- */
 @Composable
-private fun FavoritesEmptyView(
-    onNavigateToToolbox: () -> Unit,
-    modifier: Modifier = Modifier
+private fun ToolCollectionCard(
+    title: String,
+    tools: List<ToolItem>,
+    badgeAccent: KlickAccent,
+    isExpanded: Boolean,
+    onToolClick: (ToolItem) -> Unit,
+    onRequestToggleFavorite: (ToolItem) -> Unit,
+    onToggleExpand: () -> Unit,
 ) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val outlineColor = MaterialTheme.colorScheme.outlineVariant
+    val columns = when (LocalWindowLayoutMode.current) {
+        WindowLayoutMode.COMPACT -> 2
+        WindowLayoutMode.MEDIUM -> 3
+        WindowLayoutMode.EXPANDED -> 4
+    }
+    val shadowPad = KlickTheme.elevation.shadowOffset
 
-    Column(
-        modifier = modifier.padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    KlickExpandableCard(
+        title = title,
+        expanded = isExpanded,
+        onExpandedChange = { onToggleExpand() },
+        count = tools.size,
+        badgeAccent = badgeAccent,
     ) {
-        // 图2风格的极简玻璃杯饮料与吸管艺术插画 (MD3 动态色适配)
-        Canvas(modifier = Modifier.size(160.dp, 180.dp)) {
-            val width = size.width
-            val height = size.height
-
-            // 梯形水杯轮廓
-            val cupPath = Path().apply {
-                moveTo(width * 0.22f, height * 0.25f)
-                lineTo(width * 0.28f, height * 0.85f)
-                quadraticTo(width * 0.5f, height * 0.88f, width * 0.72f, height * 0.85f)
-                lineTo(width * 0.78f, height * 0.25f)
-                close()
-            }
-
-            // 杯底的液体波浪
-            val liquidPath = Path().apply {
-                moveTo(width * 0.26f, height * 0.75f)
-                quadraticTo(width * 0.48f, height * 0.72f, width * 0.74f, height * 0.77f)
-                lineTo(width * 0.72f, height * 0.85f)
-                quadraticTo(width * 0.5f, height * 0.88f, width * 0.28f, height * 0.85f)
-                close()
-            }
-
-            // 弯折吸管
-            val strawPath = Path().apply {
-                moveTo(width * 0.45f, height * 0.75f)
-                lineTo(width * 0.58f, height * 0.18f)
-                lineTo(width * 0.82f, height * 0.22f)
-            }
-
-            // 绘制杯体背景填充与外框
-            drawPath(
-                path = cupPath,
-                color = outlineColor.copy(alpha = 0.25f)
-            )
-            drawPath(
-                path = cupPath,
-                color = outlineColor,
-                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
-
-            // 绘制饮料
-            drawPath(
-                path = liquidPath,
-                color = primaryColor.copy(alpha = 0.45f)
-            )
-
-            // 绘制吸管阴影与线条
-            drawPath(
-                path = strawPath,
-                color = outlineColor.copy(alpha = 0.6f),
-                style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
-            drawPath(
-                path = strawPath,
-                color = primaryColor.copy(alpha = 0.85f),
-                style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(36.dp))
-
-        // 底部胶囊操作条（"暂无收藏" + "+"）
-        Surface(
-            shape = RoundedCornerShape(percent = 50),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 2.dp,
+        Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(percent = 50))
-                .clickable(onClick = onNavigateToToolbox)
+                .fillMaxWidth()
+                .padding(end = shadowPad, bottom = shadowPad),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 24.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.favorites_add_guide),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
+            tools.chunked(columns).forEach { rowTools ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.go_to_toolbox),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    rowTools.forEach { tool ->
+                        ToolCard(
+                            tool = tool,
+                            onClick = { onToolClick(tool) },
+                            onToggleFavorite = { onRequestToggleFavorite(tool) },
+                            onLongClick = { onRequestToggleFavorite(tool) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(columns - rowTools.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
     }
 }
-

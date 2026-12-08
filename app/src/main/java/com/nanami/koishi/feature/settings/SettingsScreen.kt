@@ -3,70 +3,122 @@ package com.nanami.koishi.feature.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import android.os.Build
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickAlertDialog
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickIconBadge
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickRadioButton
+import com.nanami.klickui.components.KlickSectionHeader
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickSettingRow
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.BuildConfig
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.core.designsystem.theme.ThemeMode
 import com.nanami.koishi.core.designsystem.theme.isDarkTheme
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.settings.components.AppThemePicker
+import com.nanami.koishi.feature.settings.components.LocalBackupDialog
+import com.nanami.koishi.feature.settings.components.LocalImportConfirmDialog
 import com.nanami.koishi.feature.settings.components.ThemeModeSelector
+import com.nanami.koishi.feature.settings.components.ToolVisibilityDialog
 import com.nanami.koishi.feature.settings.components.UpdateDialog
 import com.nanami.koishi.feature.settings.components.WebDavSyncDialog
+import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     uiState: SettingsUiState,
     onEvent: (SettingsUiEvent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val userMessage = uiState.userMessage
+
+    LaunchedEffect(userMessage) {
+        if (userMessage != null) {
+            toastHost?.showToast(
+                message = context.getString(userMessage),
+                tone = resolveSettingsToastTone(userMessage),
+            )
+            onEvent(SettingsUiEvent.OnDismissUserMessage)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        onEvent(SettingsUiEvent.OnRefreshStorageUsage)
+    }
 
     if (uiState.showLanguageDialog) {
         LanguageSelectionDialog(
             currentLanguage = uiState.language,
             onSelect = { onEvent(SettingsUiEvent.OnLanguageSelected(it)) },
-            onDismiss = { onEvent(SettingsUiEvent.OnShowLanguageDialog(false)) }
+            onDismiss = { onEvent(SettingsUiEvent.OnShowLanguageDialog(false)) },
+        )
+    }
+
+    if (uiState.showToolVisibilityDialog) {
+        ToolVisibilityDialog(
+            tools = uiState.allTools,
+            hiddenToolIds = uiState.hiddenToolIds,
+            onToolHiddenChange = { toolId, hidden ->
+                onEvent(SettingsUiEvent.OnSetToolHidden(toolId, hidden))
+            },
+            onShowAll = { onEvent(SettingsUiEvent.OnShowAllTools) },
+            onDismiss = { onEvent(SettingsUiEvent.OnShowToolVisibilityDialog(false)) },
         )
     }
 
@@ -79,7 +131,7 @@ fun SettingsScreen(
             onBackup = { onEvent(SettingsUiEvent.OnWebDavBackup) },
             onRestore = { onEvent(SettingsUiEvent.OnWebDavRestore) },
             onDismissStatus = { onEvent(SettingsUiEvent.OnDismissWebDavStatus) },
-            onDismiss = { onEvent(SettingsUiEvent.OnShowWebDavDialog(false)) }
+            onDismiss = { onEvent(SettingsUiEvent.OnShowWebDavDialog(false)) },
         )
     }
 
@@ -101,7 +153,7 @@ fun SettingsScreen(
                     try {
                         val intent = Intent(
                             android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            Uri.parse("package:${context.packageName}")
+                            Uri.parse("package:${context.packageName}"),
                         ).apply {
                             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         }
@@ -110,24 +162,52 @@ fun SettingsScreen(
                     }
                 }
             },
-            onOpenWebPage = { openWebPage(context, it) }
+            onOpenWebPage = { openWebPage(context, it) },
+        )
+    }
+
+    KlickAlertDialog(
+        visible = uiState.showClearCacheDialog,
+        onDismissRequest = { onEvent(SettingsUiEvent.OnShowClearCacheDialog(false)) },
+        title = stringResource(R.string.settings_storage_cache),
+        confirmText = stringResource(R.string.settings_storage_clear_action),
+        dismissText = stringResource(R.string.dialog_cancel),
+        onConfirm = { onEvent(SettingsUiEvent.OnClearCache) },
+    ) {
+        KlickText(
+            text = stringResource(R.string.settings_storage_clear_confirm),
+            style = KlickTextStyle.BodyMedium,
+        )
+    }
+
+    if (uiState.showLocalBackupDialog) {
+        LocalBackupDialog(
+            includeSensitive = uiState.localBackupIncludeSensitive,
+            busy = uiState.isLocalBackupBusy,
+            onIncludeSensitiveChange = { onEvent(SettingsUiEvent.OnLocalBackupSensitiveChange(it)) },
+            onExport = { onEvent(SettingsUiEvent.OnExportLocalBackup(it)) },
+            onImport = { onEvent(SettingsUiEvent.OnImportLocalBackup(it)) },
+            onDismiss = { onEvent(SettingsUiEvent.OnShowLocalBackupDialog(false)) },
+        )
+    }
+
+    if (uiState.pendingImportBackup != null) {
+        LocalImportConfirmDialog(
+            onConfirm = { onEvent(SettingsUiEvent.OnConfirmLocalImport) },
+            onDismiss = { onEvent(SettingsUiEvent.OnCancelLocalImport) },
         )
     }
 
     Column(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.canvas),
     ) {
-        TopAppBar(
-            title = {
-                Text(
-                    text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            )
+        KlickTopBar(
+            title = stringResource(R.string.settings_title),
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
         )
 
         AdaptiveContentWidth(
@@ -138,79 +218,181 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = spacing.pageMargin,
+                        end = spacing.pageMargin,
+                        top = 8.dp,
+                        bottom = 24.dp + contentPadding.calculateBottomPadding(),
+                    ),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SettingsCategoryHeader(title = stringResource(R.string.settings_category_appearance))
+                KlickSectionHeader(title = stringResource(R.string.settings_category_appearance))
 
                 ThemeModeSelector(
                     value = uiState.themeMode,
-                    onSelect = { onEvent(SettingsUiEvent.OnThemeModeSelected(it)) }
+                    onSelect = { onEvent(SettingsUiEvent.OnThemeModeSelected(it)) },
                 )
 
                 AppThemePicker(
                     value = uiState.appTheme,
                     amoled = uiState.amoled,
                     darkTheme = uiState.themeMode.isDarkTheme,
-                    onSelect = { onEvent(SettingsUiEvent.OnAppThemeSelected(it)) }
+                    onSelect = { onEvent(SettingsUiEvent.OnAppThemeSelected(it)) },
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                SettingsSwitchItem(
-                    icon = Icons.Rounded.DarkMode,
+                val amoledEnabled = uiState.themeMode != ThemeMode.LIGHT
+                KlickSettingRow(
                     title = stringResource(R.string.settings_amoled),
                     subtitle = stringResource(R.string.settings_amoled_desc),
-                    checked = uiState.amoled,
-                    enabled = uiState.themeMode != ThemeMode.LIGHT,
-                    onCheckedChange = { onEvent(SettingsUiEvent.OnAmoledToggled(it)) }
+                    icon = Icons.Rounded.DarkMode,
+                    accent = KlickAccent.Purple,
+                    enabled = amoledEnabled,
+                    onClick = { onEvent(SettingsUiEvent.OnAmoledToggled(!uiState.amoled)) },
+                    trailing = {
+                        KlickSwitch(
+                            checked = uiState.amoled,
+                            onCheckedChange = { onEvent(SettingsUiEvent.OnAmoledToggled(it)) },
+                            enabled = amoledEnabled,
+                            checkedAccent = KlickAccent.Purple,
+                        )
+                    },
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                KlickDivider(
+                    thickness = 1.dp,
+                    color = colors.outline.copy(alpha = 0.16f),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
 
-                SettingsCategoryHeader(title = stringResource(R.string.settings_category_language))
+                KlickSectionHeader(title = stringResource(R.string.settings_category_language))
 
-                SettingsClickableItem(
-                    icon = Icons.Rounded.Language,
+                KlickSettingRow(
                     title = stringResource(R.string.settings_language),
                     subtitle = stringResource(uiState.language.titleRes),
-                    onClick = { onEvent(SettingsUiEvent.OnShowLanguageDialog(true)) }
+                    icon = Icons.Rounded.Language,
+                    accent = KlickAccent.Blue,
+                    onClick = { onEvent(SettingsUiEvent.OnShowLanguageDialog(true)) },
+                    trailing = { RowChevron() },
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                KlickDivider(
+                    thickness = 1.dp,
+                    color = colors.outline.copy(alpha = 0.16f),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
 
-                SettingsCategoryHeader(title = stringResource(R.string.settings_category_data))
+                KlickSectionHeader(title = stringResource(R.string.settings_category_tools))
 
-                SettingsClickableItem(
-                    icon = Icons.Rounded.CloudSync,
+                KlickSettingRow(
+                    title = stringResource(R.string.settings_tool_visibility),
+                    subtitle = stringResource(
+                        R.string.settings_tool_visibility_desc,
+                        uiState.allTools.count { it.id in uiState.hiddenToolIds },
+                    ),
+                    icon = Icons.Rounded.VisibilityOff,
+                    accent = KlickAccent.Yellow,
+                    onClick = { onEvent(SettingsUiEvent.OnShowToolVisibilityDialog(true)) },
+                    trailing = { RowChevron() },
+                )
+
+                KlickDivider(
+                    thickness = 1.dp,
+                    color = colors.outline.copy(alpha = 0.16f),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+
+                KlickSectionHeader(title = stringResource(R.string.settings_category_data))
+
+                KlickSettingRow(
                     title = stringResource(R.string.settings_webdav_sync),
                     subtitle = stringResource(R.string.settings_webdav_sync_desc),
-                    onClick = { onEvent(SettingsUiEvent.OnShowWebDavDialog(true)) }
+                    icon = Icons.Rounded.CloudSync,
+                    accent = KlickAccent.Mint,
+                    onClick = { onEvent(SettingsUiEvent.OnShowWebDavDialog(true)) },
+                    trailing = { RowChevron() },
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                KlickSettingRow(
+                    title = stringResource(R.string.settings_local_backup),
+                    subtitle = stringResource(R.string.settings_local_backup_desc),
+                    icon = Icons.Rounded.Backup,
+                    accent = KlickAccent.Blue,
+                    onClick = { onEvent(SettingsUiEvent.OnShowLocalBackupDialog(true)) },
+                    trailing = { RowChevron() },
+                )
 
-                SettingsCategoryHeader(title = stringResource(R.string.settings_category_about))
+                KlickDivider(
+                    thickness = 1.dp,
+                    color = colors.outline.copy(alpha = 0.16f),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
 
-                SettingsClickableItem(
-                    icon = Icons.Rounded.SystemUpdate,
+                KlickSectionHeader(title = stringResource(R.string.settings_category_storage))
+
+                KlickSettingRow(
+                    title = stringResource(R.string.settings_storage_cache),
+                    subtitle = if (uiState.cacheSizeBytes > 0) {
+                        stringResource(R.string.settings_storage_cache_usage, formatBytes(uiState.cacheSizeBytes))
+                    } else {
+                        stringResource(R.string.settings_storage_cache_empty)
+                    },
+                    icon = Icons.Rounded.DeleteSweep,
+                    accent = KlickAccent.Coral,
+                    onClick = { onEvent(SettingsUiEvent.OnShowClearCacheDialog(true)) },
+                    trailing = {
+                        if (uiState.isClearingCache) {
+                            KlickLoadingIndicator(size = 20.dp, strokeWidth = 2.5.dp, accent = KlickAccent.Coral)
+                        } else {
+                            RowChevron()
+                        }
+                    },
+                )
+
+                KlickSettingRow(
+                    title = stringResource(R.string.settings_storage_data),
+                    subtitle = stringResource(R.string.settings_storage_data_usage, formatBytes(uiState.dataSizeBytes)),
+                    icon = Icons.Rounded.Storage,
+                    accent = KlickAccent.ElectricPurple,
+                )
+
+                KlickDivider(
+                    thickness = 1.dp,
+                    color = colors.outline.copy(alpha = 0.16f),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+
+                KlickSectionHeader(title = stringResource(R.string.settings_category_about))
+
+                KlickSettingRow(
                     title = stringResource(R.string.settings_check_update),
                     subtitle = stringResource(R.string.settings_check_update_desc),
-                    onClick = { onEvent(SettingsUiEvent.OnCheckForUpdate) }
+                    icon = Icons.Rounded.SystemUpdate,
+                    accent = KlickAccent.Mint,
+                    onClick = { onEvent(SettingsUiEvent.OnCheckForUpdate) },
+                    trailing = {
+                        if (uiState.isCheckingUpdate) {
+                            KlickLoadingIndicator(size = 20.dp, strokeWidth = 2.5.dp, accent = KlickAccent.Mint)
+                        } else {
+                            RowChevron()
+                        }
+                    },
                 )
 
                 val projectUrl = stringResource(R.string.settings_project_url)
-                SettingsClickableItem(
-                    icon = Icons.Rounded.Info,
-                    title = "Koishi",
-                    subtitle = "${stringResource(R.string.settings_version)} ${BuildConfig.VERSION_NAME}\n${stringResource(R.string.settings_about_desc)}",
-                    onClick = { openWebPage(context, projectUrl) }
+                KoishiAboutRow(
+                    versionText = "${stringResource(R.string.settings_version)} ${BuildConfig.VERSION_NAME}",
+                    descText = stringResource(R.string.settings_about_desc),
+                    onClick = { openWebPage(context, projectUrl) },
                 )
 
                 val developerUrl = stringResource(R.string.settings_developer_url)
-                SettingsClickableItem(
-                    icon = Icons.Rounded.Person,
+                KlickSettingRow(
                     title = stringResource(R.string.settings_developer),
                     subtitle = "NanamiKyoka",
-                    onClick = { openWebPage(context, developerUrl) }
+                    icon = Icons.Rounded.Person,
+                    accent = KlickAccent.Purple,
+                    onClick = { openWebPage(context, developerUrl) },
+                    trailing = { RowChevron() },
                 )
             }
         }
@@ -218,91 +400,62 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SettingsCategoryHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+private fun RowChevron() {
+    Icon(
+        imageVector = Icons.Rounded.ChevronRight,
+        contentDescription = null,
+        tint = KlickTheme.colors.onSurfaceMuted,
+        modifier = Modifier.size(20.dp),
     )
 }
 
 @Composable
-private fun SettingsClickableItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
+private fun KoishiAboutRow(
+    versionText: String,
+    descText: String,
+    onClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
 
-@Composable
-private fun SettingsSwitchItem(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    enabled: Boolean = true
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.38f)
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = colors.surface,
+        contentColor = colors.onSurface,
+        borderColor = colors.outline,
+        onClick = onClick,
+        role = Role.Button,
+        contentPadding = PaddingValues(horizontal = spacing.gutterLg, vertical = spacing.gutterMd),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            KlickIconBadge(
+                icon = Icons.Rounded.Info,
+                accent = KlickAccent.Yellow,
+                size = 36.dp,
+                iconSize = 20.dp,
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Spacer(modifier = Modifier.width(spacing.gutterMd))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                KlickText(
+                    text = "Koishi",
+                    style = KlickTextStyle.TitleMedium,
+                )
+                KlickText(
+                    text = "$versionText\n$descText",
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true,
+                )
+            }
+            Spacer(modifier = Modifier.width(spacing.gutterMd))
+            RowChevron()
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled
-        )
     }
 }
 
@@ -312,38 +465,58 @@ private fun LanguageSelectionDialog(
     onSelect: (AppLanguage) -> Unit,
     onDismiss: () -> Unit
 ) {
-    AlertDialog(
+    val colors = KlickTheme.colors
+
+    KlickModalDialog(
+        visible = true,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_language)) },
-        text = {
-            Column {
-                AppLanguage.entries.forEach { lang ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(lang) }
-                            .padding(vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = (lang == currentLanguage),
-                            onClick = { onSelect(lang) }
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(lang.titleRes),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
+        title = stringResource(R.string.settings_language),
+        footer = {
+            KlickButton(
+                text = stringResource(R.string.dialog_cancel),
+                variant = KlickButtonVariant.Ghost,
+                onClick = onDismiss,
+            )
+        },
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            AppLanguage.entries.forEachIndexed { index, lang ->
+                if (index > 0) {
+                    KlickDivider(
+                        thickness = 1.dp,
+                        color = colors.outline.copy(alpha = 0.2f),
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelect(lang) }
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    KlickRadioButton(
+                        selected = lang == currentLanguage,
+                        onClick = { onSelect(lang) },
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    KlickText(
+                        text = stringResource(lang.titleRes),
+                        style = KlickTextStyle.BodyMedium,
+                    )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
         }
-    )
+    }
+}
+
+private fun resolveSettingsToastTone(@StringRes messageRes: Int): KlickToastTone = when (messageRes) {
+    R.string.settings_storage_cleared,
+    R.string.settings_local_backup_exported,
+    R.string.settings_local_backup_imported -> KlickToastTone.Success
+    R.string.settings_local_backup_export_failed,
+    R.string.settings_local_backup_import_failed,
+    R.string.settings_update_failed -> KlickToastTone.Error
+    else -> KlickToastTone.Default
 }
 
 private fun openWebPage(context: Context, url: String) {
@@ -358,5 +531,18 @@ private fun openWebPage(context: Context, url: String) {
             )
         } catch (_: Exception) {
         }
+    }
+}
+
+private fun formatBytes(bytes: Long): String {
+    if (bytes <= 0) return "0 B"
+    val kb = 1024.0
+    val mb = kb * 1024
+    val gb = mb * 1024
+    return when {
+        bytes >= gb -> String.format(Locale.US, "%.1f GB", bytes / gb)
+        bytes >= mb -> String.format(Locale.US, "%.1f MB", bytes / mb)
+        bytes >= kb -> String.format(Locale.US, "%.1f KB", bytes / kb)
+        else -> "$bytes B"
     }
 }

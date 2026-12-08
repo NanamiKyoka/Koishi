@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,8 +30,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.PillShape
 import com.nanami.koishi.core.designsystem.theme.AppTheme
 import com.nanami.koishi.core.designsystem.theme.KoishiTheme
 import com.nanami.koishi.core.designsystem.theme.colorscheme.isDynamicColorAvailable
@@ -50,40 +51,43 @@ fun AppThemePicker(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
+        KlickText(
             text = stringResource(R.string.settings_app_theme),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 10.dp)
+            style = KlickTextStyle.LabelMedium,
+            muted = true,
+            modifier = Modifier.padding(bottom = 10.dp),
         )
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(horizontal = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items = themes, key = { it.name }) { appTheme ->
                 Column(modifier = Modifier.width(84.dp)) {
                     KoishiTheme(
                         appTheme = appTheme,
                         amoled = amoled,
-                        darkTheme = darkTheme
+                        darkTheme = darkTheme,
+                        animateThemeChanges = false,
+                        applySystemBars = false,
                     ) {
                         AppThemePreviewItem(
                             selected = value == appTheme,
-                            onClick = { onSelect(appTheme) }
+                            onClick = { onSelect(appTheme) },
                         )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
+                    KlickText(
                         text = stringResource(appTheme.titleRes),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = KlickTextStyle.LabelSmall,
+                        muted = value != appTheme,
+                        color = if (value == appTheme) KlickTheme.colors.onSurface else Color.Unspecified,
                     )
                 }
             }
@@ -96,42 +100,42 @@ private fun AppThemePreviewItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val klickColors = KlickTheme.colors
+    val borderWidth = if (selected) KlickTheme.elevation.borderWidth else 1.5.dp
+    val shape = KlickTheme.shapes.medium
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(9f / 16f)
             .border(
-                width = 3.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant
-                },
-                shape = RoundedCornerShape(18.dp)
+                width = borderWidth,
+                color = if (selected) klickColors.primary else klickColors.outline,
+                shape = shape,
             )
             .padding(3.dp)
-            .clip(RoundedCornerShape(15.dp))
-            .background(MaterialTheme.colorScheme.background)
+            .clip(RoundedCornerShape(13.dp))
+            .background(klickColors.canvas)
             .clickable(onClick = onClick)
-            .padding(7.dp)
+            .padding(7.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.68f)
                     .height(8.dp)
-                    .clip(PillShape)
-                    .background(MaterialTheme.colorScheme.onSurface)
+                    .clip(CircleShape)
+                    .background(klickColors.onSurface),
             )
             Spacer(modifier = Modifier.weight(1f))
             Box(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(MaterialTheme.colorScheme.primary),
             )
         }
 
@@ -139,29 +143,29 @@ private fun AppThemePreviewItem(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.42f)
                     .height(10.dp)
-                    .clip(PillShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.32f)
                     .height(10.dp)
-                    .clip(PillShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             )
         }
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        PreviewToolCard(accent = MaterialTheme.colorScheme.primary)
+        PreviewToolCard(accent = klickColors.accentCoral)
         Spacer(modifier = Modifier.height(5.dp))
-        PreviewToolCard(accent = MaterialTheme.colorScheme.tertiary)
+        PreviewToolCard(accent = klickColors.accentMint)
 
         Spacer(modifier = Modifier.weight(1f))
 
@@ -169,10 +173,10 @@ private fun AppThemePreviewItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(20.dp)
-                .clip(PillShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer),
+                .clip(CircleShape)
+                .background(klickColors.surface),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceEvenly
+            horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             repeat(3) { index ->
                 Box(
@@ -183,9 +187,9 @@ private fun AppThemePreviewItem(
                             if (index == 0) {
                                 MaterialTheme.colorScheme.primary
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
+                                klickColors.onSurfaceMuted
+                            },
+                        ),
                 )
             }
         }
@@ -199,23 +203,23 @@ private fun PreviewToolCard(accent: Color) {
             .fillMaxWidth()
             .height(26.dp)
             .clip(RoundedCornerShape(9.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(KlickTheme.colors.surface)
             .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
                 .size(10.dp)
                 .clip(CircleShape)
-                .background(accent)
+                .background(accent),
         )
         Spacer(modifier = Modifier.width(6.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth(0.75f)
                 .height(6.dp)
-                .clip(PillShape)
-                .background(MaterialTheme.colorScheme.onSurfaceVariant)
+                .clip(CircleShape)
+                .background(KlickTheme.colors.onSurfaceMuted),
         )
     }
 }

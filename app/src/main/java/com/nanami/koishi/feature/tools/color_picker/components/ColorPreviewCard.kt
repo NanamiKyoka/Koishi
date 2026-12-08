@@ -2,26 +2,20 @@ package com.nanami.koishi.feature.tools.color_picker.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -30,9 +24,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 
 @Composable
@@ -47,6 +44,8 @@ fun ColorPreviewCard(
     onCopyRgb: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val animatedBgColor by animateColorAsState(
         targetValue = color,
         animationSpec = tween(durationMillis = 150),
@@ -54,58 +53,61 @@ fun ColorPreviewCard(
     )
 
     val isLight = animatedBgColor.luminance() > 0.5f
-    val contentColor = if (isLight) Color(0xFF1B1B1F) else Color(0xFFFFFFFF)
+    val contentColor = if (isLight) Color(0xFF1E1E1E) else Color(0xFFFFFFFF)
     val secondaryContentColor = contentColor.copy(alpha = 0.82f)
     val pillBackground = if (isLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.22f)
 
-    Surface(
+    KlickSurface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = animatedBgColor,
-        shadowElevation = 2.dp
+            .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
+        shape = KlickTheme.shapes.large,
+        backgroundColor = animatedBgColor,
+        contentColor = contentColor,
+        borderColor = colors.outline,
+        contentPadding = PaddingValues(horizontal = spacing.gutterLg, vertical = spacing.gutterMd)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(pillBackground)
-                    .clickable(onClick = onCopyHex)
-                    .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            KlickSurface(
+                shape = CircleShape,
+                backgroundColor = pillBackground,
+                contentColor = contentColor,
+                borderColor = contentColor.copy(alpha = 0.28f),
+                borderWidth = 1.dp,
+                shadowEnabled = false,
+                onClick = onCopyHex,
+                contentPadding = PaddingValues(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 4.dp)
             ) {
-                IconButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.size(32.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        contentDescription = null,
-                        tint = if (isFavorite) {
-                            if (isLight) Color(0xFFE53935) else Color(0xFFFF5252)
-                        } else {
-                            contentColor
-                        },
-                        modifier = Modifier.size(20.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onToggleFavorite),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            contentDescription = null,
+                            tint = if (isFavorite) colors.accentCoral else contentColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    KlickText(
+                        text = hexString,
+                        style = KlickTextStyle.TitleMedium,
+                        color = contentColor,
+                        fontFamily = FontFamily.Monospace
                     )
                 }
-
-                Text(
-                    text = hexString,
-                    color = contentColor,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
-                    )
-                )
             }
 
             Column(
@@ -113,18 +115,18 @@ fun ColorPreviewCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.clickable(onClick = onCopyRgb)
             ) {
-                Text(
+                KlickText(
                     text = "RGB $rgbString",
+                    style = KlickTextStyle.LabelLarge,
                     color = contentColor,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    fontFamily = FontFamily.Monospace
                 )
 
-                Text(
+                KlickText(
                     text = stringResource(R.string.color_picker_pixel_at, coordinateString),
+                    style = KlickTextStyle.LabelSmall,
                     color = secondaryContentColor,
-                    style = MaterialTheme.typography.labelSmall
+                    fontFamily = FontFamily.Monospace
                 )
             }
         }

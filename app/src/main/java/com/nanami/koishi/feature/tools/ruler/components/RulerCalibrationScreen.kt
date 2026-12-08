@@ -4,8 +4,10 @@ import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,23 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,10 +38,20 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.composite.KlickPopupMenu
+import com.nanami.klickui.components.composite.KlickPopupMenuEntry
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.ruler.engine.RulerPreferences
 
@@ -62,6 +62,8 @@ fun RulerCalibrationScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val basePxPerMm = remember { RulerPreferences.getBasePxPerMm(context) }
     var targetMm by remember { mutableFloatStateOf(RulerPreferences.getLastTargetMm(context)) }
     var currentBarX by remember { mutableFloatStateOf(targetMm * RulerPreferences.getCalibratedPxPerMm(context)) }
@@ -124,176 +126,160 @@ fun RulerCalibrationScreen(
                 .padding(start = 16.dp, top = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onDismiss) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = null,
-                    tint = lineColor
-                )
-            }
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
+            KlickIconButton(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.btn_back),
+                size = 40.dp,
+                shape = CircleShape,
+                backgroundColor = colors.surface,
+                onClick = onDismiss
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            KlickText(
                 text = stringResource(R.string.ruler_calibration_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = KlickTextStyle.TitleMedium,
                 color = lineColor
             )
         }
 
-        Surface(
+        KlickSurface(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(end = 24.dp, top = 16.dp)
                 .width(360.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
+            shape = KlickTheme.shapes.medium,
+            backgroundColor = colors.surface,
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp)
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
+                KlickText(
                     text = stringResource(R.string.ruler_calibration_card_instruction),
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = KlickTextStyle.BodyMedium,
+                    color = colors.onSurface
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(spacing.gutterMd))
+
+                val id1ShortLabel = stringResource(R.string.ruler_calibration_id1_short)
+                val id1LongLabel = stringResource(R.string.ruler_calibration_id1_long)
+                val customLabel = stringResource(R.string.ruler_calibration_custom)
+                val selectedLabel = when (targetMm) {
+                    RulerPreferences.ID1_CARD_SHORT_MM -> id1ShortLabel
+                    RulerPreferences.ID1_CARD_LONG_MM -> id1LongLabel
+                    else -> "$customLabel (${targetMm.toInt()}mm)"
+                }
 
                 Row(
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.ruler_calibration_method),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = KlickTextStyle.LabelMedium,
                         color = lineColor
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Box {
-                        TextButton(
+                        KlickButton(
+                            text = selectedLabel,
+                            variant = KlickButtonVariant.Surface,
+                            trailingIcon = Icons.Rounded.ArrowDropDown,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             onClick = { dropdownExpanded = true }
-                        ) {
-                            val label = when (targetMm) {
-                                RulerPreferences.ID1_CARD_SHORT_MM -> stringResource(R.string.ruler_calibration_id1_short)
-                                RulerPreferences.ID1_CARD_LONG_MM -> stringResource(R.string.ruler_calibration_id1_long)
-                                else -> stringResource(R.string.ruler_calibration_custom) + " (${targetMm.toInt()}mm)"
-                            }
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        DropdownMenu(
+                        )
+                        KlickPopupMenu(
                             expanded = dropdownExpanded,
-                            onDismissRequest = { dropdownExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.ruler_calibration_id1_short)) },
-                                onClick = {
-                                    targetMm = RulerPreferences.ID1_CARD_SHORT_MM
-                                    dropdownExpanded = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.ruler_calibration_id1_long)) },
-                                onClick = {
-                                    targetMm = RulerPreferences.ID1_CARD_LONG_MM
-                                    dropdownExpanded = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.ruler_calibration_custom)) },
-                                onClick = {
-                                    dropdownExpanded = false
-                                    showCustomDialog = true
-                                }
-                            )
-                        }
+                            onDismissRequest = { dropdownExpanded = false },
+                            entries = listOf(
+                                KlickPopupMenuEntry.Item(
+                                    label = id1ShortLabel,
+                                    highlighted = targetMm == RulerPreferences.ID1_CARD_SHORT_MM,
+                                    onClick = { targetMm = RulerPreferences.ID1_CARD_SHORT_MM }
+                                ),
+                                KlickPopupMenuEntry.Item(
+                                    label = id1LongLabel,
+                                    highlighted = targetMm == RulerPreferences.ID1_CARD_LONG_MM,
+                                    onClick = { targetMm = RulerPreferences.ID1_CARD_LONG_MM }
+                                ),
+                                KlickPopupMenuEntry.Item(
+                                    label = customLabel,
+                                    highlighted = targetMm != RulerPreferences.ID1_CARD_SHORT_MM &&
+                                        targetMm != RulerPreferences.ID1_CARD_LONG_MM,
+                                    onClick = {
+                                        customInputText = targetMm.toInt().toString()
+                                        showCustomDialog = true
+                                    }
+                                )
+                            ),
+                            accent = KlickAccent.Mint
+                        )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(spacing.gutterLg))
 
-                Button(
+                KlickButton(
+                    text = stringResource(R.string.ruler_calibration_finish),
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Mint,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         val calibratedPxPerMm = (currentBarX / targetMm).coerceAtLeast(1.0f)
                         val newScale = calibratedPxPerMm / basePxPerMm
                         RulerPreferences.setCalibrationScale(context, newScale)
                         RulerPreferences.setLastTargetMm(context, targetMm)
-                        Toast.makeText(context, context.getString(R.string.ruler_calibration_success), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.ruler_calibration_success),
+                            Toast.LENGTH_SHORT
+                        ).show()
                         onCalibrationSaved()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = lineColor,
-                        contentColor = Color(0xFF00382E)
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.ruler_calibration_finish),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    }
+                )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                TextButton(
+                KlickButton(
+                    text = stringResource(R.string.ruler_calibration_reset),
+                    variant = KlickButtonVariant.Ghost,
+                    borderWidth = 0.dp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
                     onClick = {
                         RulerPreferences.resetCalibration(context)
                         currentBarX = targetMm * basePxPerMm
-                        Toast.makeText(context, context.getString(R.string.ruler_calibration_reset_success), Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text(
-                        text = stringResource(R.string.ruler_calibration_reset),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.ruler_calibration_reset_success),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
             }
         }
 
-        if (showCustomDialog) {
-            AlertDialog(
-                onDismissRequest = { showCustomDialog = false },
-                title = { Text(stringResource(R.string.ruler_calibration_custom_title)) },
-                text = {
-                    OutlinedTextField(
-                        value = customInputText,
-                        onValueChange = { customInputText = it },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        label = { Text(stringResource(R.string.ruler_calibration_custom_hint)) },
-                        singleLine = true
-                    )
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            val parsed = customInputText.toFloatOrNull()
-                            if (parsed != null && parsed > 5.0f && parsed < 600.0f) {
-                                targetMm = parsed
-                            }
-                            showCustomDialog = false
-                        }
-                    ) {
-                        Text(stringResource(R.string.ruler_calibration_finish))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showCustomDialog = false }) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
+        KlickModalDialog(
+            visible = showCustomDialog,
+            onDismissRequest = { showCustomDialog = false },
+            title = stringResource(R.string.ruler_calibration_custom_title),
+            confirmText = stringResource(R.string.ruler_calibration_finish),
+            dismissText = stringResource(android.R.string.cancel),
+            confirmAccent = KlickAccent.Mint,
+            onConfirm = {
+                val parsed = customInputText.toFloatOrNull()
+                if (parsed != null && parsed > 5.0f && parsed < 600.0f) {
+                    targetMm = parsed
                 }
+                showCustomDialog = false
+            }
+        ) {
+            KlickTextField(
+                value = customInputText,
+                onValueChange = { customInputText = it },
+                label = stringResource(R.string.ruler_calibration_custom_hint),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }

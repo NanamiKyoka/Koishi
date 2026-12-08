@@ -2,20 +2,27 @@ package com.nanami.koishi.feature.settings
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import coil.imageLoader
 import com.nanami.koishi.R
+import com.nanami.koishi.core.data.cache.StorageUsage
 import com.nanami.koishi.core.data.preferences.ThemePreferences
+import com.nanami.koishi.core.data.repository.ToolRepository
+import com.nanami.koishi.core.data.repository.ToolVisibilityRepository
 import com.nanami.koishi.core.data.sync.WebDavAuthException
 import com.nanami.koishi.core.data.sync.WebDavConfig
 import com.nanami.koishi.core.data.sync.WebDavFileNotFoundException
 import com.nanami.koishi.core.data.sync.WebDavPreferences
 import com.nanami.koishi.core.data.sync.WebDavSyncManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 import com.nanami.koishi.BuildConfig
@@ -29,7 +36,9 @@ import java.io.File
 class SettingsViewModel(
     application: Application,
     private val syncManager: WebDavSyncManager,
-    private val updateManager: AppUpdateManager
+    private val updateManager: AppUpdateManager,
+    private val toolRepository: ToolRepository,
+    private val toolVisibilityRepository: ToolVisibilityRepository
 ) : AndroidViewModel(application) {
 
     private var downloadJob: Job? = null
@@ -39,6 +48,19 @@ class SettingsViewModel(
 
     private val _uiState = MutableStateFlow(loadSettings())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            toolRepository.availableTools.collect { tools ->
+                _uiState.update { it.copy(allTools = tools) }
+            }
+        }
+        viewModelScope.launch {
+            toolVisibilityRepository.hiddenToolIds.collect { hiddenIds ->
+                _uiState.update { it.copy(hiddenToolIds = hiddenIds) }
+            }
+        }
+    }
 
     private fun loadSettings(): SettingsUiState {
         val langOrdinal = prefs.getInt(KEY_LANGUAGE, AppLanguage.SYSTEM.ordinal)
@@ -73,6 +95,19 @@ class SettingsViewModel(
             }
             is SettingsUiEvent.OnShowLanguageDialog -> {
                 _uiState.update { it.copy(showLanguageDialog = event.show) }
+            }
+            is SettingsUiEvent.OnShowToolVisibilityDialog -> {
+                _uiState.update { it.copy(showToolVisibilityDialog = event.show) }
+            }
+            is SettingsUiEvent.OnSetToolHidden -> {
+                viewModelScope.launch {
+                    toolVisibilityRepository.setToolHidden(event.toolId, event.hidden)
+                }
+            }
+            SettingsUiEvent.OnShowAllTools -> {
+                viewModelScope.launch {
+                    toolVisibilityRepository.clearHiddenTools()
+                }
             }
             is SettingsUiEvent.OnShowWebDavDialog -> {
                 _uiState.update {
@@ -113,6 +148,151 @@ class SettingsViewModel(
             }
             is SettingsUiEvent.OnInstallUpdate -> {
                 installUpdate(event.file)
+            }
+            is SettingsUiEvent.OnDismissUserMessage -> {
+                _uiState.update { it.copy(userMessage = null) }
+            }
+            is SettingsUiEvent.OnRefreshStorageUsage -> {
+                refreshStorageUsage()
+            }
+            is SettingsUiEvent.OnClearCache -> {
+                clearCache()
+            }
+            is SettingsUiEvent.OnShowClearCacheDialog -> {
+                _uiState.update { it.copy(showClearCacheDialog = event.show) }
+            }
+            is SettingsUiEvent.OnShowLocalBackupDialog -> {
+                _uiState.update { it.copy(showLocalBackupDialog = event.show) }
+            }
+            is SettingsUiEvent.OnLocalBackupSensitiveChange -> {
+                _uiState.update { it.copy(localBackupIncludeSensitive = event.include) }
+            }
+            is SettingsUiEvent.OnExportLocalBackup -> {
+                exportLocalBackup(event.uri)
+            }
+            is SettingsUiEvent.OnImportLocalBackup -> {
+                importLocalBackup(event.uri)
+            }
+            is SettingsUiEvent.OnConfirmLocalImport -> {
+                confirmLocalImport()
+            }
+            is SettingsUiEvent.OnCancelLocalImport -> {
+                _uiState.update { it.copy(pendingImportBackup = null) }
+            }
+        }
+    }
+
+    private fun exportLocalBackup(uri: Uri) {
+        if (_uiState.value.isLocalBackupBusy) return
+        val includeSensitive = _uiState.value.localBackupIncludeSensitive
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLocalBackupBusy = true) }
+            try {
+                val backup = syncManager.createBackupSnapshot(includeSensitive)
+                val payload = syncManager.encodeBackup(backup)
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(payload.toByteArray(Charsets.UTF_8))
+                    } ?: throw IOException("Cannot open output stream")
+                }
+                _uiState.update {
+                    it.copy(
+                        isLocalBackupBusy = false,
+                        showLocalBackupDialog = false,
+                        userMessage = R.string.settings_local_backup_exported
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLocalBackupBusy = false,
+                        userMessage = R.string.settings_local_backup_export_failed
+                    )
+                }
+            }
+        }
+    }
+
+    private fun importLocalBackup(uri: Uri) {
+        if (_uiState.value.isLocalBackupBusy) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLocalBackupBusy = true) }
+            try {
+                val raw = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.readBytes().toString(Charsets.UTF_8)
+                    } ?: throw IOException("Cannot open input stream")
+                }
+                val backup = syncManager.decodeBackup(raw)
+                _uiState.update {
+                    it.copy(
+                        isLocalBackupBusy = false,
+                        showLocalBackupDialog = false,
+                        pendingImportBackup = backup
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLocalBackupBusy = false,
+                        userMessage = R.string.settings_local_backup_import_failed
+                    )
+                }
+            }
+        }
+    }
+
+    private fun confirmLocalImport() {
+        val backup = _uiState.value.pendingImportBackup ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLocalBackupBusy = true, pendingImportBackup = null) }
+            try {
+                syncManager.restoreBackupSnapshot(backup, syncSensitive = backup.includesSensitive)
+                val updated = loadSettings()
+                _uiState.update {
+                    updated.copy(
+                        isLocalBackupBusy = false,
+                        showLocalBackupDialog = false,
+                        userMessage = R.string.settings_local_backup_imported,
+                        refreshKey = System.currentTimeMillis()
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLocalBackupBusy = false,
+                        userMessage = R.string.settings_local_backup_import_failed
+                    )
+                }
+            }
+        }
+    }
+
+    private fun refreshStorageUsage() {
+        viewModelScope.launch {
+            val cacheSize = StorageUsage.cacheSizeBytes(context)
+            val dataSize = StorageUsage.dataSizeBytes(context)
+            _uiState.update {
+                it.copy(cacheSizeBytes = cacheSize, dataSizeBytes = dataSize)
+            }
+        }
+    }
+
+    private fun clearCache() {
+        if (_uiState.value.isClearingCache) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isClearingCache = true, showClearCacheDialog = false) }
+            context.imageLoader.memoryCache?.clear()
+            StorageUsage.clearCache(context)
+            val cacheSize = StorageUsage.cacheSizeBytes(context)
+            val dataSize = StorageUsage.dataSizeBytes(context)
+            _uiState.update {
+                it.copy(
+                    isClearingCache = false,
+                    cacheSizeBytes = cacheSize,
+                    dataSizeBytes = dataSize,
+                    userMessage = R.string.settings_storage_cleared
+                )
             }
         }
     }
@@ -204,12 +384,14 @@ class SettingsViewModel(
     }
 
     private fun checkForUpdate() {
+        if (_uiState.value.isCheckingUpdate) return
         viewModelScope.launch {
-            _uiState.update { it.copy(updateState = UpdateUiState.Checking) }
+            _uiState.update { it.copy(isCheckingUpdate = true) }
             when (val result = updateManager.checkForUpdate(BuildConfig.VERSION_NAME)) {
                 is UpdateCheckResult.NewVersion -> {
                     _uiState.update {
                         it.copy(
+                            isCheckingUpdate = false,
                             updateState = UpdateUiState.Available(
                                 release = result.release,
                                 matchedAsset = result.matchedAsset
@@ -219,11 +401,19 @@ class SettingsViewModel(
                 }
                 is UpdateCheckResult.AlreadyLatest -> {
                     _uiState.update {
-                        it.copy(updateState = UpdateUiState.Latest(result.currentVersion))
+                        it.copy(
+                            isCheckingUpdate = false,
+                            userMessage = R.string.settings_update_latest
+                        )
                     }
                 }
                 is UpdateCheckResult.Unavailable -> {
-                    _uiState.update { it.copy(updateState = UpdateUiState.Idle) }
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            userMessage = R.string.settings_update_failed
+                        )
+                    }
                 }
             }
         }

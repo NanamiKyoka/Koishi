@@ -1,0 +1,3 @@
+[submodule "libs/KlickUI"]
+	path = libs/KlickUI
+	url = https://github.com/NanamiKyoka/KlickUI.git

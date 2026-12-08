@@ -52,6 +52,11 @@ data object ImageSearchRoute
  */
 @Serializable
 data object MirageTankRoute
+/**
+ * 光棱坦克小工具强类型路由
+ */
+@Serializable
+data object PrismTankRoute
 
 /**
  * 水印图独立小工具强类型路由
@@ -82,6 +87,12 @@ data object RulerRoute
 
 @Serializable
 data object CurrencyConverterRoute
+
+@Serializable
+data object UnitConverterRoute
+
+@Serializable
+data object DateTimeCalculatorRoute
 
 /**
  * BMI 计算独立小工具强类型路由
@@ -125,8 +136,41 @@ data object WorthCalculatorRoute
 @Serializable
 data object LanTransferRoute
 
+@Serializable
+data object JsonFormatterRoute
+
+@Serializable
+data object EncodingRoute
+
+@Serializable
+data object HashRoute
+
+@Serializable
+data object RegexRoute
+
+@Serializable
+data object TextProcessRoute
+
+@Serializable
+data object TextDiffRoute
+
+/**
+ * 随机密码生成器独立小工具强类型路由
+ */
+@Serializable
+data object PasswordGeneratorRoute
+
 /**
  * 噪音测量独立小工具强类型路由
  */
+@Serializable
+data object CompassRoute
+
+/**
+ * 噪音测量独立小工具强类型路由
+ */
+@Serializable
+data object SpiritLevelRoute
+
 @Serializable
 data object NoiseMeterRoute

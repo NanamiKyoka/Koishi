@@ -2,6 +2,7 @@ package com.nanami.koishi.feature.tools.bmi_calculator.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,13 +32,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.feature.tools.bmi_calculator.BmiRecordUi
 import com.nanami.koishi.feature.tools.bmi_calculator.engine.BmiCalculator
 import com.nanami.koishi.feature.tools.bmi_calculator.engine.BmiCategory
@@ -79,15 +81,23 @@ fun BmiTrendChart(
 ) {
     if (records.isEmpty()) return
 
+    val colors = KlickTheme.colors
+    val typography = KlickTheme.typography
+    val elevation = KlickTheme.elevation
     val bandColors = rememberBmiBandColors()
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
 
-    val primary = MaterialTheme.colorScheme.primary
-    val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val surface = MaterialTheme.colorScheme.surface
-    val labelStyle = remember(axisColor) {
-        TextStyle(color = axisColor, fontSize = 10.sp)
+    val lineColor = colors.accentElectricPurple
+    val axisColor = colors.onSurfaceMuted
+    val outlineColor = colors.outline
+    val surfaceColor = colors.surface
+    val labelStyle = remember(axisColor, typography.labelSmall) {
+        typography.labelSmall.copy(
+            color = axisColor,
+            fontSize = 10.sp,
+            fontFamily = FontFamily.Monospace
+        )
     }
     val dashEffect = remember(density) {
         PathEffect.dashPathEffect(
@@ -168,7 +178,7 @@ fun BmiTrendChart(
         boundaries.filter { it in lowerBound..upperBound }.forEach { value ->
             val y = yOf(value)
             drawLine(
-                color = axisColor.copy(alpha = 0.32f),
+                color = outlineColor.copy(alpha = 0.25f),
                 start = Offset(plot.left, y),
                 end = Offset(plot.right, y),
                 strokeWidth = 1f,
@@ -207,7 +217,7 @@ fun BmiTrendChart(
         if (selectedIndex in points.indices) {
             val point = points[selectedIndex]
             drawLine(
-                color = primary.copy(alpha = 0.45f),
+                color = lineColor.copy(alpha = 0.55f),
                 start = Offset(point.x, plot.top),
                 end = Offset(point.x, plot.bottom),
                 strokeWidth = 1.dp.toPx(),
@@ -229,14 +239,14 @@ fun BmiTrendChart(
             drawPath(
                 path = areaPath,
                 brush = Brush.verticalGradient(
-                    colors = listOf(primary.copy(alpha = 0.28f), primary.copy(alpha = 0f)),
+                    colors = listOf(lineColor.copy(alpha = 0.24f), lineColor.copy(alpha = 0f)),
                     startY = plot.top,
                     endY = plot.bottom
                 )
             )
             drawPath(
                 path = linePath,
-                color = primary,
+                color = lineColor,
                 style = Stroke(
                     width = 2.5.dp.toPx(),
                     cap = StrokeCap.Round,
@@ -245,19 +255,27 @@ fun BmiTrendChart(
             )
         }
 
+        val pointBorderStroke = Stroke(width = elevation.borderWidth.toPx())
         points.forEachIndexed { index, point ->
             val color = bandColors.of(records[index].category)
             if (records[index].id == selectedRecordId) {
-                drawCircle(color = color.copy(alpha = 0.22f), radius = 12.dp.toPx(), center = point)
+                drawCircle(color = color.copy(alpha = 0.24f), radius = 12.dp.toPx(), center = point)
             }
-            drawCircle(color = surface, radius = 6.5.dp.toPx(), center = point)
+            drawCircle(color = surfaceColor, radius = 6.5.dp.toPx(), center = point)
             drawCircle(color = color, radius = 4.5.dp.toPx(), center = point)
+            drawCircle(
+                color = outlineColor,
+                radius = 4.5.dp.toPx(),
+                center = point,
+                style = pointBorderStroke
+            )
         }
     }
 }
 
 @Composable
 fun BmiChartLegend(modifier: Modifier = Modifier) {
+    val colors = KlickTheme.colors
     val bandColors = rememberBmiBandColors()
 
     Row(
@@ -272,11 +290,12 @@ fun BmiChartLegend(modifier: Modifier = Modifier) {
                         .size(8.dp)
                         .clip(CircleShape)
                         .background(bandColors.of(category))
+                        .border(1.dp, colors.outline, CircleShape)
                 )
-                Text(
+                KlickText(
                     text = stringResource(category.labelRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true,
                     modifier = Modifier.padding(start = 6.dp)
                 )
             }

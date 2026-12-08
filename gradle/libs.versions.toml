@@ -1,21 +1,23 @@
 [versions]
-android-gradle = "9.3.1"
-kotlin-gradle = "2.4.10"
+android-gradle = "9.4.1"
+kotlin-gradle = "2.4.21"
 android-desugar = "2.1.5"
 
 androidx-core = "1.19.0"
 androidx-activity-compose = "1.13.0"
 androidx-lifecycle = "2.11.0"
-androidx-compose-bom = "2026.07.01"
+androidx-compose-bom = "2026.09.00"
+androidx-compose-material3 = "1.5.0-alpha25"
 materialIcons = "1.7.8"
 material = "1.12.0"
 materialKolor = "5.0.1"
+klick-ui = "0.1.0"
 
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.11.0"
 
 room = "2.8.5"
-ksp = "2.3.12"
+ksp = "2.3.15"
 koin = "4.2.2"
 
 junit = "4.13.2"
@@ -42,16 +44,17 @@ androidx-lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtim
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
 
 # Compose BOM & Material 3
-androidx-compose-bom = { module = "androidx.compose:compose-bom-alpha", version.ref = "androidx-compose-bom" }
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "androidx-compose-bom" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
-androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "androidx-compose-material3" }
 androidx-compose-materialIcons = { module = "androidx.compose.material:material-icons-extended", version.ref = "materialIcons" }
 
 # Dynamic color
 materialKolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
+klick-ui = { module = "com.nanami.klickui:klick-ui", version.ref = "klick-ui" }
 
 # Coroutines & Serialization
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }

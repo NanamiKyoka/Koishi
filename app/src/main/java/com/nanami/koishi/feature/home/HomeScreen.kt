@@ -1,6 +1,15 @@
 package com.nanami.koishi.feature.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,18 +18,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
 import androidx.compose.material.icons.rounded.Close
@@ -28,38 +36,51 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickDivider
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickSectionHeader
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickMotion
+import com.nanami.klickui.theme.KlickTheme
+import kotlin.math.roundToInt
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.PillShape
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.adaptive.LocalBottomBarVisibilityController
 import com.nanami.koishi.core.designsystem.adaptive.LocalWindowLayoutMode
 import com.nanami.koishi.core.designsystem.adaptive.WindowLayoutMode
+import com.nanami.koishi.core.model.ToolCategory
 import com.nanami.koishi.core.model.ToolItem
 import com.nanami.koishi.feature.favorites.FavoritesScreen
+import com.nanami.koishi.feature.home.components.CategoryChips
 import com.nanami.koishi.feature.home.components.CategorySectionCard
 import com.nanami.koishi.feature.home.components.SearchInputField
 import com.nanami.koishi.feature.home.components.SearchResultItem
@@ -77,7 +98,8 @@ fun HomeRoute(
     poetryViewModel: PoetryViewModel,
     settingsViewModel: SettingsViewModel,
     onNavigateToTool: (ToolItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
@@ -92,10 +114,12 @@ fun HomeRoute(
         settingsContent = {
             SettingsScreen(
                 uiState = settingsState,
-                onEvent = settingsViewModel::onEvent
+                onEvent = settingsViewModel::onEvent,
+                contentPadding = contentPadding,
             )
         },
-        modifier = modifier
+        modifier = modifier,
+        contentPadding = contentPadding,
     )
 }
 
@@ -107,25 +131,48 @@ fun HomeScreen(
     onPoetryEvent: (PoetryUiEvent) -> Unit,
     onToolClick: (ToolItem) -> Unit,
     settingsContent: @Composable () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            when (uiState.currentTab) {
+    var isRecentExpanded by rememberSaveable { mutableStateOf(true) }
+    var isFavoritesExpanded by rememberSaveable { mutableStateOf(true) }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(KlickTheme.colors.canvas),
+    ) {
+        AnimatedContent(
+            targetState = uiState.currentTab,
+            transitionSpec = {
+                val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                (slideInHorizontally(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    initialOffsetX = { fullWidth -> direction * (fullWidth * 0.06f).roundToInt() },
+                ) + fadeIn(
+                    animationSpec = tween(durationMillis = 140, easing = KlickMotion.StandardEasing),
+                )) togetherWith (slideOutHorizontally(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    targetOffsetX = { fullWidth -> -direction * (fullWidth * 0.06f).roundToInt() },
+                ) + fadeOut(
+                    animationSpec = tween(durationMillis = 110, easing = KlickMotion.StandardEasing),
+                ))
+            },
+            label = "homeMainTabSwitch",
+        ) { tab ->
+            when (tab) {
                 MainTab.FAVORITES -> {
                     FavoritesScreen(
                         favoriteTools = uiState.favoriteTools,
+                        recentTools = uiState.recentTools,
+                        isRecentExpanded = isRecentExpanded,
+                        isFavoritesExpanded = isFavoritesExpanded,
                         onToolClick = onToolClick,
                         onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
-                        onNavigateToToolbox = { onEvent(HomeUiEvent.OnSelectTab(MainTab.TOOLBOX)) }
+                        onToggleRecentExpanded = { isRecentExpanded = !isRecentExpanded },
+                        onToggleFavoritesExpanded = { isFavoritesExpanded = !isFavoritesExpanded },
+                        onNavigateToToolbox = { onEvent(HomeUiEvent.OnSelectTab(MainTab.TOOLBOX)) },
+                        contentPadding = contentPadding,
                     )
                 }
                 MainTab.TOOLBOX -> {
@@ -134,7 +181,8 @@ fun HomeScreen(
                         onEvent = onEvent,
                         poetryState = poetryState,
                         onPoetryEvent = onPoetryEvent,
-                        onToolClick = onToolClick
+                        onToolClick = onToolClick,
+                        contentPadding = contentPadding,
                     )
                 }
                 MainTab.SETTINGS -> {
@@ -145,12 +193,13 @@ fun HomeScreen(
     }
 
     val sentence = poetryState.sentence
-    if (poetryState.detailVisible && sentence != null) {
+    if (sentence != null) {
         PoetryDetailDialog(
             sentence = sentence,
             isRefreshing = poetryState.isRefreshing,
             onRefresh = { onPoetryEvent(PoetryUiEvent.OnRefresh) },
-            onDismiss = { onPoetryEvent(PoetryUiEvent.OnDismissDetail) }
+            onDismiss = { onPoetryEvent(PoetryUiEvent.OnDismissDetail) },
+            visible = poetryState.detailVisible,
         )
     }
 }
@@ -161,100 +210,175 @@ private fun ToolboxTabContent(
     onEvent: (HomeUiEvent) -> Unit,
     poetryState: PoetryUiState,
     onPoetryEvent: (PoetryUiEvent) -> Unit,
-    onToolClick: (ToolItem) -> Unit
+    onToolClick: (ToolItem) -> Unit,
+    contentPadding: PaddingValues,
 ) {
-    if (uiState.isSearchActive) {
-        ToolSearchContent(
-            uiState = uiState,
-            onEvent = onEvent,
-            onToolClick = onToolClick
-        )
-    } else {
-        ToolboxOverview(
-            uiState = uiState,
-            onEvent = onEvent,
-            poetryState = poetryState,
-            onPoetryEvent = onPoetryEvent,
-            onToolClick = onToolClick
-        )
+    val density = LocalDensity.current
+    val verticalShiftPx = with(density) { 12.dp.roundToPx() }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    LaunchedEffect(uiState.isSearchActive) {
+        if (!uiState.isSearchActive) {
+            runCatching { focusManager.clearFocus() }
+            keyboardController?.hide()
+        }
+    }
+
+    AnimatedContent(
+        targetState = uiState.isSearchActive,
+        transitionSpec = {
+            if (targetState) {
+                (slideInVertically(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    initialOffsetY = { verticalShiftPx },
+                ) + fadeIn(
+                    animationSpec = tween(durationMillis = 160, easing = KlickMotion.StandardEasing),
+                )) togetherWith (slideOutVertically(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    targetOffsetY = { -verticalShiftPx },
+                ) + fadeOut(
+                    animationSpec = tween(durationMillis = 120, easing = KlickMotion.StandardEasing),
+                ))
+            } else {
+                (slideInVertically(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    initialOffsetY = { -verticalShiftPx },
+                ) + fadeIn(
+                    animationSpec = tween(durationMillis = 160, easing = KlickMotion.StandardEasing),
+                )) togetherWith (slideOutVertically(
+                    animationSpec = KlickMotion.tabSwitchSpec(),
+                    targetOffsetY = { verticalShiftPx },
+                ) + fadeOut(
+                    animationSpec = tween(durationMillis = 120, easing = KlickMotion.StandardEasing),
+                ))
+            }
+        },
+        label = "toolboxSearchSwitch",
+    ) { isSearchActive ->
+        if (isSearchActive) {
+            ToolSearchContent(
+                uiState = uiState,
+                onEvent = onEvent,
+                onToolClick = onToolClick,
+                contentPadding = contentPadding,
+            )
+        } else {
+            ToolboxOverview(
+                uiState = uiState,
+                onEvent = onEvent,
+                poetryState = poetryState,
+                onPoetryEvent = onPoetryEvent,
+                onToolClick = onToolClick,
+                contentPadding = contentPadding,
+            )
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToolSearchContent(
     uiState: HomeUiState,
     onEvent: (HomeUiEvent) -> Unit,
-    onToolClick: (ToolItem) -> Unit
+    onToolClick: (ToolItem) -> Unit,
+    contentPadding: PaddingValues,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val bottomBarVisibilityController = LocalBottomBarVisibilityController.current
+    val scrollModifier = Modifier.nestedScroll(bottomBarVisibilityController.nestedScrollConnection)
+    val spacing = KlickTheme.spacing
+    val bottomClearance = 24.dp + contentPadding.calculateBottomPadding()
 
-    BackHandler(enabled = true) {
+    BackHandler(enabled = uiState.currentTab == MainTab.TOOLBOX && uiState.isSearchActive) {
+        runCatching { focusManager.clearFocus() }
         keyboardController?.hide()
         onEvent(HomeUiEvent.OnSearchActiveChange(false))
     }
 
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
+    LaunchedEffect(uiState.isSearchActive, uiState.currentTab) {
+        if (uiState.isSearchActive && uiState.currentTab == MainTab.TOOLBOX) {
+            withFrameNanos { }
+            if (uiState.isSearchActive && uiState.currentTab == MainTab.TOOLBOX) {
+                runCatching { focusRequester.requestFocus() }
+            }
+        }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                SearchInputField(
-                    value = uiState.searchQuery,
-                    onValueChange = { onEvent(HomeUiEvent.OnSearchQueryChange(it)) },
-                    focusRequester = focusRequester,
-                    onBack = {
-                        keyboardController?.hide()
-                        onEvent(HomeUiEvent.OnSearchActiveChange(false))
-                    },
-                    onClear = {
-                        onEvent(HomeUiEvent.OnClearSearch)
-                    },
-                    onSearch = {
-                        onEvent(HomeUiEvent.OnSubmitSearch(uiState.searchQuery))
-                        keyboardController?.hide()
-                    }
-                )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(KlickTheme.colors.canvas),
+    ) {
+        SearchInputField(
+            value = uiState.searchQuery,
+            onValueChange = { onEvent(HomeUiEvent.OnSearchQueryChange(it)) },
+            focusRequester = focusRequester,
+            onBack = {
+                runCatching { focusManager.clearFocus() }
+                keyboardController?.hide()
+                onEvent(HomeUiEvent.OnSearchActiveChange(false))
             },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            )
+            onClear = {
+                onEvent(HomeUiEvent.OnClearSearch)
+            },
+            onSearch = {
+                onEvent(HomeUiEvent.OnSubmitSearch(uiState.searchQuery))
+                keyboardController?.hide()
+            },
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
         )
 
         if (uiState.searchQuery.isBlank()) {
-            AdaptiveContentWidth(maxWidth = 840.dp) {
+            AdaptiveContentWidth(
+                maxWidth = 840.dp,
+                modifier = Modifier.weight(1f),
+            ) {
                 SearchSuggestions(
                     history = uiState.searchHistory,
                     onHistoryItemClick = { keyword ->
                         onEvent(HomeUiEvent.OnSearchHistoryClick(keyword))
                     },
                     onDeleteItem = { onEvent(HomeUiEvent.OnDeleteSearchHistoryItem(it)) },
-                    onClearHistory = { onEvent(HomeUiEvent.OnClearHistory) }
+                    onClearHistory = { onEvent(HomeUiEvent.OnClearHistory) },
+                    bottomClearance = bottomClearance,
+                    modifier = scrollModifier,
                 )
             }
         } else {
             val results = uiState.filteredTools
             if (results.isEmpty()) {
-                AdaptiveContentWidth(maxWidth = 640.dp) {
+                AdaptiveContentWidth(
+                    maxWidth = 640.dp,
+                    modifier = Modifier.weight(1f),
+                ) {
                     EmptySearchResult(
                         query = uiState.searchQuery,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = contentPadding.calculateBottomPadding()),
                     )
                 }
             } else {
-                AdaptiveContentWidth(maxWidth = 960.dp) {
+                AdaptiveContentWidth(
+                    maxWidth = 960.dp,
+                    modifier = Modifier.weight(1f),
+                ) {
                     SearchResultList(
                         query = uiState.searchQuery,
                         tools = results,
                         onToolClick = { tool ->
+                            runCatching { focusManager.clearFocus() }
                             keyboardController?.hide()
                             onEvent(HomeUiEvent.OnSearchActiveChange(false))
                             onToolClick(tool)
                         },
-                        onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) }
+                        onToggleFavorite = { onEvent(HomeUiEvent.OnToggleFavorite(it)) },
+                        bottomClearance = bottomClearance,
+                        modifier = scrollModifier,
                     )
                 }
             }
@@ -267,61 +391,51 @@ private fun SearchResultList(
     query: String,
     tools: List<ToolItem>,
     onToolClick: (ToolItem) -> Unit,
-    onToggleFavorite: (String) -> Unit
+    onToggleFavorite: (String) -> Unit,
+    bottomClearance: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier
 ) {
+    val spacing = KlickTheme.spacing
+
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = spacing.pageMargin,
+            end = spacing.pageMargin,
+            top = spacing.gutterSm,
+            bottom = bottomClearance,
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "search_result_header") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.search_results_title),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.search_result_for, query),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Surface(
-                    shape = PillShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = stringResource(R.string.tools_count_summary, tools.size),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                KlickSectionHeader(
+                    title = stringResource(R.string.search_results_title),
+                    trailingContent = {
+                        KlickStatusBadge(
+                            text = stringResource(R.string.tools_count_summary, tools.size),
+                            accent = KlickAccent.Yellow,
+                        )
+                    },
+                )
+                KlickText(
+                    text = stringResource(R.string.search_result_for, query),
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 
         items(
             items = tools,
-            key = { it.id }
+            key = { it.id },
         ) { tool ->
             SearchResultItem(
                 tool = tool,
                 onClick = { onToolClick(tool) },
-                onToggleFavorite = { onToggleFavorite(tool.id) }
+                onToggleFavorite = { onToggleFavorite(tool.id) },
             )
         }
     }
@@ -333,138 +447,97 @@ private fun SearchSuggestions(
     onHistoryItemClick: (String) -> Unit,
     onDeleteItem: (String) -> Unit,
     onClearHistory: () -> Unit,
+    bottomClearance: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(
+            start = spacing.pageMargin,
+            end = spacing.pageMargin,
+            top = spacing.gutterSm,
+            bottom = bottomClearance,
+        ),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (history.isEmpty()) {
             item(key = "empty_history") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 56.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ManageSearch,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = stringResource(R.string.no_search_history),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                KlickEmptyState(
+                    subtitle = stringResource(R.string.no_search_history),
+                    icon = Icons.AutoMirrored.Rounded.ManageSearch,
+                    accent = KlickAccent.Blue,
+                    bordered = false,
+                    modifier = Modifier.padding(vertical = 48.dp),
+                )
             }
         } else {
             item(key = "history_header") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Rounded.History,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.search_history),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    TextButton(
-                        onClick = onClearHistory,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = stringResource(R.string.clear_history),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
+                KlickSectionHeader(
+                    title = stringResource(R.string.search_history),
+                    trailingContent = {
+                        KlickButton(
                             text = stringResource(R.string.clear_history),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.error
+                            variant = KlickButtonVariant.Ghost,
+                            leadingIcon = Icons.Rounded.DeleteOutline,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            onClick = onClearHistory,
                         )
-                    }
-                }
+                    },
+                )
             }
 
             item(key = "history_card") {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                KlickSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = KlickTheme.shapes.medium,
+                    backgroundColor = colors.surface,
+                    borderColor = colors.outline,
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         history.forEachIndexed { index, item ->
                             if (index > 0) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = 44.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                KlickDivider(
+                                    thickness = 1.dp,
+                                    color = colors.outline.copy(alpha = 0.2f),
                                 )
                             }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onHistoryItemClick(item) }
-                                    .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.History,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp)
+                                    tint = colors.onSurfaceMuted,
+                                    modifier = Modifier.size(16.dp),
                                 )
 
-                                Spacer(modifier = Modifier.width(14.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
 
-                                Text(
+                                KlickText(
                                     text = item,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = KlickTextStyle.BodyMedium,
+                                    color = colors.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
                                 )
 
-                                IconButton(
+                                KlickIconButton(
+                                    icon = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.delete_history_item),
                                     onClick = { onDeleteItem(item) },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.delete_history_item),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
+                                    size = 32.dp,
+                                    iconSize = 16.dp,
+                                    backgroundColor = colors.canvas,
+                                    iconTint = colors.onSurfaceMuted,
+                                )
                             }
                         }
                     }
@@ -479,40 +552,28 @@ private fun EmptySearchResult(
     query: String,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.SearchOff,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(64.dp)
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = if (query.isNotBlank()) {
+        KlickEmptyState(
+            title = if (query.isNotBlank()) {
                 stringResource(R.string.empty_search_title, query)
             } else {
                 stringResource(R.string.empty_category_title)
             },
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.empty_search_tip),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            subtitle = stringResource(R.string.empty_search_tip),
+            icon = Icons.Rounded.SearchOff,
+            accent = KlickAccent.Coral,
         )
     }
 }
 
 @Composable
 private fun ToolboxCategoryItem(
-    category: com.nanami.koishi.core.model.ToolCategory,
+    category: ToolCategory,
     uiState: HomeUiState,
     onEvent: (HomeUiEvent) -> Unit,
     onToolClick: (ToolItem) -> Unit,
@@ -528,98 +589,175 @@ private fun ToolboxCategoryItem(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToolboxOverview(
     uiState: HomeUiState,
     onEvent: (HomeUiEvent) -> Unit,
     poetryState: PoetryUiState,
     onPoetryEvent: (PoetryUiEvent) -> Unit,
-    onToolClick: (ToolItem) -> Unit
+    onToolClick: (ToolItem) -> Unit,
+    contentPadding: PaddingValues,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    PoetryHeadline(
-                        sentence = poetryState.sentence,
-                        onClick = { onPoetryEvent(PoetryUiEvent.OnOpenDetail) },
-                        modifier = Modifier.padding(start = 10.dp)
-                    )
-                }
-            },
+    val spacing = KlickTheme.spacing
+    val availableCategories = uiState.categories.filter { category ->
+        uiState.allTools.any { it.category == category }
+    }
+    val categoriesToDisplay = availableCategories.filter { category ->
+        uiState.selectedCategory == ToolCategory.ALL || uiState.selectedCategory == category
+    }
+
+    val layoutMode = LocalWindowLayoutMode.current
+    val bottomBarVisibilityController = LocalBottomBarVisibilityController.current
+    val scrollModifier = Modifier.nestedScroll(bottomBarVisibilityController.nestedScrollConnection)
+    val bottomClearance = 24.dp + contentPadding.calculateBottomPadding()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(KlickTheme.colors.canvas),
+    ) {
+        KlickTopBar(
+            title = stringResource(R.string.app_name),
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
             actions = {
-                IconButton(onClick = { onEvent(HomeUiEvent.OnSearchActiveChange(true)) }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = stringResource(R.string.search_icon_desc),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                KlickIconButton(
+                    icon = Icons.Rounded.Search,
+                    contentDescription = stringResource(R.string.search_icon_desc),
+                    onClick = { onEvent(HomeUiEvent.OnSearchActiveChange(true)) },
+                )
             },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            )
         )
-
-        val categoriesToDisplay = uiState.categories.filter { category ->
-            uiState.allTools.any { it.category == category }
-        }
-
-        val layoutMode = LocalWindowLayoutMode.current
 
         AdaptiveContentWidth(
             maxWidth = if (layoutMode == WindowLayoutMode.EXPANDED) 1200.dp else 840.dp,
             modifier = Modifier.weight(1f),
         ) {
-            if (layoutMode == WindowLayoutMode.EXPANDED) {
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Adaptive(minSize = 360.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalItemSpacing = 14.dp,
-                ) {
-                    items(
-                        count = categoriesToDisplay.size,
-                        key = { categoriesToDisplay[it].name },
-                    ) { index ->
-                        ToolboxCategoryItem(
-                            category = categoriesToDisplay[index],
-                            uiState = uiState,
-                            onEvent = onEvent,
-                            onToolClick = onToolClick,
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (poetryState.sentence != null) {
+                    PoetryHeadline(
+                        sentence = poetryState.sentence,
+                        onClick = { onPoetryEvent(PoetryUiEvent.OnOpenDetail) },
+                        modifier = Modifier.padding(
+                            start = spacing.pageMargin,
+                            end = spacing.pageMargin,
+                            bottom = spacing.gutterSm,
+                        ),
+                    )
+                }
+
+                if (availableCategories.isNotEmpty()) {
+                    CategoryChips(
+                        categories = availableCategories,
+                        selectedCategory = uiState.selectedCategory,
+                        onSelectCategory = { onEvent(HomeUiEvent.OnSelectCategory(it)) },
+                    )
+                }
+
+                if (availableCategories.isEmpty()) {
+                    ToolboxNoVisibleTools(
+                        onOpenSettings = { onEvent(HomeUiEvent.OnSelectTab(MainTab.SETTINGS)) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(bottom = contentPadding.calculateBottomPadding()),
+                    )
+                } else if (categoriesToDisplay.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(
+                                start = spacing.pageMargin,
+                                end = spacing.pageMargin,
+                                bottom = contentPadding.calculateBottomPadding(),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        KlickEmptyState(
+                            title = stringResource(R.string.empty_category_title),
+                            icon = Icons.Rounded.SearchOff,
+                            accent = KlickAccent.Yellow,
                         )
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    items(
-                        items = categoriesToDisplay,
-                        key = { it.name },
-                    ) { category ->
-                        ToolboxCategoryItem(
-                            category = category,
-                            uiState = uiState,
-                            onEvent = onEvent,
-                            onToolClick = onToolClick,
-                        )
+                } else if (layoutMode == WindowLayoutMode.EXPANDED) {
+                    LazyVerticalStaggeredGrid(
+                        columns = StaggeredGridCells.Adaptive(minSize = 360.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .then(scrollModifier),
+                        contentPadding = PaddingValues(
+                            start = spacing.pageMargin,
+                            end = spacing.pageMargin,
+                            top = 8.dp,
+                            bottom = bottomClearance,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalItemSpacing = 14.dp,
+                    ) {
+                        items(
+                            count = categoriesToDisplay.size,
+                            key = { categoriesToDisplay[it].name },
+                        ) { index ->
+                            ToolboxCategoryItem(
+                                category = categoriesToDisplay[index],
+                                uiState = uiState,
+                                onEvent = onEvent,
+                                onToolClick = onToolClick,
+                            )
+                        }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .then(scrollModifier),
+                        contentPadding = PaddingValues(
+                            start = spacing.pageMargin,
+                            end = spacing.pageMargin,
+                            top = 8.dp,
+                            bottom = bottomClearance,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        items(
+                            items = categoriesToDisplay,
+                            key = { it.name },
+                        ) { category ->
+                            ToolboxCategoryItem(
+                                category = category,
+                                uiState = uiState,
+                                onEvent = onEvent,
+                                onToolClick = onToolClick,
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ToolboxNoVisibleTools(
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        KlickEmptyState(
+            title = stringResource(R.string.toolbox_no_visible_tools_title),
+            subtitle = stringResource(R.string.toolbox_no_visible_tools_desc),
+            icon = Icons.Rounded.VisibilityOff,
+            accent = KlickAccent.Purple,
+            actionText = stringResource(R.string.toolbox_open_settings),
+            onAction = onOpenSettings,
+        )
     }
 }
