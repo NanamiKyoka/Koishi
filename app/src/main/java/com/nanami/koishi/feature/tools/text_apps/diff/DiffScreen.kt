@@ -1,6 +1,5 @@
 package com.nanami.koishi.feature.tools.text_apps.diff
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,17 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,14 +30,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.core.designsystem.adaptive.LocalWindowLayoutMode
 import com.nanami.koishi.core.designsystem.adaptive.WindowLayoutMode
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
+import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.TextEditorField
 import com.nanami.koishi.feature.tools.text_apps.common.TextFileIo
 import com.nanami.koishi.feature.tools.text_apps.common.TextToolTopBar
-import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.copyTextToClipboard
 import com.nanami.koishi.feature.tools.text_apps.common.formatByteCount
 import com.nanami.koishi.feature.tools.text_apps.common.rememberTextFileImportLauncher
@@ -69,14 +69,16 @@ fun DiffRoute(
     var ignoreCase by rememberSaveable { mutableStateOf(false) }
     var ignoreWhitespace by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
     val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val copied = stringResource(R.string.text_tool_copied)
     var result by remember { mutableStateOf<Result<DiffResult>?>(null) }
     var isProcessing by remember { mutableStateOf(false) }
 
-    fun showMessage(message: String) {
-        scope.launch { snackbarHostState.showSnackbar(message) }
+    fun showMessage(message: String, tone: KlickToastTone = KlickToastTone.Default) {
+        scope.launch { toastHost?.showToast(message = message, tone = tone) }
     }
 
     val oldImportLauncher = rememberTextFileImportLauncher(
@@ -87,14 +89,15 @@ fun DiffRoute(
                     context.getString(
                         R.string.text_tool_file_too_large,
                         formatByteCount(TextFileIo.DEFAULT_INLINE_LIMIT_BYTES)
-                    )
+                    ),
+                    KlickToastTone.Warning
                 )
             } else {
                 oldText = text
-                showMessage(context.getString(R.string.text_tool_imported, file.displayName))
+                showMessage(context.getString(R.string.text_tool_imported, file.displayName), KlickToastTone.Success)
             }
         },
-        onError = { error -> showMessage(textImportErrorMessage(context, error)) }
+        onError = { error -> showMessage(textImportErrorMessage(context, error), KlickToastTone.Error) }
     )
 
     val newImportLauncher = rememberTextFileImportLauncher(
@@ -105,14 +108,15 @@ fun DiffRoute(
                     context.getString(
                         R.string.text_tool_file_too_large,
                         formatByteCount(TextFileIo.DEFAULT_INLINE_LIMIT_BYTES)
-                    )
+                    ),
+                    KlickToastTone.Warning
                 )
             } else {
                 newText = text
-                showMessage(context.getString(R.string.text_tool_imported, file.displayName))
+                showMessage(context.getString(R.string.text_tool_imported, file.displayName), KlickToastTone.Success)
             }
         },
-        onError = { error -> showMessage(textImportErrorMessage(context, error)) }
+        onError = { error -> showMessage(textImportErrorMessage(context, error), KlickToastTone.Error) }
     )
 
     LaunchedEffect(oldText, newText, ignoreCase, ignoreWhitespace) {
@@ -137,51 +141,60 @@ fun DiffRoute(
         else -> stringResource(R.string.text_diff_failed)
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
             TextToolTopBar(
                 titleRes = R.string.tool_text_diff_name,
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = {
-                        oldText = ""
-                        newText = ""
-                    }) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.text_tool_clear))
-                    }
+                    KlickIconButton(
+                        icon = Icons.Rounded.DeleteSweep,
+                        contentDescription = stringResource(R.string.text_tool_clear),
+                        onClick = {
+                            oldText = ""
+                            newText = ""
+                        }
+                    )
                 }
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 1200.dp) {
+        AdaptiveContentWidth(
+            maxWidth = 1200.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = spacing.pageMargin,
+                    end = spacing.pageMargin,
+                    top = spacing.gutterSm,
+                    bottom = 32.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
                 item(key = "options") {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                        shape = MaterialTheme.shapes.large
+                    KlickSurface(
+                        shape = KlickTheme.shapes.large,
+                        backgroundColor = colors.surface,
+                        contentPadding = PaddingValues(spacing.gutterMd)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            FilterChip(
+                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                            KlickChip(
+                                label = stringResource(R.string.text_diff_ignore_case),
                                 selected = ignoreCase,
-                                onClick = { ignoreCase = !ignoreCase },
-                                label = { Text(stringResource(R.string.text_diff_ignore_case)) }
+                                selectedAccent = KlickAccent.Yellow,
+                                onClick = { ignoreCase = !ignoreCase }
                             )
-                            FilterChip(
+                            KlickChip(
+                                label = stringResource(R.string.text_diff_ignore_whitespace),
                                 selected = ignoreWhitespace,
-                                onClick = { ignoreWhitespace = !ignoreWhitespace },
-                                label = { Text(stringResource(R.string.text_diff_ignore_whitespace)) }
+                                selectedAccent = KlickAccent.Yellow,
+                                onClick = { ignoreWhitespace = !ignoreWhitespace }
                             )
                         }
                     }
@@ -192,7 +205,7 @@ fun DiffRoute(
                     if (layoutMode == WindowLayoutMode.EXPANDED) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd),
                             verticalAlignment = Alignment.Top
                         ) {
                             DiffInput(
@@ -213,7 +226,7 @@ fun DiffRoute(
                             )
                         }
                     } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
                             DiffInput(
                                 value = oldText,
                                 onValueChange = { oldText = it },
@@ -234,21 +247,24 @@ fun DiffRoute(
 
                 if (isProcessing) {
                     item(key = "processing") {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        KlickProgressBar(accent = KlickAccent.Yellow)
                     }
                 }
 
                 errorText?.let { message ->
                     item(key = "error") {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                            shape = MaterialTheme.shapes.large
+                        KlickSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = KlickTheme.shapes.large,
+                            backgroundColor = colors.accentCoral.copy(alpha = 0.16f),
+                            borderColor = colors.accentCoral,
+                            shadowEnabled = false,
+                            contentPadding = PaddingValues(spacing.gutterMd)
                         ) {
-                            Text(
+                            KlickText(
                                 text = message,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(14.dp)
+                                color = colors.accentCoral,
+                                style = KlickTextStyle.BodyMedium
                             )
                         }
                     }
@@ -260,7 +276,7 @@ fun DiffRoute(
                             result = diff,
                             onCopy = {
                                 copyTextToClipboard(context, diff.toUnifiedText())
-                                scope.launch { snackbarHostState.showSnackbar(copied) }
+                                showMessage(copied, KlickToastTone.Success)
                             }
                         )
                     }
@@ -291,9 +307,13 @@ private fun DiffInput(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
         ) {
-            IconButton(onClick = onImport) {
-                Icon(Icons.Rounded.UploadFile, contentDescription = stringResource(R.string.text_tool_import_file))
-            }
+            KlickIconButton(
+                icon = Icons.Rounded.UploadFile,
+                contentDescription = stringResource(R.string.text_tool_import_file),
+                size = 34.dp,
+                iconSize = 18.dp,
+                onClick = onImport
+            )
         }
         TextEditorField(
             value = value,
@@ -311,100 +331,118 @@ private fun DiffSummary(
     result: DiffResult,
     onCopy: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = MaterialTheme.shapes.large
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        contentPadding = PaddingValues(horizontal = spacing.gutterMd, vertical = spacing.gutterSm)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
         ) {
             if (result.additions == 0 && result.deletions == 0) {
-                Text(
+                KlickStatusBadge(
                     text = stringResource(R.string.text_diff_identical),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary
+                    accent = KlickAccent.Mint
                 )
             } else {
-                Text(
+                KlickStatusBadge(
                     text = stringResource(R.string.text_diff_additions, result.additions),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.tertiary
+                    accent = KlickAccent.Mint
                 )
-                Text(
+                KlickStatusBadge(
                     text = stringResource(R.string.text_diff_deletions, result.deletions),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.error
+                    accent = KlickAccent.Coral
                 )
             }
             Spacer(Modifier.weight(1f))
-            Text(
+            KlickText(
                 text = stringResource(R.string.text_diff_unchanged, result.lines.count { it.kind == DiffLineKind.EQUAL }),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.LabelSmall,
+                muted = true
             )
-            IconButton(onClick = onCopy) {
-                Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-            }
+            KlickIconButton(
+                icon = Icons.Rounded.ContentCopy,
+                contentDescription = stringResource(R.string.text_tool_copy),
+                size = 34.dp,
+                iconSize = 18.dp,
+                backgroundColor = colors.canvas,
+                onClick = onCopy
+            )
         }
     }
 }
 
 @Composable
 private fun DiffLineRow(line: DiffLine) {
+    val colors = KlickTheme.colors
     val containerColor = when (line.kind) {
-        DiffLineKind.EQUAL -> MaterialTheme.colorScheme.surfaceContainer
-        DiffLineKind.INSERT -> MaterialTheme.colorScheme.tertiaryContainer
-        DiffLineKind.DELETE -> MaterialTheme.colorScheme.errorContainer
+        DiffLineKind.EQUAL -> colors.surface
+        DiffLineKind.INSERT -> colors.accentMint.copy(alpha = 0.22f)
+        DiffLineKind.DELETE -> colors.accentCoral.copy(alpha = 0.22f)
     }
-    val contentColor = when (line.kind) {
-        DiffLineKind.EQUAL -> MaterialTheme.colorScheme.onSurfaceVariant
-        DiffLineKind.INSERT -> MaterialTheme.colorScheme.onTertiaryContainer
-        DiffLineKind.DELETE -> MaterialTheme.colorScheme.onErrorContainer
+    val borderColor = when (line.kind) {
+        DiffLineKind.EQUAL -> colors.outline.copy(alpha = 0.25f)
+        DiffLineKind.INSERT -> colors.accentMint
+        DiffLineKind.DELETE -> colors.accentCoral
     }
+    val contentColor = colors.onSurface
     val marker = when (line.kind) {
         DiffLineKind.EQUAL -> " "
         DiffLineKind.INSERT -> "+"
         DiffLineKind.DELETE -> "-"
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(containerColor, MaterialTheme.shapes.medium)
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.Top
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.small,
+        backgroundColor = containerColor,
+        borderColor = borderColor,
+        borderWidth = 1.dp,
+        shadowEnabled = false,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 7.dp)
     ) {
-        Text(
-            text = line.oldLineNumber?.toString().orEmpty(),
-            modifier = Modifier.width(30.dp),
-            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-            color = contentColor,
-            textAlign = TextAlign.End
-        )
-        Text(
-            text = line.newLineNumber?.toString().orEmpty(),
-            modifier = Modifier.width(30.dp),
-            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-            color = contentColor,
-            textAlign = TextAlign.End
-        )
-        Text(
-            text = marker,
-            modifier = Modifier.width(14.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-            color = contentColor
-        )
-        Text(
-            text = line.text,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-            color = contentColor
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            KlickText(
+                text = line.oldLineNumber?.toString().orEmpty(),
+                modifier = Modifier.width(30.dp),
+                style = KlickTextStyle.LabelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = contentColor,
+                textAlign = TextAlign.End
+            )
+            KlickText(
+                text = line.newLineNumber?.toString().orEmpty(),
+                modifier = Modifier.width(30.dp),
+                style = KlickTextStyle.LabelSmall,
+                fontFamily = FontFamily.Monospace,
+                color = contentColor,
+                textAlign = TextAlign.End
+            )
+            KlickText(
+                text = marker,
+                modifier = Modifier.width(14.dp),
+                style = KlickTextStyle.BodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = contentColor
+            )
+            KlickText(
+                text = line.text,
+                modifier = Modifier.weight(1f),
+                style = KlickTextStyle.BodyMedium,
+                fontFamily = FontFamily.Monospace,
+                color = contentColor
+            )
+        }
     }
 }
 

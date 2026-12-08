@@ -3,38 +3,32 @@ package com.nanami.koishi.feature.tools.text_apps.common
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.net.Uri
-import android.widget.Toast
-import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.RowScope
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import kotlinx.coroutines.launch
 
 fun copyTextToClipboard(context: Context, text: String) {
@@ -55,7 +49,7 @@ fun rememberTextFileImportLauncher(
     onImported: (ImportedTextFile) -> Unit,
     onError: (TextImportException) -> Unit
 ): ActivityResultLauncher<Array<String>> {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentOnImported = rememberUpdatedState(onImported)
     val currentOnError = rememberUpdatedState(onError)
@@ -107,54 +101,45 @@ fun TextToolLargeFileCard(
     file: ImportedTextFile,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    KlickSurface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        shape = MaterialTheme.shapes.large
+        shape = KlickTheme.shapes.large,
+        backgroundColor = KlickTheme.colors.surface,
+        contentPadding = PaddingValues(KlickTheme.spacing.gutterLg)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            KlickText(
                 text = stringResource(R.string.text_tool_large_file),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                style = KlickTextStyle.TitleMedium
             )
-            Text(
+            KlickText(
                 text = file.displayName,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                style = KlickTextStyle.BodyMedium
             )
-            Text(
+            KlickText(
                 text = stringResource(
                     R.string.text_tool_file_metadata,
                     file.byteCount?.let(::formatByteCount) ?: stringResource(R.string.text_tool_unknown_size),
                     stringResource(R.string.text_tool_large_file_desc)
                 ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                style = KlickTextStyle.LabelSmall,
+                muted = true
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextToolTopBar(
     @StringRes titleRes: Int,
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    TopAppBar(
-        title = { Text(stringResource(titleRes)) },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-            }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+    KlickTopBar(
+        title = stringResource(titleRes),
+        onNavigateBack = onBack,
+        navigationDescription = stringResource(R.string.btn_back),
+        actions = actions
     )
 }
 
@@ -171,24 +156,32 @@ fun TextEditorField(
     maxLines: Int = 12,
     maxChars: Int = MAX_INLINE_TEXT_CHARS
 ) {
-    val context = LocalContext.current
-    OutlinedTextField(
+    val toastHost = LocalKoishiToastHost.current
+    val scope = rememberCoroutineScope()
+    val tooLargeMessage = stringResource(R.string.text_tool_text_too_large)
+
+    KlickTextField(
         value = value,
         onValueChange = { updated ->
             if (updated.length <= maxChars) {
                 onValueChange(updated)
             } else {
-                Toast.makeText(context, R.string.text_tool_text_too_large, Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    toastHost?.showToast(
+                        message = tooLargeMessage,
+                        tone = KlickToastTone.Warning
+                    )
+                }
             }
         },
-        modifier = modifier.fillMaxWidth(),
-        label = { Text(label) },
-        placeholder = placeholder?.let { hint -> { Text(hint) } },
-        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = (minLines * 22 + 24).dp),
+        label = label,
+        placeholder = placeholder,
         readOnly = readOnly,
         isError = isError,
-        minLines = minLines,
-        maxLines = maxLines,
-        shape = MaterialTheme.shapes.medium
+        singleLine = false,
+        maxLines = maxLines
     )
 }

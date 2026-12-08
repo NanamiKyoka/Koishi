@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,8 +14,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.spirit_level.SpiritLevelUiState
 import kotlin.math.cos
@@ -28,16 +29,22 @@ fun InclineGauge(
     state: SpiritLevelUiState,
     modifier: Modifier = Modifier
 ) {
-    val outline = MaterialTheme.colorScheme.outlineVariant
-    val primary = MaterialTheme.colorScheme.primary
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = KlickTheme.colors
+    val outline = colors.outline
+    val primary = colors.accentPurple
+    val onSurface = colors.onSurface
 
     Box(
-        modifier = modifier.fillMaxWidth().aspectRatio(1.65f),
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1.65f),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Canvas(modifier = Modifier.fillMaxWidth().aspectRatio(1.65f)) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1.65f)
+        ) {
             val center = Offset(size.width / 2f, size.height * 0.82f)
             val radius = size.width * 0.38f
             val topLeft = Offset(center.x - radius, center.y - radius)
@@ -72,7 +79,7 @@ fun InclineGauge(
                     y = center.y + sin(angleRad).toFloat() * (radius - tickLength)
                 )
                 drawLine(
-                    color = if (major) primary else outline,
+                    color = if (major) primary else outline.copy(alpha = 0.65f),
                     start = inner,
                     end = outer,
                     strokeWidth = if (major) 2.dp.toPx() else 1.dp.toPx()
@@ -107,16 +114,17 @@ fun InclineGauge(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(
+            KlickText(
                 text = stringResource(R.string.spirit_level_angle_format, state.frame.tiltDeg),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
+                style = KlickTextStyle.HeadlineLarge,
+                fontFamily = FontFamily.Monospace,
+                fontFeatureSettings = "tnum",
                 color = onSurface
             )
-            Text(
+            KlickText(
                 text = stringResource(R.string.spirit_level_tilt_angle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = onSurfaceVariant
+                style = KlickTextStyle.BodyMedium,
+                muted = true
             )
         }
     }

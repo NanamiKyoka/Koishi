@@ -2,6 +2,7 @@ package com.nanami.koishi.feature.tools.text_apps.text_process
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,20 +18,6 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,17 +26,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickTabRow
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.composite.KlickStatCard
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
+import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.TextEditorField
 import com.nanami.koishi.feature.tools.text_apps.common.TextFileIo
 import com.nanami.koishi.feature.tools.text_apps.common.TextToolTopBar
-import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.copyTextToClipboard
 import com.nanami.koishi.feature.tools.text_apps.common.formatByteCount
 import com.nanami.koishi.feature.tools.text_apps.common.readTextFromClipboard
@@ -67,7 +66,6 @@ private enum class TextProcessTab(@StringRes val labelRes: Int) {
     STATISTICS(R.string.text_process_statistics)
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TextProcessRoute(
     onBack: () -> Unit,
@@ -84,16 +82,19 @@ fun TextProcessRoute(
     var statistics by remember { mutableStateOf(TextProcessEngine.statistics("")) }
     var isProcessing by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
     val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val copied = stringResource(R.string.text_tool_copied)
     val options = TextProcessOptions(
         trimLines = trimLines,
         removeEmpty = removeEmpty,
         ignoreCase = ignoreCase
     )
-    fun showMessage(message: String) {
-        scope.launch { snackbarHostState.showSnackbar(message) }
+
+    fun showMessage(message: String, tone: KlickToastTone = KlickToastTone.Default) {
+        scope.launch { toastHost?.showToast(message = message, tone = tone) }
     }
 
     val importLauncher = rememberTextFileImportLauncher(
@@ -104,14 +105,15 @@ fun TextProcessRoute(
                     context.getString(
                         R.string.text_tool_file_too_large,
                         formatByteCount(TextFileIo.DEFAULT_INLINE_LIMIT_BYTES)
-                    )
+                    ),
+                    KlickToastTone.Warning
                 )
             } else {
                 input = text
-                showMessage(context.getString(R.string.text_tool_imported, file.displayName))
+                showMessage(context.getString(R.string.text_tool_imported, file.displayName), KlickToastTone.Success)
             }
         },
-        onError = { error -> showMessage(textImportErrorMessage(context, error)) }
+        onError = { error -> showMessage(textImportErrorMessage(context, error), KlickToastTone.Error) }
     )
 
     LaunchedEffect(input, tab, caseMode, sortMode, trimLines, removeEmpty, ignoreCase) {
@@ -139,50 +141,61 @@ fun TextProcessRoute(
         isProcessing = false
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    val tabLabels = TextProcessTab.entries.map { stringResource(it.labelRes) }
+
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
             TextToolTopBar(
                 titleRes = R.string.tool_text_process_name,
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }) {
-                        Icon(Icons.Rounded.UploadFile, contentDescription = stringResource(R.string.text_tool_import_file))
-                    }
-                    IconButton(onClick = { input = readTextFromClipboard(context) }) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.text_tool_paste))
-                    }
-                    IconButton(onClick = { input = "" }) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.text_tool_clear))
-                    }
+                    KlickIconButton(
+                        icon = Icons.Rounded.UploadFile,
+                        contentDescription = stringResource(R.string.text_tool_import_file),
+                        onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.ContentPaste,
+                        contentDescription = stringResource(R.string.text_tool_paste),
+                        onClick = { input = readTextFromClipboard(context) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.DeleteSweep,
+                        contentDescription = stringResource(R.string.text_tool_clear),
+                        onClick = { input = "" }
+                    )
                 }
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 960.dp) {
-            Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = TextProcessTab.entries.indexOf(tab),
-                    edgePadding = 16.dp,
-                    containerColor = MaterialTheme.colorScheme.surface
+        AdaptiveContentWidth(
+            maxWidth = 960.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm)
                 ) {
-                    TextProcessTab.entries.forEach { item ->
-                        Tab(
-                            selected = item == tab,
-                            onClick = { tab = item },
-                            text = { Text(stringResource(item.labelRes)) }
-                        )
-                    }
+                    KlickTabRow(
+                        tabs = tabLabels,
+                        selectedIndex = TextProcessTab.entries.indexOf(tab),
+                        accent = KlickAccent.Yellow,
+                        onSelect = { index -> tab = TextProcessTab.entries[index] }
+                    )
                 }
 
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
                 ) {
                     TextEditorField(
                         value = input,
@@ -194,7 +207,7 @@ fun TextProcessRoute(
                     )
 
                     if (isProcessing) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        KlickProgressBar(accent = KlickAccent.Yellow)
                     }
 
                     when (tab) {
@@ -229,22 +242,25 @@ fun TextProcessRoute(
                     if (tab != TextProcessTab.STATISTICS) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
+                            KlickText(
                                 text = stringResource(R.string.text_tool_result),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = KlickTextStyle.TitleMedium,
+                                muted = true
                             )
-                            IconButton(
+                            KlickIconButton(
+                                icon = Icons.Rounded.ContentCopy,
+                                contentDescription = stringResource(R.string.text_tool_copy),
+                                enabled = output.isNotEmpty(),
+                                size = 34.dp,
+                                iconSize = 18.dp,
                                 onClick = {
                                     copyTextToClipboard(context, output)
-                                    scope.launch { snackbarHostState.showSnackbar(copied) }
-                                },
-                                enabled = output.isNotEmpty()
-                            ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                            }
+                                    showMessage(copied, KlickToastTone.Success)
+                                }
+                            )
                         }
                         TextEditorField(
                             value = output,
@@ -268,15 +284,17 @@ private fun CaseControls(
     selected: CaseMode,
     onSelect: (CaseMode) -> Unit
 ) {
+    val spacing = KlickTheme.spacing
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
     ) {
         CaseMode.entries.forEach { mode ->
-            FilterChip(
+            KlickChip(
+                label = stringResource(mode.labelRes),
                 selected = selected == mode,
-                onClick = { onSelect(mode) },
-                label = { Text(stringResource(mode.labelRes)) }
+                selectedAccent = KlickAccent.Yellow,
+                onClick = { onSelect(mode) }
             )
         }
     }
@@ -292,24 +310,28 @@ private fun ProcessOptionControls(
     onRemoveEmptyChange: (Boolean) -> Unit,
     onIgnoreCaseChange: (Boolean) -> Unit
 ) {
+    val spacing = KlickTheme.spacing
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
     ) {
-        FilterChip(
+        KlickChip(
+            label = stringResource(R.string.text_process_trim_lines),
             selected = trimLines,
-            onClick = { onTrimLinesChange(!trimLines) },
-            label = { Text(stringResource(R.string.text_process_trim_lines)) }
+            selectedAccent = KlickAccent.Yellow,
+            onClick = { onTrimLinesChange(!trimLines) }
         )
-        FilterChip(
+        KlickChip(
+            label = stringResource(R.string.text_process_remove_empty),
             selected = removeEmpty,
-            onClick = { onRemoveEmptyChange(!removeEmpty) },
-            label = { Text(stringResource(R.string.text_process_remove_empty)) }
+            selectedAccent = KlickAccent.Yellow,
+            onClick = { onRemoveEmptyChange(!removeEmpty) }
         )
-        FilterChip(
+        KlickChip(
+            label = stringResource(R.string.text_process_ignore_case),
             selected = ignoreCase,
-            onClick = { onIgnoreCaseChange(!ignoreCase) },
-            label = { Text(stringResource(R.string.text_process_ignore_case)) }
+            selectedAccent = KlickAccent.Yellow,
+            onClick = { onIgnoreCaseChange(!ignoreCase) }
         )
     }
 }
@@ -326,16 +348,18 @@ private fun SortControls(
     onRemoveEmptyChange: (Boolean) -> Unit,
     onIgnoreCaseChange: (Boolean) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val spacing = KlickTheme.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
         ) {
             SortMode.entries.forEach { mode ->
-                FilterChip(
+                KlickChip(
+                    label = stringResource(mode.labelRes),
                     selected = selected == mode,
-                    onClick = { onSelect(mode) },
-                    label = { Text(stringResource(mode.labelRes)) }
+                    selectedAccent = KlickAccent.Yellow,
+                    onClick = { onSelect(mode) }
                 )
             }
         }
@@ -352,6 +376,7 @@ private fun SortControls(
 
 @Composable
 private fun StatisticsDashboard(statistics: TextStatistics) {
+    val spacing = KlickTheme.spacing
     val metrics = listOf(
         R.string.text_process_characters to statistics.characters,
         R.string.text_process_characters_no_spaces to statistics.charactersWithoutWhitespace,
@@ -364,51 +389,22 @@ private fun StatisticsDashboard(statistics: TextStatistics) {
         R.string.text_process_paragraphs to statistics.paragraphs,
         R.string.text_process_utf8_bytes to statistics.utf8Bytes
     )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
         metrics.chunked(2).forEach { rowMetrics ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 rowMetrics.forEach { (labelRes, value) ->
-                    StatisticCard(
-                        labelRes = labelRes,
-                        value = value,
+                    KlickStatCard(
+                        title = stringResource(labelRes),
+                        value = value.toString(),
+                        accent = KlickAccent.Yellow,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 if (rowMetrics.size == 1) Spacer(Modifier.weight(1f))
             }
-        }
-    }
-}
-
-@Composable
-private fun StatisticCard(
-    @StringRes labelRes: Int,
-    value: Int,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        shape = MaterialTheme.shapes.large
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = stringResource(labelRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }

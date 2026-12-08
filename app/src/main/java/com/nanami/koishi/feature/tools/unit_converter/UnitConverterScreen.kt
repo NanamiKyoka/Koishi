@@ -3,9 +3,7 @@ package com.nanami.koishi.feature.tools.unit_converter
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,57 +11,57 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickListItem
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickResultCard
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.unit_converter.engine.UnitCategory
 import com.nanami.koishi.feature.tools.unit_converter.engine.UnitConverterCatalog
 import com.nanami.koishi.feature.tools.unit_converter.engine.UnitDefinition
+import kotlinx.coroutines.launch
 
 @Composable
 fun UnitConverterRoute(
@@ -89,7 +87,6 @@ fun UnitConverterRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UnitConverterScreen(
     uiState: UnitConverterUiState,
@@ -97,39 +94,52 @@ fun UnitConverterScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
     val message = uiState.messageRes?.let { stringResource(it) }
+    var cachedTarget by remember { mutableStateOf<UnitPickerTarget?>(null) }
+
+    if (uiState.pickerTarget != null) {
+        cachedTarget = uiState.pickerTarget
+    }
 
     LaunchedEffect(message) {
         if (message != null) {
-            snackbarHostState.showSnackbar(message)
             onEvent(UnitConverterUiEvent.OnMessageShown)
+            coroutineScope.launch {
+                toastHost?.showToast(message = message, tone = KlickToastTone.Success)
+            }
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.unit_converter_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            KlickTopBar(
+                title = stringResource(R.string.unit_converter_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back)
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 840.dp) {
+        AdaptiveContentWidth(
+            maxWidth = 840.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = spacing.pageMargin,
+                    end = spacing.pageMargin,
+                    top = spacing.gutterSm,
+                    bottom = 32.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
                 item(key = "categories") {
                     CategoryRow(
@@ -145,10 +155,10 @@ fun UnitConverterScreen(
                 }
                 if (uiState.category == UnitCategory.DATA) {
                     item(key = "data-note") {
-                        Text(
+                        KlickText(
                             text = stringResource(R.string.unit_converter_data_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = KlickTextStyle.LabelSmall,
+                            muted = true,
                             modifier = Modifier.padding(horizontal = 4.dp)
                         )
                     }
@@ -157,8 +167,9 @@ fun UnitConverterScreen(
         }
     }
 
-    uiState.pickerTarget?.let { target ->
+    cachedTarget?.let { target ->
         UnitPickerSheet(
+            visible = uiState.pickerTarget != null,
             category = uiState.category,
             selectedUnitId = if (target == UnitPickerTarget.FROM) uiState.fromUnit.id else uiState.toUnit.id,
             onSelect = { onEvent(UnitConverterUiEvent.OnUnitSelected(target, it)) },
@@ -173,14 +184,15 @@ private fun CategoryRow(
     onSelected: (UnitCategory) -> Unit
 ) {
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm),
         contentPadding = PaddingValues(vertical = 2.dp)
     ) {
         items(UnitCategory.entries, key = { it.id }) { category ->
-            FilterChip(
+            KlickChip(
+                label = stringResource(category.titleRes),
                 selected = category == selected,
-                onClick = { onSelected(category) },
-                label = { Text(stringResource(category.titleRes)) }
+                selectedAccent = KlickAccent.ElectricPurple,
+                onClick = { onSelected(category) }
             )
         }
     }
@@ -191,38 +203,33 @@ private fun ConverterCard(
     uiState: UnitConverterUiState,
     onEvent: (UnitConverterUiEvent) -> Unit
 ) {
-    Card(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
-            OutlinedTextField(
+            KlickTextField(
                 value = uiState.input,
                 onValueChange = { onEvent(UnitConverterUiEvent.OnInputChange(it)) },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.unit_converter_input_label)) },
+                label = stringResource(R.string.unit_converter_input_label),
                 singleLine = true,
                 isError = uiState.inputErrorRes != null,
-                supportingText = uiState.inputErrorRes?.let { errorRes ->
-                    { Text(stringResource(errorRes)) }
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                shape = RoundedCornerShape(16.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
-                )
+                supportingText = uiState.inputErrorRes?.let { stringResource(it) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
             )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 UnitSelectorButton(
@@ -231,12 +238,12 @@ private fun ConverterCard(
                     onClick = { onEvent(UnitConverterUiEvent.OnOpenPicker(UnitPickerTarget.FROM)) },
                     modifier = Modifier.weight(1f)
                 )
-                FilledTonalIconButton(
-                    onClick = { onEvent(UnitConverterUiEvent.OnSwapUnits) },
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(Icons.Rounded.SwapHoriz, contentDescription = stringResource(R.string.unit_converter_swap))
-                }
+                KlickIconButton(
+                    icon = Icons.Rounded.SwapHoriz,
+                    contentDescription = stringResource(R.string.unit_converter_swap),
+                    backgroundColor = colors.accentYellow,
+                    onClick = { onEvent(UnitConverterUiEvent.OnSwapUnits) }
+                )
                 UnitSelectorButton(
                     label = stringResource(R.string.unit_converter_to),
                     unit = uiState.toUnit,
@@ -255,33 +262,31 @@ private fun UnitSelectorButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    KlickSurface(
+        modifier = modifier,
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = KlickTheme.colors.canvas,
+        shadowEnabled = false,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-        ) {
-            Text(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            KlickText(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.LabelSmall,
+                muted = true
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
+            KlickText(
                 text = stringResource(unit.nameRes),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = KlickTextStyle.TitleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
+            KlickText(
                 text = unit.symbol,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = KlickTextStyle.LabelSmall,
+                muted = true,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -294,79 +299,52 @@ private fun ResultCard(
     uiState: UnitConverterUiState,
     onEvent: (UnitConverterUiEvent) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+    KlickResultCard(
+        title = stringResource(R.string.unit_converter_result),
+        onCopy = if (uiState.resultText.isNotEmpty()) {
+            { onEvent(UnitConverterUiEvent.OnCopy) }
+        } else {
+            null
+        }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Bottom
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.unit_converter_result),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-                IconButton(
-                    onClick = { onEvent(UnitConverterUiEvent.OnCopy) },
-                    enabled = uiState.resultText.isNotEmpty()
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = stringResource(R.string.unit_converter_copy),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Text(
-                    text = uiState.resultText.ifEmpty { "—" },
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = uiState.toUnit.symbol,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-            if (uiState.reverseText.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "1 ${uiState.toUnit.symbol} = ${uiState.reverseText} ${uiState.fromUnit.symbol}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f)
-                )
-            }
+            KlickText(
+                text = uiState.resultText.ifEmpty { "—" },
+                style = KlickTextStyle.HeadlineMedium,
+                fontFamily = FontFamily.Monospace,
+                fontFeatureSettings = "tnum",
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(KlickTheme.spacing.gutterSm))
+            KlickText(
+                text = uiState.toUnit.symbol,
+                style = KlickTextStyle.TitleMedium,
+                muted = true
+            )
+        }
+        if (uiState.reverseText.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            KlickText(
+                text = "1 ${uiState.toUnit.symbol} = ${uiState.reverseText} ${uiState.fromUnit.symbol}",
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UnitPickerSheet(
+    visible: Boolean,
     category: UnitCategory,
     selectedUnitId: String,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by remember(visible) { mutableStateOf("") }
     val context = LocalContext.current
     val filteredUnits = remember(category, query) {
         UnitConverterCatalog.units(category).filter { unit ->
@@ -376,91 +354,63 @@ private fun UnitPickerSheet(
         }
     }
 
-    ModalBottomSheet(
+    KlickBottomDrawer(
+        visible = visible,
         onDismissRequest = onDismiss,
-        sheetMaxWidth = 640.dp,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        title = stringResource(R.string.unit_converter_select_unit)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .heightIn(max = 460.dp),
+            verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
         ) {
-            Text(
-                text = stringResource(R.string.unit_converter_select_unit),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
+            KlickTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(R.string.unit_converter_search_unit)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            if (filteredUnits.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.unit_converter_no_unit),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                placeholder = stringResource(R.string.unit_converter_search_unit),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                     )
-                }
+                },
+                singleLine = true
+            )
+            if (filteredUnits.isEmpty()) {
+                KlickEmptyState(
+                    subtitle = stringResource(R.string.unit_converter_no_unit),
+                    accent = KlickAccent.ElectricPurple,
+                    bordered = false
+                )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.weight(1f, fill = false),
+                    contentPadding = PaddingValues(bottom = KlickTheme.spacing.gutterMd),
+                    verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
                 ) {
                     items(filteredUnits, key = { it.id }) { unit ->
                         val isSelected = unit.id == selectedUnitId
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(unit.id) },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (isSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                }
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(unit.nameRes),
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = unit.symbol,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (isSelected) {
+                        KlickListItem(
+                            headline = stringResource(unit.nameRes),
+                            supportingText = unit.symbol,
+                            selected = isSelected,
+                            accent = KlickAccent.ElectricPurple,
+                            trailing = if (isSelected) {
+                                {
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
-                            }
-                        }
+                            } else {
+                                null
+                            },
+                            onClick = { onSelect(unit.id) }
+                        )
                     }
                 }
             }

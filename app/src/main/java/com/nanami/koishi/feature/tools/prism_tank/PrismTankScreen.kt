@@ -1,64 +1,45 @@
 package com.nanami.koishi.feature.tools.prism_tank
 
 import android.graphics.Bitmap
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,24 +48,39 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickLoadingIndicator
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickTabRow
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickLabeledSlider
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
-import com.nanami.koishi.core.designsystem.PillShape
-import com.nanami.koishi.core.designsystem.ToolCardShape
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.core.image.picker.ImageSourceCard
 import com.nanami.koishi.core.image.preview.ImagePreviewDialog
 import com.nanami.koishi.core.util.AlbumFolders
 import com.nanami.koishi.feature.tools.prism_tank.engine.PrismTankFill
 import com.nanami.koishi.feature.tools.prism_tank.engine.PrismTankParams
 import com.nanami.koishi.feature.tools.prism_tank.engine.PrismTankRevealConfig
+import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
+
 @Composable
 fun PrismTankRoute(
     viewModel: PrismTankViewModel,
@@ -92,12 +88,15 @@ fun PrismTankRoute(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val toastHost = LocalKoishiToastHost.current
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { message ->
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             viewModel.onEvent(PrismTankUiEvent.OnDismissMessage)
+            coroutineScope.launch {
+                toastHost?.showToast(message = message)
+            }
         }
     }
 
@@ -109,7 +108,6 @@ fun PrismTankRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrismTankScreen(
     uiState: PrismTankUiState,
@@ -117,6 +115,8 @@ fun PrismTankScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     var previewImages by remember { mutableStateOf<List<Bitmap>>(emptyList()) }
     var previewIndex by remember { mutableIntStateOf(0) }
 
@@ -130,9 +130,10 @@ fun PrismTankScreen(
         uri?.let { onEvent(PrismTankUiEvent.OnSourceImageSelected(it)) }
     }
 
-    if (uiState.isHelpDialogOpen) {
-        PrismTankHelpDialog(onDismiss = { onEvent(PrismTankUiEvent.OnToggleHelpDialog(false)) })
-    }
+    PrismTankHelpDialog(
+        visible = uiState.isHelpDialogOpen,
+        onDismiss = { onEvent(PrismTankUiEvent.OnToggleHelpDialog(false)) }
+    )
 
     if (previewImages.isNotEmpty()) {
         ImagePreviewDialog(
@@ -143,90 +144,61 @@ fun PrismTankScreen(
         )
     }
 
-    Scaffold(
+    KlickScaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.prism_tank_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.btn_back)
-                        )
-                    }
-                },
+            KlickTopBar(
+                title = stringResource(R.string.prism_tank_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back),
                 actions = {
                     if (uiState.panel == PrismTankPanel.CREATE &&
                         (uiState.innerImage != null || uiState.coverImage != null)
                     ) {
-                        IconButton(onClick = { onEvent(PrismTankUiEvent.OnSwapImages) }) {
-                            Icon(
-                                imageVector = Icons.Rounded.SwapHoriz,
-                                contentDescription = stringResource(R.string.prism_tank_swap_images),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                    TextButton(onClick = { onEvent(PrismTankUiEvent.OnToggleHelpDialog(true)) }) {
-                        Text(
-                            text = stringResource(R.string.help),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                        KlickIconButton(
+                            icon = Icons.Rounded.SwapHoriz,
+                            contentDescription = stringResource(R.string.prism_tank_swap_images),
+                            onClick = { onEvent(PrismTankUiEvent.OnSwapImages) }
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                )
+                    KlickIconButton(
+                        icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = stringResource(R.string.help),
+                        onClick = { onEvent(PrismTankUiEvent.OnToggleHelpDialog(true)) }
+                    )
+                }
             )
         }
     ) { innerPadding ->
-        AdaptiveContentWidth(maxWidth = 1200.dp) {
+        AdaptiveContentWidth(
+            maxWidth = 1200.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)
             ) {
-                PrimaryTabRow(
-                    selectedTabIndex = if (uiState.panel == PrismTankPanel.CREATE) 0 else 1,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(PillShape),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.primary
-                ) {
-                    Tab(
-                        selected = uiState.panel == PrismTankPanel.CREATE,
-                        onClick = { onEvent(PrismTankUiEvent.OnPanelChanged(PrismTankPanel.CREATE)) },
-                        text = {
-                            Text(
-                                text = stringResource(R.string.prism_tank_tab_create),
-                                fontWeight = if (uiState.panel == PrismTankPanel.CREATE) FontWeight.Bold else FontWeight.Normal
+                KlickTabRow(
+                    tabs = listOf(
+                        stringResource(R.string.prism_tank_tab_create),
+                        stringResource(R.string.prism_tank_tab_reveal)
+                    ),
+                    selectedIndex = if (uiState.panel == PrismTankPanel.CREATE) 0 else 1,
+                    accent = KlickAccent.Coral,
+                    onSelect = { index ->
+                        onEvent(
+                            PrismTankUiEvent.OnPanelChanged(
+                                if (index == 0) PrismTankPanel.CREATE else PrismTankPanel.REVEAL
                             )
-                        }
-                    )
-                    Tab(
-                        selected = uiState.panel == PrismTankPanel.REVEAL,
-                        onClick = { onEvent(PrismTankUiEvent.OnPanelChanged(PrismTankPanel.REVEAL)) },
-                        text = {
-                            Text(
-                                text = stringResource(R.string.prism_tank_tab_reveal),
-                                fontWeight = if (uiState.panel == PrismTankPanel.REVEAL) FontWeight.Bold else FontWeight.Normal
-                            )
-                        }
-                    )
-                }
+                        )
+                    }
+                )
 
                 when (uiState.panel) {
                     PrismTankPanel.CREATE -> CreatePanel(
@@ -260,6 +232,7 @@ fun PrismTankScreen(
         }
     }
 }
+
 @Composable
 private fun CreatePanel(
     uiState: PrismTankUiState,
@@ -268,15 +241,18 @@ private fun CreatePanel(
     onPickCover: () -> Unit,
     onPreview: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             ImageSourceCard(
                 title = stringResource(R.string.prism_tank_inner_image),
                 subTitle = stringResource(R.string.prism_tank_inner_image_desc),
-                badgeColor = MaterialTheme.colorScheme.tertiary,
+                badgeColor = colors.accentCoral,
                 bitmap = uiState.innerImage?.bitmap,
                 placeholderText = stringResource(R.string.prism_tank_tap_to_pick),
                 onPick = onPickInner,
@@ -286,7 +262,7 @@ private fun CreatePanel(
             ImageSourceCard(
                 title = stringResource(R.string.prism_tank_cover_image),
                 subTitle = stringResource(R.string.prism_tank_cover_image_desc),
-                badgeColor = MaterialTheme.colorScheme.primary,
+                badgeColor = colors.accentBlue,
                 bitmap = uiState.coverImage?.bitmap,
                 placeholderText = stringResource(R.string.prism_tank_tap_to_pick),
                 onPick = onPickCover,
@@ -295,34 +271,29 @@ private fun CreatePanel(
             )
         }
 
-        Card(
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = ToolCardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            shape = KlickTheme.shapes.large,
+            backgroundColor = colors.surface,
+            contentPadding = PaddingValues(spacing.gutterLg)
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.prism_tank_params),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = KlickTextStyle.TitleMedium
                     )
-                    TextButton(onClick = { onEvent(PrismTankUiEvent.OnResetParams) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = stringResource(R.string.prism_tank_reset_params))
-                    }
+                    KlickButton(
+                        text = stringResource(R.string.prism_tank_reset_params),
+                        variant = KlickButtonVariant.Ghost,
+                        leadingIcon = Icons.Rounded.Refresh,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        onClick = { onEvent(PrismTankUiEvent.OnResetParams) }
+                    )
                 }
 
                 IntSlider(
@@ -368,27 +339,30 @@ private fun CreatePanel(
             }
         }
 
-        Card(
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = ToolCardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            shape = KlickTheme.shapes.large,
+            backgroundColor = colors.surface,
+            contentPadding = PaddingValues(spacing.gutterLg)
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                KlickText(
                     text = stringResource(R.string.prism_tank_preview_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = KlickTextStyle.TitleMedium
                 )
 
+                val previewShape = KlickTheme.shapes.medium
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1.6f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clip(previewShape)
+                        .background(colors.canvas)
+                        .border(
+                            width = KlickTheme.elevation.borderWidth,
+                            color = colors.outline,
+                            shape = previewShape
+                        )
                         .clickable(enabled = uiState.resultBitmap != null) { onPreview() },
                     contentAlignment = Alignment.Center
                 ) {
@@ -405,23 +379,23 @@ private fun CreatePanel(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(16.dp)
+                            modifier = Modifier.padding(spacing.gutterLg)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Tune,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = colors.onSurfaceMuted,
                                 modifier = Modifier.size(36.dp)
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
+                            Spacer(modifier = Modifier.height(spacing.gutterSm))
+                            KlickText(
                                 text = if (uiState.hasBothImages) {
                                     stringResource(R.string.prism_tank_hint_ready)
                                 } else {
                                     stringResource(R.string.prism_tank_hint_pick_both)
                                 },
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = KlickTextStyle.BodyMedium,
+                                muted = true,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -431,10 +405,10 @@ private fun CreatePanel(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.35f)),
+                                .background(colors.scrim),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            KlickLoadingIndicator(accent = KlickAccent.Coral)
                         }
                     }
                 }
@@ -446,10 +420,10 @@ private fun CreatePanel(
                     display = { String.format(Locale.US, "%.1fx", it) },
                     onValueChange = { onEvent(PrismTankUiEvent.OnExposureGainChanged(it)) }
                 )
-                Text(
+                KlickText(
                     text = stringResource(R.string.prism_tank_exposure_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
             }
         }
@@ -457,49 +431,33 @@ private fun CreatePanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = spacing.gutterLg),
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
-            OutlinedButton(
-                onClick = { onEvent(PrismTankUiEvent.OnGenerateTank) },
+            KlickButton(
+                text = stringResource(R.string.prism_tank_generate),
+                variant = KlickButtonVariant.Surface,
+                leadingIcon = Icons.Rounded.AutoAwesome,
                 enabled = uiState.hasBothImages && !uiState.isProcessing,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-                shape = PillShape
-            ) {
-                Icon(imageVector = Icons.Rounded.AutoAwesome, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.prism_tank_generate), fontWeight = FontWeight.SemiBold)
-            }
+                modifier = Modifier.weight(1f),
+                onClick = { onEvent(PrismTankUiEvent.OnGenerateTank) }
+            )
 
-            Button(
-                onClick = { onEvent(PrismTankUiEvent.OnSaveTank) },
+            KlickButton(
+                text = stringResource(R.string.prism_tank_save_lossless),
+                variant = KlickButtonVariant.Accent,
+                accent = KlickAccent.Coral,
+                leadingIcon = Icons.Rounded.SaveAlt,
                 enabled = uiState.canSave,
-                modifier = Modifier
-                    .weight(1.2f)
-                    .height(48.dp),
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(imageVector = Icons.Rounded.SaveAlt, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.prism_tank_save_lossless), fontWeight = FontWeight.SemiBold)
-                }
-            }
+                loading = uiState.isSaving,
+                modifier = Modifier.weight(1.2f),
+                onClick = { onEvent(PrismTankUiEvent.OnSaveTank) }
+            )
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RevealPanel(
     uiState: PrismTankUiState,
@@ -507,11 +465,14 @@ private fun RevealPanel(
     onPickSource: () -> Unit,
     onPreview: (Int) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterLg)) {
         ImageSourceCard(
             title = stringResource(R.string.prism_tank_source_image),
             subTitle = stringResource(R.string.prism_tank_source_desc),
-            badgeColor = MaterialTheme.colorScheme.primary,
+            badgeColor = colors.accentCoral,
             bitmap = uiState.sourceImage?.bitmap,
             placeholderText = stringResource(R.string.prism_tank_tap_to_pick),
             onPick = onPickSource,
@@ -519,34 +480,29 @@ private fun RevealPanel(
             modifier = Modifier.fillMaxWidth(fraction = 0.5f)
         )
 
-        Card(
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = ToolCardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            shape = KlickTheme.shapes.large,
+            backgroundColor = colors.surface,
+            contentPadding = PaddingValues(spacing.gutterLg)
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.prism_tank_reveal_band),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = KlickTextStyle.TitleMedium
                     )
-                    TextButton(onClick = { onEvent(PrismTankUiEvent.OnResetRevealConfig) }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = stringResource(R.string.prism_tank_reset_params))
-                    }
+                    KlickButton(
+                        text = stringResource(R.string.prism_tank_reset_params),
+                        variant = KlickButtonVariant.Ghost,
+                        leadingIcon = Icons.Rounded.Refresh,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        onClick = { onEvent(PrismTankUiEvent.OnResetRevealConfig) }
+                    )
                 }
 
                 IntSlider(
@@ -569,61 +525,58 @@ private fun RevealPanel(
                     onValueChange = { onEvent(PrismTankUiEvent.OnRevealContrastChanged(it)) }
                 )
 
-                Text(
+                KlickText(
                     text = stringResource(R.string.prism_tank_reveal_fill),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = KlickTextStyle.LabelLarge
                 )
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
-                    FillChip(
+                    KlickChip(
                         label = stringResource(R.string.prism_tank_fill_black),
                         selected = uiState.revealConfig.fill == PrismTankFill.BLACK,
-                        onClick = { onEvent(PrismTankUiEvent.OnRevealFillChanged(PrismTankFill.BLACK)) },
-                        modifier = Modifier.weight(1f)
+                        selectedAccent = KlickAccent.Coral,
+                        onClick = { onEvent(PrismTankUiEvent.OnRevealFillChanged(PrismTankFill.BLACK)) }
                     )
-                    FillChip(
+                    KlickChip(
                         label = stringResource(R.string.prism_tank_fill_white),
                         selected = uiState.revealConfig.fill == PrismTankFill.WHITE,
-                        onClick = { onEvent(PrismTankUiEvent.OnRevealFillChanged(PrismTankFill.WHITE)) },
-                        modifier = Modifier.weight(1f)
+                        selectedAccent = KlickAccent.Coral,
+                        onClick = { onEvent(PrismTankUiEvent.OnRevealFillChanged(PrismTankFill.WHITE)) }
                     )
-                    FillChip(
+                    KlickChip(
                         label = stringResource(R.string.prism_tank_fill_transparent),
                         selected = uiState.revealConfig.fill == PrismTankFill.TRANSPARENT,
-                        onClick = { onEvent(PrismTankUiEvent.OnRevealFillChanged(PrismTankFill.TRANSPARENT)) },
-                        modifier = Modifier.weight(1f)
+                        selectedAccent = KlickAccent.Coral,
+                        onClick = { onEvent(PrismTankUiEvent.OnRevealFillChanged(PrismTankFill.TRANSPARENT)) }
                     )
-                    FillChip(
+                    KlickChip(
                         label = stringResource(R.string.prism_tank_fill_neighbor),
                         selected = uiState.revealConfig.fill == PrismTankFill.NEIGHBOR_AVG,
-                        onClick = { onEvent(PrismTankUiEvent.OnRevealFillChanged(PrismTankFill.NEIGHBOR_AVG)) },
-                        modifier = Modifier.weight(1.4f)
+                        selectedAccent = KlickAccent.Coral,
+                        onClick = { onEvent(PrismTankUiEvent.OnRevealFillChanged(PrismTankFill.NEIGHBOR_AVG)) }
                     )
                 }
             }
         }
 
-        Card(
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            shape = ToolCardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            shape = KlickTheme.shapes.large,
+            backgroundColor = colors.surface,
+            contentPadding = PaddingValues(spacing.gutterLg)
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+                KlickText(
                     text = stringResource(R.string.prism_tank_preview_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = KlickTextStyle.TitleMedium
                 )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
                 ) {
                     ResultThumb(
                         title = stringResource(R.string.prism_tank_result_inner),
@@ -640,19 +593,18 @@ private fun RevealPanel(
                 }
 
                 if (uiState.revealedInner == null && uiState.revealedCover == null) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.prism_tank_hint_pick_source),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = KlickTextStyle.BodyMedium,
+                        muted = true
                     )
                 }
 
                 if (uiState.isProcessing) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .align(Alignment.CenterHorizontally)
+                    KlickLoadingIndicator(
+                        size = 24.dp,
+                        accent = KlickAccent.Coral,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
                 }
             }
@@ -661,49 +613,32 @@ private fun RevealPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = spacing.gutterLg),
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
-            OutlinedButton(
-                onClick = { onEvent(PrismTankUiEvent.OnSaveRevealedInner) },
+            KlickButton(
+                text = stringResource(R.string.prism_tank_save_inner),
+                variant = KlickButtonVariant.Surface,
+                leadingIcon = Icons.Rounded.SaveAlt,
                 enabled = uiState.revealedInner != null && !uiState.isSaving,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-                shape = PillShape
-            ) {
-                Icon(imageVector = Icons.Rounded.SaveAlt, contentDescription = null)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.prism_tank_save_inner), fontWeight = FontWeight.SemiBold)
-            }
+                modifier = Modifier.weight(1f),
+                onClick = { onEvent(PrismTankUiEvent.OnSaveRevealedInner) }
+            )
 
-            Button(
-                onClick = { onEvent(PrismTankUiEvent.OnSaveRevealedCover) },
+            KlickButton(
+                text = stringResource(R.string.prism_tank_save_cover),
+                variant = KlickButtonVariant.Accent,
+                accent = KlickAccent.Coral,
+                leadingIcon = Icons.Rounded.SaveAlt,
                 enabled = uiState.revealedCover != null && !uiState.isSaving,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(imageVector = Icons.Rounded.SaveAlt, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.prism_tank_save_cover), fontWeight = FontWeight.SemiBold)
-                }
-            }
+                loading = uiState.isSaving,
+                modifier = Modifier.weight(1f),
+                onClick = { onEvent(PrismTankUiEvent.OnSaveRevealedCover) }
+            )
         }
     }
 }
+
 @Composable
 private fun ResultThumb(
     title: String,
@@ -711,18 +646,28 @@ private fun ResultThumb(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
+    val colors = KlickTheme.colors
+    val thumbShape = KlickTheme.shapes.small
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        KlickText(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold
+            style = KlickTextStyle.LabelLarge
         )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .clip(thumbShape)
+                .background(colors.canvas)
+                .border(
+                    width = KlickTheme.elevation.borderWidth,
+                    color = colors.outline,
+                    shape = thumbShape
+                )
                 .clickable(enabled = bitmap != null) { onClick() },
             contentAlignment = Alignment.Center
         ) {
@@ -737,7 +682,7 @@ private fun ResultThumb(
                 Icon(
                     imageVector = Icons.Rounded.Visibility,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    tint = colors.onSurfaceMuted.copy(alpha = 0.5f)
                 )
             }
         }
@@ -757,24 +702,17 @@ private fun SwitchRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, style = MaterialTheme.typography.bodyMedium)
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        KlickText(
+            text = label,
+            style = KlickTextStyle.BodyMedium,
+            modifier = Modifier.weight(1f)
+        )
+        KlickSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            checkedAccent = KlickAccent.Coral
+        )
     }
-}
-
-@Composable
-private fun FillChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(text = label, style = MaterialTheme.typography.bodySmall) },
-        modifier = modifier
-    )
 }
 
 @Composable
@@ -784,26 +722,15 @@ private fun IntSlider(
     range: IntRange,
     onValueChange: (Int) -> Unit
 ) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onValueChange(it.roundToInt()) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = (range.last - range.first - 1).coerceAtLeast(0)
-        )
-    }
+    KlickLabeledSlider(
+        label = label,
+        value = value.toFloat(),
+        onValueChange = { onValueChange(it.roundToInt()) },
+        valueRange = range.first.toFloat()..range.last.toFloat(),
+        steps = (range.last - range.first - 1).coerceAtLeast(0),
+        valueFormatter = { it.roundToInt().toString() },
+        accent = KlickAccent.Coral
+    )
 }
 
 @Composable
@@ -814,48 +741,48 @@ private fun FloatSlider(
     display: (Float) -> String,
     onValueChange: (Float) -> Unit
 ) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = label, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = display(value),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-        Slider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValueChange,
-            valueRange = range
-        )
-    }
+    KlickLabeledSlider(
+        label = label,
+        value = value.coerceIn(range.start, range.endInclusive),
+        onValueChange = onValueChange,
+        valueRange = range,
+        valueFormatter = display,
+        accent = KlickAccent.Coral
+    )
 }
 
 @Composable
-private fun PrismTankHelpDialog(onDismiss: () -> Unit) {
-    AlertDialog(
+private fun PrismTankHelpDialog(
+    visible: Boolean,
+    onDismiss: () -> Unit
+) {
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.prism_tank_help_title)) },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState())
-            ) {
-                Text(text = stringResource(R.string.prism_tank_help_p1), style = MaterialTheme.typography.bodyMedium)
-                Text(text = stringResource(R.string.prism_tank_help_p2), style = MaterialTheme.typography.bodyMedium)
-                Text(text = stringResource(R.string.prism_tank_help_p3), style = MaterialTheme.typography.bodyMedium)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.help))
-            }
+        title = stringResource(R.string.prism_tank_help_title),
+        confirmText = stringResource(R.string.help),
+        showDismissButton = false,
+        confirmAccent = KlickAccent.Coral,
+        onConfirm = onDismiss
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)) {
+            KlickText(
+                text = stringResource(R.string.prism_tank_help_p1),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
+            KlickText(
+                text = stringResource(R.string.prism_tank_help_p2),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
+            KlickText(
+                text = stringResource(R.string.prism_tank_help_p3),
+                style = KlickTextStyle.BodyMedium,
+                muted = true
+            )
         }
-    )
+    }
 }
 
 private fun exposureFilter(gain: Float): ColorFilter {

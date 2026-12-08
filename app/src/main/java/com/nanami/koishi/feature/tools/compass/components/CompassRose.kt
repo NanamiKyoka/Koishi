@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,8 +19,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.compass.CardinalDirection
 import kotlin.math.cos
@@ -34,15 +35,16 @@ fun CompassRose(
     direction: CardinalDirection,
     modifier: Modifier = Modifier
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
-    val outline = MaterialTheme.colorScheme.outlineVariant
-    val surface = MaterialTheme.colorScheme.surface
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = KlickTheme.colors
+    val primary = colors.accentCoral
+    val outline = colors.outline
+    val surface = colors.surface
+    val onSurface = colors.onSurface
 
     Box(
-        modifier = modifier.fillMaxWidth().aspectRatio(1f),
+        modifier = modifier
+            .fillMaxWidth()
+            .aspectRatio(1f),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -55,10 +57,10 @@ fun CompassRose(
                 color = outline,
                 radius = outerRadius,
                 center = center,
-                style = Stroke(width = 1.5.dp.toPx())
+                style = Stroke(width = 2.dp.toPx())
             )
             drawCircle(
-                color = outline.copy(alpha = 0.6f),
+                color = outline.copy(alpha = 0.55f),
                 radius = innerRadius,
                 center = center,
                 style = Stroke(width = 1.dp.toPx())
@@ -122,10 +124,10 @@ fun CompassRose(
                 center = center
             )
             drawCircle(
-                color = secondary.copy(alpha = 0.18f),
+                color = outline,
                 radius = outerRadius * 0.62f,
                 center = center,
-                style = Stroke(width = 1.dp.toPx())
+                style = Stroke(width = 1.5.dp.toPx())
             )
         }
 
@@ -134,16 +136,17 @@ fun CompassRose(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
+            KlickText(
                 text = stringResource(R.string.compass_degrees_format, headingDeg.toInt()),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
+                style = KlickTextStyle.HeadlineLarge,
+                fontFamily = FontFamily.Monospace,
+                fontFeatureSettings = "tnum",
                 color = onSurface
             )
-            Text(
+            KlickText(
                 text = stringResource(direction.labelRes),
-                style = MaterialTheme.typography.titleLarge,
-                color = onSurfaceVariant
+                style = KlickTextStyle.TitleMedium,
+                muted = true
             )
         }
     }

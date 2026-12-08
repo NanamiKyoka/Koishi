@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,20 +22,6 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,18 +36,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.core.designsystem.adaptive.LocalWindowLayoutMode
 import com.nanami.koishi.core.designsystem.adaptive.WindowLayoutMode
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.text_apps.common.ImportedTextFile
+import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.TextEditorField
 import com.nanami.koishi.feature.tools.text_apps.common.TextFileIo
 import com.nanami.koishi.feature.tools.text_apps.common.TextImportErrorKind
 import com.nanami.koishi.feature.tools.text_apps.common.TextImportException
 import com.nanami.koishi.feature.tools.text_apps.common.TextToolLargeFileCard
 import com.nanami.koishi.feature.tools.text_apps.common.TextToolTopBar
-import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.copyTextToClipboard
 import com.nanami.koishi.feature.tools.text_apps.common.formatByteCount
 import com.nanami.koishi.feature.tools.text_apps.common.readTextFromClipboard
@@ -85,8 +85,10 @@ fun JsonFormatterRoute(
     var isProcessing by remember { mutableStateOf(false) }
     var indentSize by rememberSaveable { mutableIntStateOf(2) }
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
     val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val invalidJson = stringResource(R.string.text_tool_invalid_json)
     val validJson = stringResource(R.string.text_tool_valid_json)
     val copied = stringResource(R.string.text_tool_copied)
@@ -95,8 +97,8 @@ fun JsonFormatterRoute(
     val processing = stringResource(R.string.text_tool_processing)
     val largeInput = importedFile?.takeIf { !it.isInline }
 
-    fun showMessage(message: String) {
-        scope.launch { snackbarHostState.showSnackbar(message) }
+    fun showMessage(message: String, tone: KlickToastTone = KlickToastTone.Default) {
+        scope.launch { toastHost?.showToast(message = message, tone = tone) }
     }
 
     fun clear() {
@@ -115,12 +117,12 @@ fun JsonFormatterRoute(
         output = ""
         errorDetail = null
         largeOutputFile = null
-        showMessage(context.getString(R.string.text_tool_imported, file.displayName))
+        showMessage(context.getString(R.string.text_tool_imported, file.displayName), KlickToastTone.Success)
     }
 
     val importLauncher = rememberTextFileImportLauncher(
         onImported = ::acceptImportedFile,
-        onError = { error -> showMessage(textImportErrorMessage(context, error)) }
+        onError = { error -> showMessage(textImportErrorMessage(context, error), KlickToastTone.Error) }
     )
 
     suspend fun importSharedUri(uri: Uri) {
@@ -129,7 +131,7 @@ fun JsonFormatterRoute(
         } catch (error: Throwable) {
             val importError = error as? TextImportException
                 ?: TextImportException(TextImportErrorKind.READ_FAILED, cause = error)
-            showMessage(textImportErrorMessage(context, importError))
+            showMessage(textImportErrorMessage(context, importError), KlickToastTone.Error)
         }
     }
 
@@ -160,7 +162,10 @@ fun JsonFormatterRoute(
                     TextFileIo.writeText(context, uri, output)
                 }
             }
-            showMessage(if (result.isSuccess) exported else exportFailed)
+            showMessage(
+                if (result.isSuccess) exported else exportFailed,
+                if (result.isSuccess) KlickToastTone.Success else KlickToastTone.Error
+            )
         }
     }
 
@@ -194,11 +199,11 @@ fun JsonFormatterRoute(
             result.onSuccess { processed ->
                 errorDetail = null
                 largeOutputFile = processed
-                if (mode == JsonFileMode.VALIDATE) showMessage(validJson)
+                if (mode == JsonFileMode.VALIDATE) showMessage(validJson, KlickToastTone.Success)
             }.onFailure { error ->
                 largeOutputFile = null
                 errorDetail = error.message
-                if (mode == JsonFileMode.VALIDATE) showMessage(invalidJson)
+                if (mode == JsonFileMode.VALIDATE) showMessage(invalidJson, KlickToastTone.Error)
             }
         }
     }
@@ -253,110 +258,126 @@ fun JsonFormatterRoute(
             val result = withContext(Dispatchers.Default) { JsonFormatterEngine.minify(source) }
             if (input == source) {
                 errorDetail = result.exceptionOrNull()?.message
-                showMessage(if (result.isSuccess) validJson else invalidJson)
+                showMessage(
+                    if (result.isSuccess) validJson else invalidJson,
+                    if (result.isSuccess) KlickToastTone.Success else KlickToastTone.Error
+                )
             }
             isProcessing = false
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
             TextToolTopBar(
                 titleRes = R.string.tool_json_formatter_name,
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }) {
-                        Icon(Icons.Rounded.UploadFile, contentDescription = stringResource(R.string.text_tool_import_file))
-                    }
-                    IconButton(onClick = {
-                        input = readTextFromClipboard(context)
-                        output = ""
-                        errorDetail = null
-                        importedFile = null
-                        largeOutputFile = null
-                    }) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.text_tool_paste))
-                    }
-                    IconButton(onClick = ::clear) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.text_tool_clear))
-                    }
+                    KlickIconButton(
+                        icon = Icons.Rounded.UploadFile,
+                        contentDescription = stringResource(R.string.text_tool_import_file),
+                        onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.ContentPaste,
+                        contentDescription = stringResource(R.string.text_tool_paste),
+                        onClick = {
+                            input = readTextFromClipboard(context)
+                            output = ""
+                            errorDetail = null
+                            importedFile = null
+                            largeOutputFile = null
+                        }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.DeleteSweep,
+                        contentDescription = stringResource(R.string.text_tool_clear),
+                        onClick = ::clear
+                    )
                 }
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 1100.dp) {
+        AdaptiveContentWidth(
+            maxWidth = 1100.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             val layoutMode = LocalWindowLayoutMode.current
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    shape = MaterialTheme.shapes.large
+                KlickSurface(
+                    shape = KlickTheme.shapes.large,
+                    backgroundColor = colors.surface,
+                    contentPadding = PaddingValues(spacing.gutterMd)
                 ) {
                     FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                     ) {
-                        Button(
+                        KlickButton(
+                            text = stringResource(R.string.text_tool_format),
+                            variant = KlickButtonVariant.Accent,
+                            accent = KlickAccent.Yellow,
                             enabled = !isProcessing && (input.isNotEmpty() || largeInput != null),
                             onClick = { applyFormat(false) }
-                        ) {
-                            Text(stringResource(R.string.text_tool_format))
-                        }
-                        OutlinedButton(
+                        )
+                        KlickButton(
+                            text = stringResource(R.string.text_tool_minify),
+                            variant = KlickButtonVariant.Surface,
                             enabled = !isProcessing && (input.isNotEmpty() || largeInput != null),
                             onClick = { applyFormat(true) }
-                        ) {
-                            Text(stringResource(R.string.text_tool_minify))
-                        }
-                        TextButton(
+                        )
+                        KlickButton(
+                            text = stringResource(R.string.text_tool_validate),
+                            variant = KlickButtonVariant.Ghost,
+                            borderWidth = 1.dp,
                             enabled = !isProcessing && (input.isNotEmpty() || largeInput != null),
                             onClick = ::validate
-                        ) {
-                            Text(stringResource(R.string.text_tool_validate))
-                        }
+                        )
                         if (isProcessing) {
-                            Text(
+                            KlickText(
                                 text = processing,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = KlickTextStyle.LabelMedium,
+                                muted = true,
+                                modifier = Modifier.align(Alignment.CenterVertically)
                             )
                         }
                         Spacer(Modifier.weight(1f))
-                        FilterChip(
+                        KlickChip(
+                            label = stringResource(R.string.text_tool_indent_spaces, 2),
                             selected = indentSize == 2,
                             enabled = !isProcessing,
-                            onClick = { indentSize = 2 },
-                            label = { Text(stringResource(R.string.text_tool_indent_spaces, 2)) }
+                            selectedAccent = KlickAccent.Yellow,
+                            onClick = { indentSize = 2 }
                         )
-                        FilterChip(
+                        KlickChip(
+                            label = stringResource(R.string.text_tool_indent_spaces, 4),
                             selected = indentSize == 4,
                             enabled = !isProcessing,
-                            onClick = { indentSize = 4 },
-                            label = { Text(stringResource(R.string.text_tool_indent_spaces, 4)) }
+                            selectedAccent = KlickAccent.Yellow,
+                            onClick = { indentSize = 4 }
                         )
                     }
                 }
 
                 if (isProcessing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    KlickProgressBar(accent = KlickAccent.Yellow)
                 }
 
                 if (layoutMode == WindowLayoutMode.EXPANDED) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.gutterLg),
                         verticalAlignment = Alignment.Top
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -370,8 +391,7 @@ fun JsonFormatterRoute(
                                         errorDetail = null
                                         importedFile = null
                                         largeOutputFile = null
-                                    },
-                                    modifier = Modifier.weight(1f)
+                                    }
                                 )
                             }
                         }
@@ -381,7 +401,7 @@ fun JsonFormatterRoute(
                             errorDetail = errorDetail,
                             onCopy = {
                                 copyTextToClipboard(context, output)
-                                showMessage(copied)
+                                showMessage(copied, KlickToastTone.Success)
                             },
                             onExport = ::exportResult,
                             modifier = Modifier.weight(1f)
@@ -407,13 +427,13 @@ fun JsonFormatterRoute(
                         errorDetail = errorDetail,
                         onCopy = {
                             copyTextToClipboard(context, output)
-                            showMessage(copied)
+                            showMessage(copied, KlickToastTone.Success)
                         },
                         onExport = ::exportResult
                     )
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(spacing.gutterLg))
             }
         }
     }
@@ -445,24 +465,36 @@ private fun JsonOutputField(
     onExport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val spacing = KlickTheme.spacing
+
     Column(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
+            KlickText(
                 text = stringResource(R.string.text_tool_result),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.TitleMedium,
+                muted = true
             )
-            Row {
-                IconButton(onClick = onExport, enabled = largeOutputFile != null || value.isNotEmpty()) {
-                    Icon(Icons.Rounded.FileDownload, contentDescription = stringResource(R.string.text_tool_export))
-                }
-                IconButton(onClick = onCopy, enabled = value.isNotEmpty()) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterXs)) {
+                KlickIconButton(
+                    icon = Icons.Rounded.FileDownload,
+                    contentDescription = stringResource(R.string.text_tool_export),
+                    enabled = largeOutputFile != null || value.isNotEmpty(),
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    onClick = onExport
+                )
+                KlickIconButton(
+                    icon = Icons.Rounded.ContentCopy,
+                    contentDescription = stringResource(R.string.text_tool_copy),
+                    enabled = value.isNotEmpty(),
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    onClick = onCopy
+                )
             }
         }
         if (largeOutputFile != null) {
@@ -480,10 +512,10 @@ private fun JsonOutputField(
             )
         }
         errorDetail?.let { detail ->
-            Text(
+            KlickText(
                 text = "${stringResource(R.string.text_tool_invalid_json)}: $detail",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                style = KlickTextStyle.LabelSmall,
+                color = KlickTheme.colors.accentCoral,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
             )
         }
@@ -492,36 +524,38 @@ private fun JsonOutputField(
 
 @Composable
 private fun LargeOutputCard(file: File, onExport: () -> Unit) {
-    Card(
+    KlickSurface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = MaterialTheme.shapes.large
+        shape = KlickTheme.shapes.large,
+        backgroundColor = KlickTheme.colors.surface,
+        contentPadding = PaddingValues(KlickTheme.spacing.gutterMd)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                KlickText(
                     text = stringResource(R.string.text_tool_large_output),
-                    style = MaterialTheme.typography.titleSmall
+                    style = KlickTextStyle.TitleMedium
                 )
-                Text(
+                KlickText(
                     text = stringResource(
                         R.string.text_tool_file_metadata,
                         file.name,
                         formatByteCount(file.length())
                     ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
             }
-            IconButton(onClick = onExport) {
-                Icon(Icons.Rounded.FileDownload, contentDescription = stringResource(R.string.text_tool_export))
-            }
+            KlickIconButton(
+                icon = Icons.Rounded.FileDownload,
+                contentDescription = stringResource(R.string.text_tool_export),
+                backgroundColor = KlickTheme.colors.accentYellow,
+                onClick = onExport
+            )
         }
     }
 }

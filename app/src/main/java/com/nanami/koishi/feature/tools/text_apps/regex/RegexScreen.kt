@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,21 +17,6 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,14 +30,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
+import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.TextEditorField
 import com.nanami.koishi.feature.tools.text_apps.common.TextFileIo
 import com.nanami.koishi.feature.tools.text_apps.common.TextToolTopBar
-import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.copyTextToClipboard
 import com.nanami.koishi.feature.tools.text_apps.common.formatByteCount
 import com.nanami.koishi.feature.tools.text_apps.common.readTextFromClipboard
@@ -86,17 +85,22 @@ fun RegexRoute(
     var replacementResult by remember { mutableStateOf<Result<String>?>(null) }
     var isProcessing by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
     val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val copied = stringResource(R.string.text_tool_copied)
+    val extractLabel = stringResource(R.string.text_regex_extract)
+    val replaceLabel = stringResource(R.string.text_regex_replace)
     val options = RegexOptions(
         ignoreCase = ignoreCase,
         multiline = multiline,
         dotAll = dotAll,
         literal = literal
     )
-    fun showMessage(message: String) {
-        scope.launch { snackbarHostState.showSnackbar(message) }
+
+    fun showMessage(message: String, tone: KlickToastTone = KlickToastTone.Default) {
+        scope.launch { toastHost?.showToast(message = message, tone = tone) }
     }
 
     val importLauncher = rememberTextFileImportLauncher(
@@ -107,14 +111,15 @@ fun RegexRoute(
                     context.getString(
                         R.string.text_tool_file_too_large,
                         formatByteCount(TextFileIo.DEFAULT_INLINE_LIMIT_BYTES)
-                    )
+                    ),
+                    KlickToastTone.Warning
                 )
             } else {
                 input = text
-                showMessage(context.getString(R.string.text_tool_imported, file.displayName))
+                showMessage(context.getString(R.string.text_tool_imported, file.displayName), KlickToastTone.Success)
             }
         },
-        onError = { error -> showMessage(textImportErrorMessage(context, error)) }
+        onError = { error -> showMessage(textImportErrorMessage(context, error), KlickToastTone.Error) }
     )
 
     LaunchedEffect(
@@ -154,120 +159,126 @@ fun RegexRoute(
     }
     val error = extraction?.exceptionOrNull() ?: replacementResult?.exceptionOrNull()
     val extractionResult = extraction?.getOrNull()
-    val matches = extractionResult?.matches.orEmpty()
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
             TextToolTopBar(
                 titleRes = R.string.tool_regex_tool_name,
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }) {
-                        Icon(Icons.Rounded.UploadFile, contentDescription = stringResource(R.string.text_tool_import_file))
-                    }
-                    IconButton(onClick = { input = readTextFromClipboard(context) }) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.text_tool_paste))
-                    }
-                    IconButton(onClick = {
-                        input = ""
-                        pattern = ""
-                        replacement = ""
-                    }) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.text_tool_clear))
-                    }
+                    KlickIconButton(
+                        icon = Icons.Rounded.UploadFile,
+                        contentDescription = stringResource(R.string.text_tool_import_file),
+                        onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.ContentPaste,
+                        contentDescription = stringResource(R.string.text_tool_paste),
+                        onClick = { input = readTextFromClipboard(context) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.DeleteSweep,
+                        contentDescription = stringResource(R.string.text_tool_clear),
+                        onClick = {
+                            input = ""
+                            pattern = ""
+                            replacement = ""
+                        }
+                    )
                 }
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 960.dp) {
+        AdaptiveContentWidth(
+            maxWidth = 960.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = mode == RegexScreenMode.EXTRACT,
-                        onClick = { mode = RegexScreenMode.EXTRACT },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(R.string.text_regex_extract))
-                    }
-                    SegmentedButton(
-                        selected = mode == RegexScreenMode.REPLACE,
-                        onClick = { mode = RegexScreenMode.REPLACE },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(R.string.text_regex_replace))
-                    }
-                }
+                KlickSegmentedControl(
+                    options = RegexScreenMode.entries,
+                    selectedOption = mode,
+                    onOptionSelected = { mode = it },
+                    optionLabel = {
+                        when (it) {
+                            RegexScreenMode.EXTRACT -> extractLabel
+                            RegexScreenMode.REPLACE -> replaceLabel
+                        }
+                    },
+                    accent = KlickAccent.Yellow
+                )
 
-                OutlinedTextField(
+                KlickTextField(
                     value = pattern,
                     onValueChange = { pattern = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.text_regex_pattern)) },
-                    placeholder = { Text(stringResource(R.string.text_regex_pattern_placeholder)) },
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    label = stringResource(R.string.text_regex_pattern),
+                    placeholder = stringResource(R.string.text_regex_pattern_placeholder),
                     singleLine = true,
-                    isError = error != null,
-                    shape = MaterialTheme.shapes.medium
+                    isError = error != null
                 )
 
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(R.string.text_regex_ignore_case),
                         selected = ignoreCase,
-                        onClick = { ignoreCase = !ignoreCase },
-                        label = { Text(stringResource(R.string.text_regex_ignore_case)) }
+                        selectedAccent = KlickAccent.Yellow,
+                        onClick = { ignoreCase = !ignoreCase }
                     )
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(R.string.text_regex_multiline),
                         selected = multiline,
-                        onClick = { multiline = !multiline },
-                        label = { Text(stringResource(R.string.text_regex_multiline)) }
+                        selectedAccent = KlickAccent.Yellow,
+                        onClick = { multiline = !multiline }
                     )
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(R.string.text_regex_dot_all),
                         selected = dotAll,
-                        onClick = { dotAll = !dotAll },
-                        label = { Text(stringResource(R.string.text_regex_dot_all)) }
+                        selectedAccent = KlickAccent.Yellow,
+                        onClick = { dotAll = !dotAll }
                     )
-                    FilterChip(
+                    KlickChip(
+                        label = stringResource(R.string.text_regex_literal),
                         selected = literal,
-                        onClick = { literal = !literal },
-                        label = { Text(stringResource(R.string.text_regex_literal)) }
+                        selectedAccent = KlickAccent.Yellow,
+                        onClick = { literal = !literal }
                     )
                 }
 
                 if (mode == RegexScreenMode.REPLACE) {
-                    OutlinedTextField(
+                    KlickTextField(
                         value = replacement,
                         onValueChange = { replacement = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.text_regex_replacement)) },
-                        placeholder = { Text(stringResource(R.string.text_regex_replacement_placeholder)) },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                        shape = MaterialTheme.shapes.medium
+                        label = stringResource(R.string.text_regex_replacement),
+                        placeholder = stringResource(R.string.text_regex_replacement_placeholder),
+                        singleLine = false,
+                        maxLines = 4
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                        KlickChip(
+                            label = stringResource(R.string.text_regex_all_matches),
                             selected = replaceAll,
-                            onClick = { replaceAll = true },
-                            label = { Text(stringResource(R.string.text_regex_all_matches)) }
+                            selectedAccent = KlickAccent.Yellow,
+                            onClick = { replaceAll = true }
                         )
-                        FilterChip(
+                        KlickChip(
+                            label = stringResource(R.string.text_regex_first_match),
                             selected = !replaceAll,
-                            onClick = { replaceAll = false },
-                            label = { Text(stringResource(R.string.text_regex_first_match)) }
+                            selectedAccent = KlickAccent.Yellow,
+                            onClick = { replaceAll = false }
                         )
                     }
                 }
@@ -283,14 +294,14 @@ fun RegexRoute(
                 )
 
                 if (isProcessing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    KlickProgressBar(accent = KlickAccent.Yellow)
                 }
 
                 error?.let {
-                    Text(
+                    KlickText(
                         text = "${stringResource(R.string.text_regex_invalid)}: ${it.message.orEmpty()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        style = KlickTextStyle.LabelSmall,
+                        color = colors.accentCoral
                     )
                 }
 
@@ -299,7 +310,7 @@ fun RegexRoute(
                         result = extractionResult ?: RegexExtractionResult(emptyList(), 0),
                         onCopy = { value ->
                             copyTextToClipboard(context, value)
-                            scope.launch { snackbarHostState.showSnackbar(copied) }
+                            showMessage(copied, KlickToastTone.Success)
                         }
                     )
 
@@ -309,22 +320,24 @@ fun RegexRoute(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
+                            KlickText(
                                 text = stringResource(R.string.text_tool_result),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = KlickTextStyle.TitleMedium,
+                                muted = true
                             )
-                            IconButton(
+                            KlickIconButton(
+                                icon = Icons.Rounded.ContentCopy,
+                                contentDescription = stringResource(R.string.text_tool_copy),
+                                enabled = replacementResult?.isSuccess == true,
+                                size = 34.dp,
+                                iconSize = 18.dp,
                                 onClick = {
                                     replacementResult?.getOrNull()?.let { value ->
                                         copyTextToClipboard(context, value)
-                                        scope.launch { snackbarHostState.showSnackbar(copied) }
+                                        showMessage(copied, KlickToastTone.Success)
                                     }
-                                },
-                                enabled = replacementResult?.isSuccess == true
-                            ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                            }
+                                }
+                            )
                         }
                         TextEditorField(
                             value = replacementResult?.getOrDefault("").orEmpty(),
@@ -348,75 +361,86 @@ private fun RegexExtractionSection(
     result: RegexExtractionResult,
     onCopy: (String) -> Unit
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val matches = result.matches
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
+            KlickText(
                 text = if (matches.isEmpty()) {
                     stringResource(R.string.text_regex_no_matches)
                 } else {
                     stringResource(R.string.text_regex_match_count, result.matchCount)
                 },
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.TitleMedium,
+                muted = true
             )
             if (matches.isNotEmpty()) {
-                IconButton(onClick = { onCopy(matches.joinToString("\n") { it.value }) }) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                }
+                KlickIconButton(
+                    icon = Icons.Rounded.ContentCopy,
+                    contentDescription = stringResource(R.string.text_tool_copy),
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    onClick = { onCopy(matches.joinToString("\n") { it.value }) }
+                )
             }
         }
 
         matches.take(200).forEachIndexed { index, match ->
-            Card(
+            KlickSurface(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                shape = MaterialTheme.shapes.large
+                shape = KlickTheme.shapes.large,
+                backgroundColor = colors.surface,
+                contentPadding = PaddingValues(spacing.gutterMd)
             ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
+                        KlickStatusBadge(
                             text = "#${index + 1}",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
+                            accent = KlickAccent.Yellow
                         )
-                        Text(
+                        KlickText(
                             text = stringResource(R.string.text_regex_position, match.start, match.end),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = KlickTextStyle.LabelSmall,
+                            muted = true
                         )
-                        IconButton(onClick = { onCopy(match.value) }) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                        }
+                        KlickIconButton(
+                            icon = Icons.Rounded.ContentCopy,
+                            contentDescription = stringResource(R.string.text_tool_copy),
+                            size = 32.dp,
+                            iconSize = 16.dp,
+                            backgroundColor = colors.canvas,
+                            onClick = { onCopy(match.value) }
+                        )
                     }
                     SelectionContainer {
-                        Text(
+                        KlickText(
                             text = match.value,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
+                            style = KlickTextStyle.BodyMedium,
+                            fontFamily = FontFamily.Monospace
                         )
                     }
                     match.groups.drop(1).forEach { group ->
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
+                            KlickText(
                                 text = stringResource(R.string.text_regex_group, group.index),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = KlickTextStyle.LabelSmall,
+                                muted = true
                             )
                             SelectionContainer {
-                                Text(
+                                KlickText(
                                     text = group.value.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
+                                    style = KlickTextStyle.LabelMedium,
+                                    fontFamily = FontFamily.Monospace
                                 )
                             }
                         }
@@ -426,10 +450,10 @@ private fun RegexExtractionSection(
         }
 
         if (result.matchCount > matches.size) {
-            Text(
+            KlickText(
                 text = stringResource(R.string.text_regex_truncated),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.LabelSmall,
+                muted = true
             )
         }
     }

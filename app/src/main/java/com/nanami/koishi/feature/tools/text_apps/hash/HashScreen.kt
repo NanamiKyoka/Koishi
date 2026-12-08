@@ -2,7 +2,7 @@ package com.nanami.koishi.feature.tools.text_apps.hash
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,21 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,15 +21,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.composite.KlickResultCard
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.text_apps.common.ImportedTextFile
 import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.TextEditorField
@@ -68,22 +65,24 @@ fun HashRoute(
     var uppercase by rememberSaveable { mutableStateOf(false) }
     var isProcessing by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
     val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val copied = stringResource(R.string.text_tool_copied)
     val largeFile = importedFile?.takeIf { !it.isInline }
 
-    fun showMessage(message: String) {
-        scope.launch { snackbarHostState.showSnackbar(message) }
+    fun showMessage(message: String, tone: KlickToastTone = KlickToastTone.Default) {
+        scope.launch { toastHost?.showToast(message = message, tone = tone) }
     }
 
     val importLauncher = rememberTextFileImportLauncher(
         onImported = { file ->
             importedFile = file
             input = file.inlineText.orEmpty()
-            showMessage(context.getString(R.string.text_tool_imported, file.displayName))
+            showMessage(context.getString(R.string.text_tool_imported, file.displayName), KlickToastTone.Success)
         },
-        onError = { error -> showMessage(textImportErrorMessage(context, error)) }
+        onError = { error -> showMessage(textImportErrorMessage(context, error), KlickToastTone.Error) }
     )
 
     LaunchedEffect(input, uppercase, largeFile?.uri) {
@@ -109,43 +108,52 @@ fun HashRoute(
         isProcessing = false
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
             TextToolTopBar(
                 titleRes = R.string.tool_text_hash_name,
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }) {
-                        Icon(Icons.Rounded.UploadFile, contentDescription = stringResource(R.string.text_tool_import_file))
-                    }
-                    IconButton(onClick = {
-                        input = readTextFromClipboard(context)
-                        importedFile = null
-                    }) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.text_tool_paste))
-                    }
-                    IconButton(onClick = {
-                        input = ""
-                        importedFile = null
-                        digests = emptyMap()
-                    }) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.text_tool_clear))
-                    }
+                    KlickIconButton(
+                        icon = Icons.Rounded.UploadFile,
+                        contentDescription = stringResource(R.string.text_tool_import_file),
+                        onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.ContentPaste,
+                        contentDescription = stringResource(R.string.text_tool_paste),
+                        onClick = {
+                            input = readTextFromClipboard(context)
+                            importedFile = null
+                        }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.DeleteSweep,
+                        contentDescription = stringResource(R.string.text_tool_clear),
+                        onClick = {
+                            input = ""
+                            importedFile = null
+                            digests = emptyMap()
+                        }
+                    )
                 }
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 920.dp) {
+        AdaptiveContentWidth(
+            maxWidth = 920.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
                 if (largeFile != null) {
                     TextToolLargeFileCard(file = largeFile)
@@ -164,53 +172,36 @@ fun HashRoute(
                 }
 
                 if (isProcessing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    KlickProgressBar(accent = KlickAccent.Yellow)
                 }
 
-                FilterChip(
+                KlickChip(
+                    label = stringResource(R.string.text_hash_uppercase),
                     selected = uppercase,
-                    onClick = { uppercase = !uppercase },
-                    label = { Text(stringResource(R.string.text_hash_uppercase)) }
+                    selectedAccent = KlickAccent.Yellow,
+                    onClick = { uppercase = !uppercase }
                 )
 
                 HashAlgorithm.entries.forEach { algorithm ->
                     val digest = digests[algorithm].orEmpty()
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                        shape = MaterialTheme.shapes.large
+                    KlickResultCard(
+                        title = algorithm.displayName,
+                        onCopy = if (digest.isNotEmpty()) {
+                            {
+                                copyTextToClipboard(context, digest)
+                                showMessage(copied, KlickToastTone.Success)
+                            }
+                        } else {
+                            null
+                        }
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = algorithm.displayName,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                IconButton(
-                                    enabled = digest.isNotEmpty(),
-                                    onClick = {
-                                        copyTextToClipboard(context, digest)
-                                        showMessage(copied)
-                                    }
-                                ) {
-                                    Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                                }
-                            }
-                            SelectionContainer {
-                                Text(
-                                    text = digest,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                        SelectionContainer {
+                            KlickText(
+                                text = digest.ifEmpty { "—" },
+                                style = KlickTextStyle.BodyMedium,
+                                fontFamily = FontFamily.Monospace,
+                                muted = digest.isEmpty()
+                            )
                         }
                     }
                 }

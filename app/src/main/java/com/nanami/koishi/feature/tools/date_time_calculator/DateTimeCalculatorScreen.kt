@@ -1,6 +1,5 @@
 package com.nanami.koishi.feature.tools.date_time_calculator
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,47 +10,25 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,22 +36,46 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nanami.klickui.components.KlickBottomDrawer
+import com.nanami.klickui.components.KlickButton
+import com.nanami.klickui.components.KlickButtonVariant
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickEmptyState
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickListItem
+import com.nanami.klickui.components.KlickModalDialog
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickTabRow
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextField
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.composite.KlickResultCard
+import com.nanami.klickui.components.composite.KlickStepperInput
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.feature.tools.date_time_calculator.engine.DateOperation
 import com.nanami.koishi.feature.tools.date_time_calculator.engine.DateTimeCalculatorEngine
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.time.format.TextStyle
 import java.util.Locale
 
 private enum class DateTarget {
@@ -108,7 +109,6 @@ fun DateTimeCalculatorRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateTimeCalculatorScreen(
     uiState: DateTimeCalculatorUiState,
@@ -116,63 +116,71 @@ fun DateTimeCalculatorScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     var dateTarget by remember { mutableStateOf<DateTarget?>(null) }
+    var cachedDateTarget by remember { mutableStateOf<DateTarget?>(null) }
     var timeTarget by remember { mutableStateOf<TimeTarget?>(null) }
+    var cachedTimeTarget by remember { mutableStateOf<TimeTarget?>(null) }
+    var cachedTimeZoneTarget by remember { mutableStateOf<TimeZoneTarget?>(null) }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
+    if (dateTarget != null) cachedDateTarget = dateTarget
+    if (timeTarget != null) cachedTimeTarget = timeTarget
+    if (uiState.timeZonePickerTarget != null) cachedTimeZoneTarget = uiState.timeZonePickerTarget
+
+    val tabLabels = DateTimeMode.entries.map { stringResource(it.labelRes) }
+
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.date_time_calculator_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
+            KlickTopBar(
+                title = stringResource(R.string.date_time_calculator_title),
+                onNavigateBack = onBack,
+                navigationDescription = stringResource(R.string.btn_back)
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 840.dp) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-            ) {
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = DateTimeMode.entries.indexOf(uiState.mode),
-                    edgePadding = 16.dp,
-                    containerColor = MaterialTheme.colorScheme.surface
+        AdaptiveContentWidth(
+            maxWidth = 840.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm)
                 ) {
-                    DateTimeMode.entries.forEach { mode ->
-                        Tab(
-                            selected = mode == uiState.mode,
-                            onClick = { onEvent(DateTimeCalculatorUiEvent.OnModeSelected(mode)) },
-                            text = {
-                                Text(
-                                    text = stringResource(mode.labelRes),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        )
-                    }
+                    KlickTabRow(
+                        tabs = tabLabels,
+                        selectedIndex = DateTimeMode.entries.indexOf(uiState.mode),
+                        accent = KlickAccent.ElectricPurple,
+                        onSelect = { index ->
+                            onEvent(DateTimeCalculatorUiEvent.OnModeSelected(DateTimeMode.entries[index]))
+                        }
+                    )
                 }
 
                 uiState.inputErrorRes?.let { errorRes ->
-                    Text(
+                    KlickText(
                         text = stringResource(errorRes),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        style = KlickTextStyle.BodyMedium,
+                        color = colors.accentCoral,
+                        modifier = Modifier.padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm)
                     )
                 }
 
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(
+                        start = spacing.pageMargin,
+                        end = spacing.pageMargin,
+                        top = spacing.gutterSm,
+                        bottom = 32.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
                 ) {
                     item(key = "content") {
                         when (uiState.mode) {
@@ -206,8 +214,9 @@ fun DateTimeCalculatorScreen(
         }
     }
 
-    dateTarget?.let { target ->
+    cachedDateTarget?.let { target ->
         CalculatorDatePickerDialog(
+            visible = dateTarget != null,
             initialDate = initialDate(target, uiState),
             onConfirm = { date ->
                 onDateSelected(target, date, onEvent)
@@ -217,8 +226,9 @@ fun DateTimeCalculatorScreen(
         )
     }
 
-    timeTarget?.let { target ->
+    cachedTimeTarget?.let { target ->
         CalculatorTimePickerDialog(
+            visible = timeTarget != null,
             initialTime = initialTime(target, uiState),
             onConfirm = { time ->
                 onTimeSelected(target, time, onEvent)
@@ -228,8 +238,9 @@ fun DateTimeCalculatorScreen(
         )
     }
 
-    uiState.timeZonePickerTarget?.let { target ->
+    cachedTimeZoneTarget?.let { target ->
         TimeZonePickerSheet(
+            visible = uiState.timeZonePickerTarget != null,
             timeZoneIds = uiState.timeZoneIds,
             selectedZoneId = if (target == TimeZoneTarget.SOURCE) {
                 uiState.timeZoneSourceId
@@ -249,6 +260,7 @@ fun DateTimeCalculatorScreen(
         )
     }
 }
+
 @Composable
 private fun IntervalSection(
     uiState: DateTimeCalculatorUiState,
@@ -256,7 +268,9 @@ private fun IntervalSection(
     onPickDate: (DateTarget) -> Unit,
     onPickTime: (TimeTarget) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val spacing = KlickTheme.spacing
+
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
         InputCard {
             DateField(
                 label = stringResource(R.string.date_time_calculator_start_date),
@@ -273,19 +287,20 @@ private fun IntervalSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
+                KlickText(
                     text = stringResource(R.string.date_time_calculator_include_time),
-                    style = MaterialTheme.typography.titleMedium
+                    style = KlickTextStyle.TitleMedium
                 )
-                Switch(
+                KlickSwitch(
                     checked = uiState.intervalIncludeTime,
                     onCheckedChange = {
                         onEvent(DateTimeCalculatorUiEvent.OnIntervalIncludeTimeChange(it))
-                    }
+                    },
+                    checkedAccent = KlickAccent.ElectricPurple
                 )
             }
             if (uiState.intervalIncludeTime) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
                     TimeField(
                         label = stringResource(R.string.date_time_calculator_start_date),
                         value = uiState.intervalStartTime,
@@ -303,24 +318,25 @@ private fun IntervalSection(
         }
 
         if (uiState.intervalPeriodText.isNotEmpty()) {
-            ResultCard(title = stringResource(R.string.date_time_calculator_interval_result_title)) {
-                Text(
+            KlickResultCard(title = stringResource(R.string.date_time_calculator_interval_result_title)) {
+                KlickText(
                     text = uiState.intervalPeriodText,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = KlickTextStyle.HeadlineMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum"
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
+                Spacer(modifier = Modifier.height(6.dp))
+                KlickText(
                     text = uiState.intervalTotalText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.BodyMedium,
+                    muted = true
                 )
                 if (uiState.intervalWarning.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
+                    Spacer(modifier = Modifier.height(6.dp))
+                    KlickText(
                         text = uiState.intervalWarning,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error
+                        style = KlickTextStyle.BodyMedium,
+                        color = KlickTheme.colors.accentCoral
                     )
                 }
             }
@@ -335,7 +351,9 @@ private fun ArithmeticSection(
     onPickDate: (DateTarget) -> Unit,
     onPickTime: (TimeTarget) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val spacing = KlickTheme.spacing
+
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
         InputCard {
             DateField(
                 label = stringResource(R.string.date_time_calculator_base_date),
@@ -347,20 +365,22 @@ private fun ArithmeticSection(
                 value = uiState.arithmeticBaseTime,
                 onClick = { onPickTime(TimeTarget.ARITHMETIC_BASE) }
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                FilterChip(
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                KlickChip(
+                    label = stringResource(R.string.date_time_calculator_operation_add),
                     selected = uiState.arithmeticOperation == DateOperation.ADD,
+                    selectedAccent = KlickAccent.ElectricPurple,
                     onClick = {
                         onEvent(DateTimeCalculatorUiEvent.OnArithmeticOperationChange(DateOperation.ADD))
-                    },
-                    label = { Text(stringResource(R.string.date_time_calculator_operation_add)) }
+                    }
                 )
-                FilterChip(
+                KlickChip(
+                    label = stringResource(R.string.date_time_calculator_operation_subtract),
                     selected = uiState.arithmeticOperation == DateOperation.SUBTRACT,
+                    selectedAccent = KlickAccent.ElectricPurple,
                     onClick = {
                         onEvent(DateTimeCalculatorUiEvent.OnArithmeticOperationChange(DateOperation.SUBTRACT))
-                    },
-                    label = { Text(stringResource(R.string.date_time_calculator_operation_subtract)) }
+                    }
                 )
             }
             ArithmeticFieldRow(
@@ -387,33 +407,37 @@ private fun ArithmeticSection(
         }
 
         if (uiState.arithmeticDateText.isNotEmpty()) {
-            ResultCard(title = stringResource(R.string.date_time_calculator_arithmetic_result_title)) {
-                Text(
+            KlickResultCard(title = stringResource(R.string.date_time_calculator_arithmetic_result_title)) {
+                KlickText(
                     text = if (uiState.arithmeticTimeText.isNotEmpty()) {
                         "${uiState.arithmeticDateText} ${uiState.arithmeticTimeText}"
                     } else {
                         uiState.arithmeticDateText
                     },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = KlickTextStyle.HeadlineMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum"
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
+                Spacer(modifier = Modifier.height(6.dp))
+                KlickText(
                     text = uiState.arithmeticWeekdayText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.BodyMedium,
+                    muted = true
                 )
             }
         }
     }
 }
+
 @Composable
 private fun AgeSection(
     uiState: DateTimeCalculatorUiState,
     onEvent: (DateTimeCalculatorUiEvent) -> Unit,
     onPickDate: (DateTarget) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val spacing = KlickTheme.spacing
+
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
         InputCard {
             DateField(
                 label = stringResource(R.string.date_time_calculator_birth_date),
@@ -425,38 +449,37 @@ private fun AgeSection(
                 value = uiState.ageTargetDate,
                 onClick = { onPickDate(DateTarget.AGE_TARGET) }
             )
-            TextButton(
+            KlickButton(
+                text = stringResource(R.string.date_time_calculator_today),
+                variant = KlickButtonVariant.Ghost,
+                borderWidth = 1.dp,
                 onClick = {
                     onEvent(DateTimeCalculatorUiEvent.OnAgeTargetDateChange(LocalDate.now().toString()))
                 }
-            ) {
-                Text(stringResource(R.string.date_time_calculator_today))
-            }
+            )
         }
 
         if (uiState.ageText.isNotEmpty()) {
-            ResultCard(title = stringResource(R.string.date_time_calculator_age_result_title)) {
-                Text(
+            KlickResultCard(title = stringResource(R.string.date_time_calculator_age_result_title)) {
+                KlickText(
                     text = uiState.ageText,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = KlickTextStyle.HeadlineMedium
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
+                Spacer(modifier = Modifier.height(6.dp))
+                KlickText(
                     text = uiState.ageTotalDaysText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.BodyMedium,
+                    muted = true
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                KlickText(
                     text = uiState.ageNextBirthdayText,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = KlickTextStyle.BodyMedium
                 )
-                Text(
+                KlickText(
                     text = uiState.ageCountdownText,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
+                    style = KlickTextStyle.LabelLarge,
+                    color = KlickTheme.colors.accentElectricPurple
                 )
             }
         }
@@ -470,11 +493,13 @@ private fun TimeZoneSection(
     onPickDate: (DateTarget) -> Unit,
     onPickTime: (TimeTarget) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val spacing = KlickTheme.spacing
+
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
         InputCard {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TimeZoneField(
@@ -483,15 +508,12 @@ private fun TimeZoneSection(
                     onClick = { onEvent(DateTimeCalculatorUiEvent.OnOpenTimeZonePicker(TimeZoneTarget.SOURCE)) },
                     modifier = Modifier.weight(1f)
                 )
-                FilledTonalIconButton(
-                    onClick = { onEvent(DateTimeCalculatorUiEvent.OnSwapTimeZones) },
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SwapHoriz,
-                        contentDescription = stringResource(R.string.date_time_calculator_swap_timezone)
-                    )
-                }
+                KlickIconButton(
+                    icon = Icons.Rounded.SwapHoriz,
+                    contentDescription = stringResource(R.string.date_time_calculator_swap_timezone),
+                    backgroundColor = KlickTheme.colors.accentYellow,
+                    onClick = { onEvent(DateTimeCalculatorUiEvent.OnSwapTimeZones) }
+                )
                 TimeZoneField(
                     label = stringResource(R.string.date_time_calculator_timezone_target),
                     zoneId = uiState.timeZoneTargetId,
@@ -512,26 +534,27 @@ private fun TimeZoneSection(
         }
 
         if (uiState.timeZoneResultTimeText.isNotEmpty()) {
-            ResultCard(title = stringResource(R.string.date_time_calculator_timezone_result_title)) {
-                Text(
+            KlickResultCard(title = stringResource(R.string.date_time_calculator_timezone_result_title)) {
+                KlickText(
                     text = "${uiState.timeZoneResultDateText} ${uiState.timeZoneResultTimeText}",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
+                    style = KlickTextStyle.HeadlineMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum"
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
+                Spacer(modifier = Modifier.height(6.dp))
+                KlickText(
                     text = uiState.timeZoneTargetId,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.BodyMedium,
+                    muted = true
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
+                KlickText(
                     text = uiState.timeZoneOffsetText,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = KlickTextStyle.BodyMedium
                 )
-                Text(
+                KlickText(
                     text = uiState.timeZoneDayChangeText,
-                    style = MaterialTheme.typography.bodyLarge
+                    style = KlickTextStyle.BodyMedium
                 )
             }
         }
@@ -546,7 +569,7 @@ private fun ArithmeticFieldRow(
     rightValue: String,
     onEvent: (DateTimeCalculatorUiEvent) -> Unit
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)) {
         ArithmeticField(
             field = leftField,
             value = leftValue,
@@ -569,14 +592,13 @@ private fun ArithmeticField(
     onEvent: (DateTimeCalculatorUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    OutlinedTextField(
+    KlickTextField(
         value = value,
         onValueChange = { onEvent(DateTimeCalculatorUiEvent.OnArithmeticValueChange(field, it)) },
         modifier = modifier,
-        label = { Text(arithmeticFieldLabel(field)) },
+        label = arithmeticFieldLabel(field),
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        shape = RoundedCornerShape(14.dp)
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
     )
 }
 
@@ -591,47 +613,20 @@ private fun arithmeticFieldLabel(field: ArithmeticField): String = stringResourc
         ArithmeticField.MINUTES -> R.string.date_time_calculator_unit_minutes
     }
 )
-@Composable
-private fun InputCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content
-        )
-    }
-}
 
 @Composable
-private fun ResultCard(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
+private fun InputCard(content: @Composable ColumnScope.() -> Unit) {
+    KlickSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        shape = KlickTheme.shapes.large,
+        backgroundColor = KlickTheme.colors.surface,
+        contentPadding = PaddingValues(KlickTheme.spacing.gutterLg)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Column(content = content)
-        }
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd),
+            content = content
+        )
     }
 }
 
@@ -642,29 +637,27 @@ private fun DateField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    KlickSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = KlickTheme.colors.canvas,
+        shadowEnabled = false,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                KlickText(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
-                Text(
+                KlickText(
                     text = formattedDate(value),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = KlickTextStyle.TitleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -684,29 +677,29 @@ private fun TimeField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    KlickSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = KlickTheme.colors.canvas,
+        shadowEnabled = false,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                KlickText(
                     text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
-                Text(
+                KlickText(
                     text = value,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = KlickTextStyle.TitleMedium,
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum"
                 )
             }
             Icon(
@@ -724,197 +717,138 @@ private fun TimeZoneField(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    KlickSurface(
+        modifier = modifier,
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = KlickTheme.colors.canvas,
+        shadowEnabled = false,
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 12.dp)
-        ) {
-            Text(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            KlickText(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = KlickTextStyle.LabelSmall,
+                muted = true
             )
-            Text(
+            KlickText(
                 text = zoneId,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = KlickTextStyle.TitleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
-@OptIn(ExperimentalMaterial3Api::class)
+
 @Composable
 private fun CalculatorDatePickerDialog(
+    visible: Boolean,
     initialDate: LocalDate,
     onConfirm: (LocalDate) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            Button(onClick = {
-                state.selectedDateMillis?.let { millis ->
-                    onConfirm(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
-                }
-            }) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
-        }
-    ) {
-        DatePicker(state = state)
-    }
-}
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    var selectedDate by remember(visible, initialDate) { mutableStateOf(initialDate) }
+    var displayedMonth by remember(visible, initialDate) { mutableStateOf(YearMonth.from(initialDate)) }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CalculatorTimePickerDialog(
-    initialTime: LocalTime,
-    onConfirm: (LocalTime) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val state = rememberTimePickerState(
-        initialHour = initialTime.hour,
-        initialMinute = initialTime.minute,
-        is24Hour = true
-    )
-    AlertDialog(
+    KlickModalDialog(
+        visible = visible,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.date_time_calculator_select_time)) },
-        text = {
-            Box(
+        title = selectedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
+        confirmText = stringResource(R.string.dialog_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmAccent = KlickAccent.ElectricPurple,
+        onConfirm = { onConfirm(selectedDate) }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+            KlickStepperInput(
+                value = displayedMonth.year,
+                onValueChange = { year ->
+                    displayedMonth = YearMonth.of(year.coerceIn(1900, 2100), displayedMonth.monthValue)
+                    val maxDay = displayedMonth.lengthOfMonth()
+                    selectedDate = LocalDate.of(displayedMonth.year, displayedMonth.monthValue, selectedDate.dayOfMonth.coerceAtMost(maxDay))
+                },
+                valueRange = 1900..2100
+            )
+
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                TimePicker(state = state)
+                KlickIconButton(
+                    icon = Icons.Rounded.ChevronLeft,
+                    contentDescription = null,
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    onClick = { displayedMonth = displayedMonth.minusMonths(1) }
+                )
+                KlickText(
+                    text = displayedMonth.format(DateTimeFormatter.ofPattern("yyyy / MM", locale)),
+                    style = KlickTextStyle.TitleMedium,
+                    fontFamily = FontFamily.Monospace
+                )
+                KlickIconButton(
+                    icon = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    size = 34.dp,
+                    iconSize = 18.dp,
+                    onClick = { displayedMonth = displayedMonth.plusMonths(1) }
+                )
             }
-        },
-        confirmButton = {
-            Button(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) {
-                Text(stringResource(R.string.dialog_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.dialog_cancel))
-            }
-        }
-    )
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimeZonePickerSheet(
-    timeZoneIds: List<String>,
-    selectedZoneId: String,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var query by remember { mutableStateOf("") }
-    val filteredIds = remember(timeZoneIds, query) {
-        if (query.isBlank()) {
-            timeZoneIds
-        } else {
-            timeZoneIds.filter { it.contains(query, ignoreCase = true) }
-        }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetMaxWidth = 640.dp,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.date_time_calculator_select_timezone),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text(stringResource(R.string.date_time_calculator_search_timezone)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp)
-            )
-            if (filteredIds.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.date_time_calculator_no_timezone),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(modifier = Modifier.fillMaxWidth()) {
+                DayOfWeek.entries.forEach { dayOfWeek ->
+                    KlickText(
+                        text = dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
                     )
                 }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(filteredIds, key = { it }) { zoneId ->
-                        val selected = zoneId == selectedZoneId
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onSelect(zoneId) },
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (selected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                }
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = zoneId,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = zoneOffsetLabel(zoneId),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+            }
+
+            val firstDayOffset = displayedMonth.atDay(1).dayOfWeek.value - 1
+            val daysInMonth = displayedMonth.lengthOfMonth()
+            val totalCells = ((firstDayOffset + daysInMonth + 6) / 7) * 7
+            val rows = totalCells / 7
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                repeat(rows) { week ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        repeat(7) { dayOfWeekIndex ->
+                            val cellIndex = week * 7 + dayOfWeekIndex
+                            val dayNumber = cellIndex - firstDayOffset + 1
+                            if (dayNumber in 1..daysInMonth) {
+                                val cellDate = displayedMonth.atDay(dayNumber)
+                                val isSelected = cellDate == selectedDate
+                                KlickSurface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp),
+                                    shape = CircleShape,
+                                    backgroundColor = if (isSelected) colors.accentElectricPurple else colors.canvas,
+                                    borderWidth = if (isSelected) KlickTheme.elevation.borderWidth else 0.dp,
+                                    shadowEnabled = isSelected,
+                                    onClick = { selectedDate = cellDate },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    KlickText(
+                                        text = dayNumber.toString(),
+                                        style = KlickTextStyle.LabelMedium,
+                                        color = if (isSelected) colors.contentColorFor(colors.accentElectricPurple) else colors.onSurface,
+                                        fontFamily = FontFamily.Monospace
                                     )
                                 }
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -923,6 +857,134 @@ private fun TimeZonePickerSheet(
         }
     }
 }
+
+@Composable
+private fun CalculatorTimePickerDialog(
+    visible: Boolean,
+    initialTime: LocalTime,
+    onConfirm: (LocalTime) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var hour by remember(visible, initialTime) { mutableIntStateOf(initialTime.hour) }
+    var minute by remember(visible, initialTime) { mutableIntStateOf(initialTime.minute) }
+
+    KlickModalDialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.date_time_calculator_select_time),
+        confirmText = stringResource(R.string.dialog_confirm),
+        dismissText = stringResource(R.string.dialog_cancel),
+        confirmAccent = KlickAccent.ElectricPurple,
+        onConfirm = { onConfirm(LocalTime.of(hour, minute)) }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            KlickText(
+                text = String.format(Locale.US, "%02d:%02d", hour, minute),
+                style = KlickTextStyle.HeadlineLarge,
+                fontFamily = FontFamily.Monospace,
+                fontFeatureSettings = "tnum"
+            )
+            KlickStepperInput(
+                value = hour,
+                onValueChange = { hour = it },
+                valueRange = 0..23,
+                label = stringResource(R.string.date_time_calculator_unit_hours)
+            )
+            KlickStepperInput(
+                value = minute,
+                onValueChange = { minute = it },
+                valueRange = 0..59,
+                label = stringResource(R.string.date_time_calculator_unit_minutes)
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeZonePickerSheet(
+    visible: Boolean,
+    timeZoneIds: List<String>,
+    selectedZoneId: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var query by remember(visible) { mutableStateOf("") }
+    val filteredIds = remember(timeZoneIds, query) {
+        if (query.isBlank()) {
+            timeZoneIds
+        } else {
+            timeZoneIds.filter { it.contains(query, ignoreCase = true) }
+        }
+    }
+
+    KlickBottomDrawer(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.date_time_calculator_select_timezone)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 460.dp),
+            verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
+        ) {
+            KlickTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = stringResource(R.string.date_time_calculator_search_timezone),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                },
+                singleLine = true
+            )
+            if (filteredIds.isEmpty()) {
+                KlickEmptyState(
+                    subtitle = stringResource(R.string.date_time_calculator_no_timezone),
+                    accent = KlickAccent.ElectricPurple,
+                    bordered = false
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f, fill = false),
+                    contentPadding = PaddingValues(bottom = KlickTheme.spacing.gutterMd),
+                    verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
+                ) {
+                    items(filteredIds, key = { it }) { zoneId ->
+                        val selected = zoneId == selectedZoneId
+                        KlickListItem(
+                            headline = zoneId,
+                            supportingText = zoneOffsetLabel(zoneId),
+                            selected = selected,
+                            accent = KlickAccent.ElectricPurple,
+                            trailing = if (selected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = { onSelect(zoneId) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun initialDate(target: DateTarget, state: DateTimeCalculatorUiState): LocalDate {
     val value = when (target) {
         DateTarget.INTERVAL_START -> state.intervalStartDate

@@ -2,7 +2,9 @@ package com.nanami.koishi.feature.tools.text_apps.encoding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,21 +17,6 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,16 +25,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
+import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.TextEditorField
 import com.nanami.koishi.feature.tools.text_apps.common.TextFileIo
 import com.nanami.koishi.feature.tools.text_apps.common.TextToolTopBar
-import com.nanami.koishi.feature.tools.text_apps.common.TEXT_FILE_MIME_TYPES
 import com.nanami.koishi.feature.tools.text_apps.common.copyTextToClipboard
 import com.nanami.koishi.feature.tools.text_apps.common.formatByteCount
 import com.nanami.koishi.feature.tools.text_apps.common.readTextFromClipboard
@@ -58,6 +58,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EncodingRoute(
     onBack: () -> Unit,
@@ -73,12 +74,18 @@ fun EncodingRoute(
     var hasError by remember { mutableStateOf(false) }
     var isProcessing by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
     val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val copied = stringResource(R.string.text_tool_copied)
+    val base64Label = stringResource(R.string.text_encoding_base64)
+    val urlLabel = stringResource(R.string.text_encoding_url)
+    val encodeLabel = stringResource(R.string.text_encoding_encode)
+    val decodeLabel = stringResource(R.string.text_encoding_decode)
 
-    fun showMessage(message: String) {
-        scope.launch { snackbarHostState.showSnackbar(message) }
+    fun showMessage(message: String, tone: KlickToastTone = KlickToastTone.Default) {
+        scope.launch { toastHost?.showToast(message = message, tone = tone) }
     }
 
     val importLauncher = rememberTextFileImportLauncher(
@@ -89,14 +96,15 @@ fun EncodingRoute(
                     context.getString(
                         R.string.text_tool_file_too_large,
                         formatByteCount(TextFileIo.DEFAULT_INLINE_LIMIT_BYTES)
-                    )
+                    ),
+                    KlickToastTone.Warning
                 )
             } else {
                 input = text
-                showMessage(context.getString(R.string.text_tool_imported, file.displayName))
+                showMessage(context.getString(R.string.text_tool_imported, file.displayName), KlickToastTone.Success)
             }
         },
-        onError = { error -> showMessage(textImportErrorMessage(context, error)) }
+        onError = { error -> showMessage(textImportErrorMessage(context, error), KlickToastTone.Error) }
     )
 
     LaunchedEffect(input, scheme, direction, base64UrlSafe, includePadding, urlForm) {
@@ -126,108 +134,106 @@ fun EncodingRoute(
         isProcessing = false
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
             TextToolTopBar(
                 titleRes = R.string.tool_text_encoding_name,
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }) {
-                        Icon(Icons.Rounded.UploadFile, contentDescription = stringResource(R.string.text_tool_import_file))
-                    }
-                    IconButton(onClick = { input = readTextFromClipboard(context) }) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.text_tool_paste))
-                    }
-                    IconButton(onClick = {
-                        input = ""
-                        output = ""
-                        hasError = false
-                    }) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = stringResource(R.string.text_tool_clear))
-                    }
+                    KlickIconButton(
+                        icon = Icons.Rounded.UploadFile,
+                        contentDescription = stringResource(R.string.text_tool_import_file),
+                        onClick = { importLauncher.launch(TEXT_FILE_MIME_TYPES) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.ContentPaste,
+                        contentDescription = stringResource(R.string.text_tool_paste),
+                        onClick = { input = readTextFromClipboard(context) }
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.DeleteSweep,
+                        contentDescription = stringResource(R.string.text_tool_clear),
+                        onClick = {
+                            input = ""
+                            output = ""
+                            hasError = false
+                        }
+                    )
                 }
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 840.dp) {
+        AdaptiveContentWidth(
+            maxWidth = 840.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
-                Card(
+                KlickSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    shape = MaterialTheme.shapes.large
+                    shape = KlickTheme.shapes.large,
+                    backgroundColor = colors.surface,
+                    contentPadding = PaddingValues(spacing.gutterLg)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            SegmentedButton(
-                                selected = scheme == EncodingScheme.BASE64,
-                                onClick = { scheme = EncodingScheme.BASE64 },
-                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(R.string.text_encoding_base64))
-                            }
-                            SegmentedButton(
-                                selected = scheme == EncodingScheme.URL,
-                                onClick = { scheme = EncodingScheme.URL },
-                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(R.string.text_encoding_url))
-                            }
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+                        KlickSegmentedControl(
+                            options = EncodingScheme.entries,
+                            selectedOption = scheme,
+                            onOptionSelected = { scheme = it },
+                            optionLabel = {
+                                when (it) {
+                                    EncodingScheme.BASE64 -> base64Label
+                                    EncodingScheme.URL -> urlLabel
+                                }
+                            },
+                            accent = KlickAccent.Yellow
+                        )
 
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            SegmentedButton(
-                                selected = direction == EncodingDirection.ENCODE,
-                                onClick = { direction = EncodingDirection.ENCODE },
-                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(R.string.text_encoding_encode))
-                            }
-                            SegmentedButton(
-                                selected = direction == EncodingDirection.DECODE,
-                                onClick = { direction = EncodingDirection.DECODE },
-                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(stringResource(R.string.text_encoding_decode))
-                            }
-                        }
+                        KlickSegmentedControl(
+                            options = EncodingDirection.entries,
+                            selectedOption = direction,
+                            onOptionSelected = { direction = it },
+                            optionLabel = {
+                                when (it) {
+                                    EncodingDirection.ENCODE -> encodeLabel
+                                    EncodingDirection.DECODE -> decodeLabel
+                                }
+                            },
+                            accent = KlickAccent.Blue
+                        )
 
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                         ) {
                             if (scheme == EncodingScheme.BASE64) {
-                                FilterChip(
+                                KlickChip(
+                                    label = stringResource(R.string.text_encoding_url_safe),
                                     selected = base64UrlSafe,
-                                    onClick = { base64UrlSafe = !base64UrlSafe },
-                                    label = { Text(stringResource(R.string.text_encoding_url_safe)) }
+                                    selectedAccent = KlickAccent.Yellow,
+                                    onClick = { base64UrlSafe = !base64UrlSafe }
                                 )
-                                FilterChip(
+                                KlickChip(
+                                    label = stringResource(R.string.text_encoding_padding),
                                     selected = includePadding,
-                                    onClick = { includePadding = !includePadding },
-                                    label = { Text(stringResource(R.string.text_encoding_padding)) }
+                                    selectedAccent = KlickAccent.Yellow,
+                                    onClick = { includePadding = !includePadding }
                                 )
                             } else {
-                                FilterChip(
+                                KlickChip(
+                                    label = stringResource(R.string.text_encoding_form),
                                     selected = urlForm,
-                                    onClick = { urlForm = !urlForm },
-                                    label = { Text(stringResource(R.string.text_encoding_form)) }
+                                    selectedAccent = KlickAccent.Yellow,
+                                    onClick = { urlForm = !urlForm }
                                 )
                             }
                         }
@@ -244,10 +250,13 @@ fun EncodingRoute(
                 )
 
                 if (isProcessing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    KlickProgressBar(accent = KlickAccent.Yellow)
                 }
 
-                FilledTonalIconButton(
+                KlickIconButton(
+                    icon = Icons.Rounded.SwapVert,
+                    contentDescription = stringResource(R.string.text_tool_reverse_direction),
+                    backgroundColor = colors.accentYellow,
                     onClick = {
                         direction = if (direction == EncodingDirection.ENCODE) {
                             EncodingDirection.DECODE
@@ -255,30 +264,30 @@ fun EncodingRoute(
                             EncodingDirection.ENCODE
                         }
                     },
-                    modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally)
-                ) {
-                    Icon(Icons.Rounded.SwapVert, contentDescription = stringResource(R.string.text_tool_reverse_direction))
-                }
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.text_tool_output),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = KlickTextStyle.TitleMedium,
+                        muted = true
                     )
-                    IconButton(
+                    KlickIconButton(
+                        icon = Icons.Rounded.ContentCopy,
+                        contentDescription = stringResource(R.string.text_tool_copy),
+                        enabled = output.isNotEmpty(),
+                        size = 34.dp,
+                        iconSize = 18.dp,
                         onClick = {
                             copyTextToClipboard(context, output)
-                            scope.launch { snackbarHostState.showSnackbar(copied) }
-                        },
-                        enabled = output.isNotEmpty()
-                    ) {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                    }
+                            showMessage(copied, KlickToastTone.Success)
+                        }
+                    )
                 }
 
                 TextEditorField(
@@ -293,10 +302,10 @@ fun EncodingRoute(
                 )
 
                 if (hasError) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.text_encoding_error),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        style = KlickTextStyle.LabelSmall,
+                        color = colors.accentCoral
                     )
                 }
             }

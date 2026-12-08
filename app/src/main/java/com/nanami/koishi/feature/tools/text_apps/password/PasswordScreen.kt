@@ -5,29 +5,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,10 +32,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.KlickProgressBar
+import com.nanami.klickui.components.KlickScaffold
+import com.nanami.klickui.components.KlickStatusBadge
+import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.KlickSwitch
+import com.nanami.klickui.components.KlickText
+import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.composite.KlickLabeledSlider
+import com.nanami.klickui.theme.KlickAccent
+import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
+import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.text_apps.common.TextToolTopBar
 import com.nanami.koishi.feature.tools.text_apps.common.copyTextToClipboard
 import kotlinx.coroutines.launch
@@ -64,8 +67,10 @@ fun PasswordRoute(
     var password by remember { mutableStateOf("") }
     var regenerateToken by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
+    val toastHost = LocalKoishiToastHost.current
     val scope = rememberCoroutineScope()
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
     val copied = stringResource(R.string.text_tool_copied)
 
     val options = PasswordOptions(
@@ -77,8 +82,8 @@ fun PasswordRoute(
     val issue = PasswordEngine.validate(options)
     val entropy = PasswordEngine.entropyBits(options).roundToInt()
 
-    fun showMessage(message: String) {
-        scope.launch { snackbarHostState.showSnackbar(message) }
+    fun showMessage(message: String, tone: KlickToastTone = KlickToastTone.Default) {
+        scope.launch { toastHost?.showToast(message = message, tone = tone) }
     }
 
     LaunchedEffect(options, regenerateToken) {
@@ -89,42 +94,45 @@ fun PasswordRoute(
         }
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    KlickScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = colors.canvas,
         topBar = {
             TextToolTopBar(
                 titleRes = R.string.tool_password_generator_name,
                 onBack = onBack,
                 actions = {
-                    IconButton(
+                    KlickIconButton(
+                        icon = Icons.Rounded.ContentCopy,
+                        contentDescription = stringResource(R.string.text_tool_copy),
                         enabled = password.isNotEmpty(),
                         onClick = {
                             copyTextToClipboard(context, password)
-                            showMessage(copied)
+                            showMessage(copied, KlickToastTone.Success)
                         }
-                    ) {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                    }
-                    IconButton(
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.text_password_regenerate),
                         enabled = issue == null,
                         onClick = { regenerateToken++ }
-                    ) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.text_password_regenerate))
-                    }
+                    )
                 }
             )
         }
     ) { paddingValues ->
-        AdaptiveContentWidth(maxWidth = 920.dp) {
+        AdaptiveContentWidth(
+            maxWidth = 920.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterMd),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
             ) {
                 PasswordResultCard(
                     password = password,
@@ -133,53 +141,40 @@ fun PasswordRoute(
                     strength = PasswordEngine.strength(entropy.toDouble()),
                     onCopy = {
                         copyTextToClipboard(context, password)
-                        showMessage(copied)
+                        showMessage(copied, KlickToastTone.Success)
                     },
                     onRegenerate = { regenerateToken++ }
                 )
 
-                Card(
+                KlickSurface(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    shape = MaterialTheme.shapes.large
+                    shape = KlickTheme.shapes.large,
+                    backgroundColor = colors.surface,
+                    contentPadding = PaddingValues(spacing.gutterLg)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stringResource(R.string.text_password_length),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = "$length",
-                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Slider(
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
+                        KlickLabeledSlider(
+                            label = stringResource(R.string.text_password_length),
                             value = length.toFloat(),
                             onValueChange = { length = it.roundToInt() },
                             valueRange = PasswordEngine.MIN_LENGTH.toFloat()..64f,
-                            steps = 64 - PasswordEngine.MIN_LENGTH - 1
+                            steps = 64 - PasswordEngine.MIN_LENGTH - 1,
+                            valueFormatter = { it.roundToInt().toString() },
+                            accent = KlickAccent.Yellow
                         )
 
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                         ) {
                             PasswordCharset.entries.forEach { charset ->
-                                FilterChip(
+                                KlickChip(
+                                    label = stringResource(charset.labelRes),
                                     selected = charset in charsets,
+                                    selectedAccent = KlickAccent.Yellow,
                                     onClick = {
                                         charsets = if (charset in charsets) charsets - charset else charsets + charset
-                                    },
-                                    label = { Text(stringResource(charset.labelRes)) }
+                                    }
                                 )
                             }
                         }
@@ -199,10 +194,10 @@ fun PasswordRoute(
                     }
                 }
 
-                Text(
+                KlickText(
                     text = stringResource(R.string.text_password_local_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
             }
         }
@@ -218,59 +213,77 @@ private fun PasswordResultCard(
     onCopy: () -> Unit,
     onRegenerate: () -> Unit
 ) {
-    Card(
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val strengthAccent = when (strength) {
+        PasswordStrength.WEAK -> KlickAccent.Coral
+        PasswordStrength.FAIR -> KlickAccent.Yellow
+        PasswordStrength.GOOD -> KlickAccent.Blue
+        PasswordStrength.STRONG,
+        PasswordStrength.EXCELLENT -> KlickAccent.Mint
+    }
+
+    KlickSurface(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        shape = MaterialTheme.shapes.large
+        shape = KlickTheme.shapes.large,
+        backgroundColor = colors.surface,
+        contentPadding = PaddingValues(spacing.gutterLg)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SelectionContainer(modifier = Modifier.weight(1f)) {
-                    Text(
+                    KlickText(
                         text = password.ifEmpty {
                             issue?.let { stringResource(it.messageRes) } ?: " "
                         },
-                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace),
-                        color = if (password.isEmpty()) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        }
+                        style = KlickTextStyle.HeadlineMedium,
+                        fontFamily = FontFamily.Monospace,
+                        muted = password.isEmpty()
                     )
                 }
-                IconButton(enabled = password.isNotEmpty(), onClick = onCopy) {
-                    Icon(Icons.Rounded.ContentCopy, contentDescription = stringResource(R.string.text_tool_copy))
-                }
-                IconButton(enabled = issue == null, onClick = onRegenerate) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.text_password_regenerate))
-                }
+                Spacer(modifier = Modifier.width(spacing.gutterSm))
+                KlickIconButton(
+                    icon = Icons.Rounded.ContentCopy,
+                    contentDescription = stringResource(R.string.text_tool_copy),
+                    enabled = password.isNotEmpty(),
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                    backgroundColor = colors.canvas,
+                    onClick = onCopy
+                )
+                Spacer(modifier = Modifier.width(spacing.gutterXs))
+                KlickIconButton(
+                    icon = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.text_password_regenerate),
+                    enabled = issue == null,
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                    backgroundColor = colors.accentYellow,
+                    onClick = onRegenerate
+                )
             }
 
             if (password.isNotEmpty()) {
-                LinearProgressIndicator(
-                    progress = { (entropyBits / 128f).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth()
+                KlickProgressBar(
+                    progress = (entropyBits / 128f).coerceIn(0f, 1f),
+                    accent = strengthAccent
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
+                    KlickText(
                         text = stringResource(R.string.text_password_entropy, entropyBits),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = KlickTextStyle.LabelSmall,
+                        muted = true
                     )
-                    Text(
+                    KlickStatusBadge(
                         text = stringResource(strength.labelRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        accent = strengthAccent
                     )
                 }
             }
@@ -291,16 +304,21 @@ private fun ToggleRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            KlickText(text = title, style = KlickTextStyle.BodyMedium)
             if (subtitle != null) {
-                Text(
+                KlickText(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = KlickTextStyle.LabelSmall,
+                    muted = true
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Spacer(modifier = Modifier.width(KlickTheme.spacing.gutterSm))
+        KlickSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            checkedAccent = KlickAccent.Yellow
+        )
     }
 }
 
