@@ -4,7 +4,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import com.nanami.koishi.core.designsystem.component.KoishiShadowSafeAnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +51,7 @@ import com.nanami.klickui.components.display.KlickEmptyState
 import com.nanami.klickui.components.controls.KlickIconButton
 import com.nanami.klickui.components.navigation.KlickScaffold
 import com.nanami.klickui.components.foundation.KlickSectionHeader
+import com.nanami.klickui.components.foundation.KlickShadowSafeAnimatedVisibility
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.controls.KlickTextField
@@ -152,7 +152,7 @@ fun BmiCalculatorScreen(
             )
         },
         bottomBar = {
-            KoishiShadowSafeAnimatedVisibility(
+            KlickShadowSafeAnimatedVisibility(
                 visible = uiState.messageHasUndo && messageText != null,
                 enter = fadeIn(animationSpec = KlickMotion.surfaceEnterSpec()) +
                     slideInVertically(animationSpec = KlickMotion.surfaceEnterSpec()) { it / 2 },

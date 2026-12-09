@@ -46,6 +46,7 @@ import com.nanami.klickui.components.controls.KlickSwitch
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.controls.KlickTextField
 import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.foundation.klickShadowSafeVerticalScroll
 import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
@@ -218,7 +219,10 @@ internal fun LanTransferSettingsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 420.dp)
-                .verticalScroll(rememberScrollState()),
+                .klickShadowSafeVerticalScroll(
+                    state = rememberScrollState(),
+                    shadowOffset = KlickTheme.elevation.shadowOffset,
+                ),
             verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)
         ) {
             KlickTextField(

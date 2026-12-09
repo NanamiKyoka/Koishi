@@ -183,9 +183,11 @@ private fun CategoryRow(
     selected: UnitCategory,
     onSelected: (UnitCategory) -> Unit
 ) {
+    val shadowOffset = KlickTheme.elevation.shadowOffset
+
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm),
-        contentPadding = PaddingValues(vertical = 2.dp)
+        contentPadding = PaddingValues(top = 2.dp, end = shadowOffset, bottom = shadowOffset)
     ) {
         items(UnitCategory.entries, key = { it.id }) { category ->
             KlickChip(
@@ -388,7 +390,10 @@ private fun UnitPickerSheet(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f, fill = false),
-                    contentPadding = PaddingValues(bottom = KlickTheme.spacing.gutterMd),
+                    contentPadding = PaddingValues(
+                        end = KlickTheme.elevation.shadowOffset,
+                        bottom = KlickTheme.spacing.gutterMd
+                    ),
                     verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
                 ) {
                     items(filteredUnits, key = { it.id }) { unit ->

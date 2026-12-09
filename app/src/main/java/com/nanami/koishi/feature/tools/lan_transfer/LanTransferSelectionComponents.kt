@@ -58,9 +58,12 @@ internal fun SendSelectionOptions(
     onPickText: () -> Unit,
     onPickFolder: () -> Unit
 ) {
+    val shadowOffset = KlickTheme.elevation.shadowOffset
+
     Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)) {
         KlickSectionHeader(title = stringResource(R.string.lan_transfer_selection_title))
         LazyRow(
+            contentPadding = PaddingValues(end = shadowOffset, bottom = shadowOffset),
             horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
         ) {
             item {
@@ -191,7 +194,11 @@ internal fun SelectedItemsSummaryCard(
                     backgroundColor = colors.canvas
                 )
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+            val shadowOffset = KlickTheme.elevation.shadowOffset
+            LazyRow(
+                contentPadding = PaddingValues(end = shadowOffset, bottom = shadowOffset),
+                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+            ) {
                 items(files, key = { it.uri.toString() }) { file ->
                     SendItemThumbnail(
                         file = file,

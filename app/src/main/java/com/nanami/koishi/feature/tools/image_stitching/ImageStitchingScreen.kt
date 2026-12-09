@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -83,6 +82,7 @@ import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.controls.KlickSwitch
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.foundation.klickShadowSafeVerticalScroll
 import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.components.navigation.KlickTopBar
 import com.nanami.klickui.components.controls.KlickLabeledSlider
@@ -625,7 +625,10 @@ private fun StitchingSettingsBottomDrawer(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .klickShadowSafeVerticalScroll(
+                    state = rememberScrollState(),
+                    shadowOffset = KlickTheme.elevation.shadowOffset,
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             val scalePct = (settings.scaleRatio * 100).roundToInt()

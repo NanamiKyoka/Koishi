@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -32,6 +31,7 @@ import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.controls.KlickTextField
 import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.foundation.klickShadowSafeVerticalScroll
 import com.nanami.klickui.components.controls.KlickLabeledSlider
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
@@ -118,7 +118,10 @@ fun OptionEditorSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 480.dp)
-                .verticalScroll(rememberScrollState()),
+                .klickShadowSafeVerticalScroll(
+                    state = rememberScrollState(),
+                    shadowOffset = KlickTheme.elevation.shadowOffset,
+                ),
             verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             KlickTextField(

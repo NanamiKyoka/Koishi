@@ -960,7 +960,10 @@ private fun TimeZonePickerSheet(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f, fill = false),
-                    contentPadding = PaddingValues(bottom = KlickTheme.spacing.gutterMd),
+                    contentPadding = PaddingValues(
+                        end = KlickTheme.elevation.shadowOffset,
+                        bottom = KlickTheme.spacing.gutterMd
+                    ),
                     verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)
                 ) {
                     items(filteredIds, key = { it }) { zoneId ->

@@ -1,7 +1,6 @@
 package com.nanami.koishi.feature.tools.worth_calculator.components
 
 import androidx.compose.foundation.clickable
-import com.nanami.koishi.core.designsystem.component.KoishiShadowSafeAnimatedVisibility
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.nanami.klickui.components.controls.KlickChip
 import com.nanami.klickui.components.foundation.KlickDivider
+import com.nanami.klickui.components.foundation.KlickShadowSafeAnimatedVisibility
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.controls.KlickSwitch
 import com.nanami.klickui.components.foundation.KlickText
@@ -361,7 +361,7 @@ fun EnvironmentAndTeamSection(
                 onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnHasShuttleChange(it)) }
             )
 
-            KoishiShadowSafeAnimatedVisibility(visible = state.hasShuttle) {
+            KlickShadowSafeAnimatedVisibility(visible = state.hasShuttle) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                     verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
@@ -384,7 +384,7 @@ fun EnvironmentAndTeamSection(
                 onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnHasCanteenChange(it)) }
             )
 
-            KoishiShadowSafeAnimatedVisibility(visible = state.hasCanteen) {
+            KlickShadowSafeAnimatedVisibility(visible = state.hasCanteen) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                     verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)

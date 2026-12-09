@@ -1,6 +1,5 @@
 package com.nanami.koishi.feature.tools.meme_maker.components
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,6 +52,7 @@ import com.nanami.klickui.components.controls.KlickSlider
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.foundation.klickShadowSafeHorizontalScroll
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -121,7 +121,10 @@ fun StickerLibraryPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .klickShadowSafeHorizontalScroll(
+                        state = rememberScrollState(),
+                        shadowOffset = KlickTheme.elevation.shadowOffset,
+                    ),
                 horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 tabs.forEach { (id, label) ->
@@ -325,7 +328,10 @@ fun ForegroundMaskPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
+                    .klickShadowSafeHorizontalScroll(
+                        state = rememberScrollState(),
+                        shadowOffset = KlickTheme.elevation.shadowOffset,
+                    ),
                 horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                 verticalAlignment = Alignment.CenterVertically
             ) {

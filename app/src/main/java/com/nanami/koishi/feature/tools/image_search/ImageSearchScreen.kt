@@ -6,7 +6,6 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.Image
-import com.nanami.koishi.core.designsystem.component.KoishiShadowSafeAnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +74,7 @@ import com.nanami.klickui.components.overlays.KlickDialogActions
 import com.nanami.klickui.components.overlays.KlickModalDialog
 import com.nanami.klickui.components.navigation.KlickScaffold
 import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickShadowSafeAnimatedVisibility
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.controls.KlickTextField
@@ -314,7 +314,7 @@ private fun ImageSearchResults(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.gutterLg),
     ) {
-        KoishiShadowSafeAnimatedVisibility(visible = state.engineStates.isNotEmpty()) {
+        KlickShadowSafeAnimatedVisibility(visible = state.engineStates.isNotEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(spacing.gutterLg),

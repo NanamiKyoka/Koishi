@@ -7,7 +7,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -67,6 +66,7 @@ import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.controls.KlickSwitch
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.foundation.klickShadowSafeHorizontalScroll
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -753,7 +753,10 @@ fun ImageCropScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
+                    .klickShadowSafeHorizontalScroll(
+                        state = rememberScrollState(),
+                        shadowOffset = elevation.shadowOffset,
+                    )
                     .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterSm),
                 horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically

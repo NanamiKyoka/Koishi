@@ -57,8 +57,14 @@ fun AppThemePicker(
             modifier = Modifier.padding(bottom = 10.dp),
         )
 
+        val shadowOffset = KlickTheme.elevation.shadowOffset
+
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 2.dp),
+            contentPadding = PaddingValues(
+                start = 2.dp,
+                end = shadowOffset.coerceAtLeast(2.dp),
+                bottom = shadowOffset,
+            ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(items = themes, key = { it.name }) { appTheme ->

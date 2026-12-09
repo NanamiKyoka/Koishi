@@ -325,9 +325,11 @@ private fun PostalCountrySelector(
     onSelect: (String) -> Unit
 ) {
     val spacing = KlickTheme.spacing
+    val shadowOffset = KlickTheme.elevation.shadowOffset
 
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(end = shadowOffset, bottom = shadowOffset),
         horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
     ) {
         items(

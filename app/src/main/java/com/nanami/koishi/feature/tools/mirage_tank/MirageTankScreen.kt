@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -66,6 +65,7 @@ import com.nanami.klickui.components.display.KlickLoadingIndicator
 import com.nanami.klickui.components.overlays.KlickDialogActions
 import com.nanami.klickui.components.overlays.KlickModalDialog
 import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.foundation.KlickShadowSafeAnimatedVisibility
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.controls.KlickSwitch
 import com.nanami.klickui.components.foundation.KlickText
@@ -359,7 +359,7 @@ fun MirageTankScreen(
                                 )
                             }
 
-                            AnimatedVisibility(visible = state.params.enableCheckerboard) {
+                            KlickShadowSafeAnimatedVisibility(visible = state.params.enableCheckerboard) {
                                 KlickLabeledSlider(
                                     label = stringResource(R.string.mirage_tank_checkerboard_strength),
                                     value = state.params.checkerboardStrength,
@@ -419,7 +419,7 @@ fun MirageTankScreen(
                                 )
                             }
 
-                            AnimatedVisibility(visible = state.previewBackgroundMode == PreviewBackgroundMode.CUSTOM) {
+                            KlickShadowSafeAnimatedVisibility(visible = state.previewBackgroundMode == PreviewBackgroundMode.CUSTOM) {
                                 KlickLabeledSlider(
                                     label = stringResource(R.string.mirage_tank_bg_ratio_label),
                                     value = state.customBackgroundRatio,

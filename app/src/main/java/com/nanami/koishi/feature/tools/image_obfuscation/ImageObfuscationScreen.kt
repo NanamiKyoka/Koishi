@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
-import com.nanami.koishi.core.designsystem.component.KoishiShadowSafeAnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +58,7 @@ import com.nanami.klickui.components.overlays.KlickModalDialog
 import com.nanami.klickui.components.display.KlickProgressBar
 import com.nanami.klickui.components.navigation.KlickScaffold
 import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickShadowSafeAnimatedVisibility
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.controls.KlickTextField
@@ -201,7 +201,7 @@ fun ImageObfuscationScreen(
                     onModeSelected = { onEvent(ImageObfuscationUiEvent.OnModeSelected(it)) }
                 )
 
-                KoishiShadowSafeAnimatedVisibility(visible = uiState.mode.requiresKey) {
+                KlickShadowSafeAnimatedVisibility(visible = uiState.mode.requiresKey) {
                     KeyInputField(
                         mode = uiState.mode,
                         key = uiState.key,
@@ -450,7 +450,12 @@ private fun ThumbnailRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+        contentPadding = PaddingValues(
+            start = 4.dp,
+            top = 2.dp,
+            end = elevation.shadowOffset.coerceAtLeast(4.dp),
+            bottom = elevation.shadowOffset
+        )
     ) {
         itemsIndexed(images, key = { _, item -> item.id }) { index, item ->
             val isSelected = index == selectedIndex

@@ -569,9 +569,7 @@ fun ClassicColorPickerDialog(
         )
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(end = elevation.shadowOffset, bottom = elevation.shadowOffset),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
         ) {
             KlickSurface(

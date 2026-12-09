@@ -126,10 +126,12 @@ fun TopicManagerSheet(
                     .padding(vertical = 18.dp)
             )
         } else {
+            val shadowOffset = KlickTheme.elevation.shadowOffset
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 320.dp),
+                contentPadding = PaddingValues(end = shadowOffset, bottom = shadowOffset),
                 verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 items(items = topics, key = { it.id }) { topic ->

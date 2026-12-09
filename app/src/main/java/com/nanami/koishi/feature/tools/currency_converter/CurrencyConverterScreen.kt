@@ -562,10 +562,12 @@ private fun AddCurrencyBottomSheet(
                 bordered = false
             )
         } else {
+            val shadowOffset = KlickTheme.elevation.shadowOffset
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 360.dp),
+                contentPadding = PaddingValues(end = shadowOffset, bottom = shadowOffset),
                 verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 items(currencies, key = { it.code }) { currency ->

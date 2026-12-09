@@ -162,10 +162,12 @@ fun WorthHistorySheet(
                 bordered = false
             )
         } else {
+            val shadowOffset = KlickTheme.elevation.shadowOffset
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 420.dp),
+                contentPadding = PaddingValues(end = shadowOffset, bottom = shadowOffset),
                 verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
             ) {
                 items(records, key = { it.id }) { record ->
