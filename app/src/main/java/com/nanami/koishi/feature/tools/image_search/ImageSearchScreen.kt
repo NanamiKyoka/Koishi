@@ -5,8 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
+import com.nanami.koishi.core.designsystem.component.KoishiShadowSafeAnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -314,7 +314,7 @@ private fun ImageSearchResults(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.gutterLg),
     ) {
-        AnimatedVisibility(visible = state.engineStates.isNotEmpty()) {
+        KoishiShadowSafeAnimatedVisibility(visible = state.engineStates.isNotEmpty()) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(spacing.gutterLg),

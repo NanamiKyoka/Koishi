@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import com.nanami.koishi.core.designsystem.component.KoishiShadowSafeAnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -201,7 +201,7 @@ fun ImageObfuscationScreen(
                     onModeSelected = { onEvent(ImageObfuscationUiEvent.OnModeSelected(it)) }
                 )
 
-                AnimatedVisibility(visible = uiState.mode.requiresKey) {
+                KoishiShadowSafeAnimatedVisibility(visible = uiState.mode.requiresKey) {
                     KeyInputField(
                         mode = uiState.mode,
                         key = uiState.key,

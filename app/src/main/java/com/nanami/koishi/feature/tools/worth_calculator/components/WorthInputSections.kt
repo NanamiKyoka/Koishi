@@ -1,7 +1,7 @@
 package com.nanami.koishi.feature.tools.worth_calculator.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
+import com.nanami.koishi.core.designsystem.component.KoishiShadowSafeAnimatedVisibility
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -361,7 +361,7 @@ fun EnvironmentAndTeamSection(
                 onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnHasShuttleChange(it)) }
             )
 
-            AnimatedVisibility(visible = state.hasShuttle) {
+            KoishiShadowSafeAnimatedVisibility(visible = state.hasShuttle) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                     verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
@@ -384,7 +384,7 @@ fun EnvironmentAndTeamSection(
                 onCheckedChange = { onEvent(WorthCalculatorUiEvent.OnHasCanteenChange(it)) }
             )
 
-            AnimatedVisibility(visible = state.hasCanteen) {
+            KoishiShadowSafeAnimatedVisibility(visible = state.hasCanteen) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
                     verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)

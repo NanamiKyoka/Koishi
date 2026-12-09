@@ -7,7 +7,6 @@ import android.os.Build
 import androidx.annotation.StringRes
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,13 +42,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.nanami.klickui.components.overlays.KlickAlertDialog
-import com.nanami.klickui.components.controls.KlickButton
-import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.foundation.KlickDivider
 import com.nanami.klickui.components.display.KlickIconBadge
 import com.nanami.klickui.components.display.KlickLoadingIndicator
-import com.nanami.klickui.components.overlays.KlickModalDialog
-import com.nanami.klickui.components.controls.KlickRadioButton
 import com.nanami.klickui.components.foundation.KlickSectionHeader
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.controls.KlickSwitch
@@ -57,6 +52,7 @@ import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.preferences.KlickListPreferenceRow
 import com.nanami.klickui.components.preferences.KlickSettingRow
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
@@ -100,14 +96,6 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         onEvent(SettingsUiEvent.OnRefreshStorageUsage)
-    }
-
-    if (uiState.showLanguageDialog) {
-        LanguageSelectionDialog(
-            currentLanguage = uiState.language,
-            onSelect = { onEvent(SettingsUiEvent.OnLanguageSelected(it)) },
-            onDismiss = { onEvent(SettingsUiEvent.OnShowLanguageDialog(false)) },
-        )
     }
 
     if (uiState.showToolVisibilityDialog) {
@@ -266,12 +254,16 @@ fun SettingsScreen(
 
                 KlickSectionHeader(title = stringResource(R.string.settings_category_language))
 
-                KlickSettingRow(
+                val languageLabels = AppLanguage.entries.associateWith { stringResource(it.titleRes) }
+                KlickListPreferenceRow(
                     title = stringResource(R.string.settings_language),
-                    subtitle = stringResource(uiState.language.titleRes),
                     icon = Icons.Rounded.Language,
+                    options = AppLanguage.entries,
+                    selectedOption = uiState.language,
+                    onOptionSelected = { onEvent(SettingsUiEvent.OnLanguageSelected(it)) },
+                    optionLabel = { languageLabels.getValue(it) },
+                    dismissText = stringResource(R.string.dialog_cancel),
                     accent = KlickAccent.Blue,
-                    onClick = { onEvent(SettingsUiEvent.OnShowLanguageDialog(true)) },
                     trailing = { RowChevron() },
                 )
 
@@ -455,57 +447,6 @@ private fun KoishiAboutRow(
             }
             Spacer(modifier = Modifier.width(spacing.gutterMd))
             RowChevron()
-        }
-    }
-}
-
-@Composable
-private fun LanguageSelectionDialog(
-    currentLanguage: AppLanguage,
-    onSelect: (AppLanguage) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = KlickTheme.colors
-
-    KlickModalDialog(
-        visible = true,
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.settings_language),
-        actions = null,
-        footer = {
-            KlickButton(
-                text = stringResource(R.string.dialog_cancel),
-                variant = KlickButtonVariant.Ghost,
-                onClick = onDismiss,
-            )
-        },
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            AppLanguage.entries.forEachIndexed { index, lang ->
-                if (index > 0) {
-                    KlickDivider(
-                        thickness = 1.dp,
-                        color = colors.outline.copy(alpha = 0.2f),
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(lang) }
-                        .padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    KlickRadioButton(
-                        selected = lang == currentLanguage,
-                        onClick = { onSelect(lang) },
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    KlickText(
-                        text = stringResource(lang.titleRes),
-                        style = KlickTextStyle.BodyMedium,
-                    )
-                }
-            }
         }
     }
 }

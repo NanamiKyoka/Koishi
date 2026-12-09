@@ -1,10 +1,10 @@
 package com.nanami.koishi.feature.tools.bmi_calculator
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import com.nanami.koishi.core.designsystem.component.KoishiShadowSafeAnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -152,7 +152,7 @@ fun BmiCalculatorScreen(
             )
         },
         bottomBar = {
-            AnimatedVisibility(
+            KoishiShadowSafeAnimatedVisibility(
                 visible = uiState.messageHasUndo && messageText != null,
                 enter = fadeIn(animationSpec = KlickMotion.surfaceEnterSpec()) +
                     slideInVertically(animationSpec = KlickMotion.surfaceEnterSpec()) { it / 2 },
