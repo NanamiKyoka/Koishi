@@ -2,25 +2,30 @@ package com.nanami.koishi.feature.tools.currency_converter
 
 import android.app.Application
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyApi
 import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyConstants
+import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyConverterCalculator
 import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyConverterData
 import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyConverterRepository
 import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
 
 data class UserMessage(
     @StringRes val resId: Int,
@@ -35,6 +40,11 @@ private data class SearchAndFilterState(
     val message: UserMessage?
 )
 
+private data class ActiveInputState(
+    val code: String = "CNY",
+    val amountInput: String = "100"
+)
+
 class CurrencyConverterViewModel(
     application: Application,
     private val repository: CurrencyConverterRepository
@@ -43,12 +53,25 @@ class CurrencyConverterViewModel(
     private val isChineseLocale: Boolean
         get() = getApplication<Application>().resources.configuration.locales[0].language.startsWith("zh")
 
+    var activeCurrencyCode by mutableStateOf("CNY")
+        private set
+
+    var activeAmountInput by mutableStateOf("100")
+        private set
+
+    private val _inputState = MutableStateFlow(ActiveInputState("CNY", "100"))
     private val _isRefreshing = MutableStateFlow(false)
     private val _showAddCurrencySheet = MutableStateFlow(false)
     private val _searchQuery = MutableStateFlow("")
     private val _categoryFilter = MutableStateFlow(CurrencyCategoryFilter.ALL)
     private val _allCurrencies = MutableStateFlow<List<CurrencyInfo>>(CurrencyApi.getFallbackCurrencies())
     private val _userMessage = MutableStateFlow<UserMessage?>(null)
+
+    private var latestStoredData: CurrencyConverterData? = null
+    private var hasInitializedInput = false
+    private var hasUserEditedInput = false
+    private var persistInputJob: Job? = null
+    private var hasPendingPersist = false
 
     private val _searchAndFilterFlow = combine(
         _searchQuery,
@@ -63,15 +86,15 @@ class CurrencyConverterViewModel(
     val uiState: StateFlow<CurrencyConverterUiState> = combine(
         repository.dataFlow,
         _allCurrencies,
-        _searchAndFilterFlow
-    ) { storedData: CurrencyConverterData, currencies: List<CurrencyInfo>, sfState: SearchAndFilterState ->
+        _searchAndFilterFlow,
+        _inputState
+    ) { storedData: CurrencyConverterData, currencies: List<CurrencyInfo>, sfState: SearchAndFilterState, inputState: ActiveInputState ->
+        latestStoredData = storedData
         val isZh = isChineseLocale
         val selectedSet = storedData.selectedCurrencies.toSet()
-        val activeCode = storedData.activeCurrencyCode
-        val activeInput = storedData.activeAmountText
-        val activeAmount = activeInput.toDoubleOrNull() ?: 0.0
+        val activeCode = inputState.code
+        val activeInput = inputState.amountInput
         val rates = storedData.rates
-        val activeRate = rates[activeCode] ?: 1.0
 
         val currencyMap = currencies.associateBy { it.code }
 
@@ -85,20 +108,23 @@ class CurrencyConverterViewModel(
             val displayName = CurrencyConstants.getDisplayName(code, info.name, isZh)
             val symbol = info.symbol ?: CurrencyConstants.resolveSymbol(code, null)
             val isCurrentActive = code.equals(activeCode, ignoreCase = true)
-            val targetRate = rates[code] ?: 1.0
 
             val formattedAmount = if (isCurrentActive) {
                 activeInput
             } else {
-                val converted = if (activeRate > 0.0) activeAmount * (targetRate / activeRate) else 0.0
-                formatAmount(converted, info.isPreciousMetal)
+                CurrencyConverterCalculator.convertAndFormatRow(
+                    activeInput = activeInput,
+                    activeCode = activeCode,
+                    targetCode = code,
+                    rates = rates,
+                    isTargetMetal = info.isPreciousMetal
+                )
             }
 
-            val unitRateText = buildUnitRateText(
+            val unitRateText = CurrencyConverterCalculator.buildUnitRateText(
                 activeCode = activeCode,
                 targetCode = code,
-                activeRate = activeRate,
-                targetRate = targetRate,
+                rates = rates,
                 isTargetMetal = info.isPreciousMetal,
                 isZh = isZh
             )
@@ -153,8 +179,46 @@ class CurrencyConverterViewModel(
     )
 
     init {
+        viewModelScope.launch {
+            val initial = repository.dataFlow.first()
+            latestStoredData = initial
+            if (!hasInitializedInput && !hasUserEditedInput) {
+                hasInitializedInput = true
+                val sanitized = CurrencyConverterCalculator.sanitizeNumberInput(initial.activeAmountText)
+                setInMemoryActiveInput(initial.activeCurrencyCode, sanitized)
+            }
+        }
         loadCurrenciesCatalog()
         checkAndRefreshRatesOnStartup()
+    }
+
+    private fun setInMemoryActiveInput(code: String, amountInput: String) {
+        activeCurrencyCode = code
+        activeAmountInput = amountInput
+        _inputState.value = ActiveInputState(code, amountInput)
+    }
+
+    private fun schedulePersistInput(code: String, amountText: String) {
+        persistInputJob?.cancel()
+        hasPendingPersist = true
+        persistInputJob = viewModelScope.launch {
+            delay(PERSIST_DEBOUNCE_MS)
+            repository.updateActiveInput(code, amountText)
+            hasPendingPersist = false
+        }
+    }
+
+    override fun onCleared() {
+        persistInputJob?.cancel()
+        if (hasPendingPersist) {
+            hasPendingPersist = false
+            val code = activeCurrencyCode
+            val amount = activeAmountInput
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                runCatching { repository.updateActiveInput(code, amount) }
+            }
+        }
+        super.onCleared()
     }
 
     private fun loadCurrenciesCatalog() {
@@ -182,42 +246,116 @@ class CurrencyConverterViewModel(
     fun onEvent(event: CurrencyConverterUiEvent) {
         when (event) {
             is CurrencyConverterUiEvent.OnActiveCurrencyChange -> {
-                viewModelScope.launch {
-                    val current = repository.currentData()
-                    if (current.activeCurrencyCode != event.code) {
-                        val activeRate = current.rates[current.activeCurrencyCode] ?: 1.0
-                        val targetRate = current.rates[event.code] ?: 1.0
-                        val currentAmount = current.activeAmountText.toDoubleOrNull() ?: 0.0
-                        val newAmount = if (activeRate > 0.0) currentAmount * (targetRate / activeRate) else 0.0
-                        val formatted = formatAmount(newAmount, CurrencyConstants.isMetal(event.code)).replace(",", "")
-                        repository.updateActiveInput(event.code, formatted)
+                hasUserEditedInput = true
+                val targetCode = event.code
+                if (targetCode.equals(activeCurrencyCode, ignoreCase = true)) return
+                persistInputJob?.cancel()
+                hasPendingPersist = false
+
+                val cached = latestStoredData
+                if (cached != null) {
+                    val newInput = CurrencyConverterCalculator.convertInputForSwitch(
+                        currentInput = activeAmountInput,
+                        fromCode = activeCurrencyCode,
+                        toCode = targetCode,
+                        rates = cached.rates
+                    )
+                    setInMemoryActiveInput(targetCode, newInput)
+                    persistInputJob = viewModelScope.launch {
+                        repository.updateActiveInput(targetCode, newInput)
+                    }
+                } else {
+                    viewModelScope.launch {
+                        val current = repository.currentData()
+                        latestStoredData = current
+                        val newInput = CurrencyConverterCalculator.convertInputForSwitch(
+                            currentInput = activeAmountInput,
+                            fromCode = activeCurrencyCode,
+                            toCode = targetCode,
+                            rates = current.rates
+                        )
+                        setInMemoryActiveInput(targetCode, newInput)
+                        repository.updateActiveInput(targetCode, newInput)
                     }
                 }
             }
 
             is CurrencyConverterUiEvent.OnAmountInputChange -> {
-                val sanitized = sanitizeNumberInput(event.amountText)
-                viewModelScope.launch {
-                    val current = repository.currentData()
-                    repository.updateActiveInput(current.activeCurrencyCode, sanitized)
+                hasUserEditedInput = true
+                val sanitized = CurrencyConverterCalculator.sanitizeNumberInput(event.amountText)
+                if (sanitized != activeAmountInput) {
+                    val code = activeCurrencyCode
+                    setInMemoryActiveInput(code, sanitized)
+                    schedulePersistInput(code, sanitized)
                 }
             }
 
             is CurrencyConverterUiEvent.OnAddCurrency -> {
                 viewModelScope.launch {
-                    repository.addCurrency(event.code)
+                    latestStoredData = repository.addCurrency(event.code)
                     _userMessage.value = UserMessage(R.string.currency_converter_added_success, listOf(event.code))
                 }
             }
 
             is CurrencyConverterUiEvent.OnRemoveCurrency -> {
-                viewModelScope.launch {
-                    val current = repository.currentData()
-                    if (current.selectedCurrencies.size <= 2) {
-                        _userMessage.value = UserMessage(R.string.currency_converter_min_limit_hint)
-                    } else {
-                        repository.removeCurrency(event.code)
+                hasUserEditedInput = true
+                val cached = latestStoredData
+                if (cached != null && cached.selectedCurrencies.size <= 2) {
+                    _userMessage.value = UserMessage(R.string.currency_converter_min_limit_hint)
+                    return
+                }
+
+                val previousActiveCode = activeCurrencyCode
+                val previousAmountInput = activeAmountInput
+                val removingActive = event.code.equals(previousActiveCode, ignoreCase = true)
+
+                if (cached != null) {
+                    val remaining = cached.selectedCurrencies.filterNot { it.equals(event.code, ignoreCase = true) }
+                    if (remaining.size == cached.selectedCurrencies.size) return
+
+                    persistInputJob?.cancel()
+                    hasPendingPersist = false
+
+                    if (removingActive) {
+                        val newActive = remaining.firstOrNull() ?: "USD"
+                        val newInput = CurrencyConverterCalculator.convertInputForSwitch(
+                            currentInput = previousAmountInput,
+                            fromCode = previousActiveCode,
+                            toCode = newActive,
+                            rates = cached.rates
+                        )
+                        setInMemoryActiveInput(newActive, newInput)
+                    }
+
+                    viewModelScope.launch {
+                        val updated = repository.removeCurrency(
+                            code = event.code,
+                            currentActiveCode = previousActiveCode,
+                            currentActiveAmountText = previousAmountInput
+                        )
+                        latestStoredData = updated
                         _userMessage.value = UserMessage(R.string.currency_converter_removed_success, listOf(event.code))
+                    }
+                } else {
+                    viewModelScope.launch {
+                        val current = repository.currentData()
+                        latestStoredData = current
+                        if (current.selectedCurrencies.size <= 2) {
+                            _userMessage.value = UserMessage(R.string.currency_converter_min_limit_hint)
+                        } else {
+                            persistInputJob?.cancel()
+                            hasPendingPersist = false
+                            val updated = repository.removeCurrency(
+                                code = event.code,
+                                currentActiveCode = previousActiveCode,
+                                currentActiveAmountText = previousAmountInput
+                            )
+                            latestStoredData = updated
+                            if (removingActive) {
+                                setInMemoryActiveInput(updated.activeCurrencyCode, updated.activeAmountText)
+                            }
+                            _userMessage.value = UserMessage(R.string.currency_converter_removed_success, listOf(event.code))
+                        }
                     }
                 }
             }
@@ -255,9 +393,13 @@ class CurrencyConverterViewModel(
             }
 
             is CurrencyConverterUiEvent.OnClearInput -> {
-                viewModelScope.launch {
-                    val current = repository.currentData()
-                    repository.updateActiveInput(current.activeCurrencyCode, "0")
+                hasUserEditedInput = true
+                persistInputJob?.cancel()
+                hasPendingPersist = false
+                val code = activeCurrencyCode
+                setInMemoryActiveInput(code, "")
+                persistInputJob = viewModelScope.launch {
+                    repository.updateActiveInput(code, "")
                 }
             }
         }
@@ -267,7 +409,7 @@ class CurrencyConverterViewModel(
         _isRefreshing.value = true
         try {
             val (date, rates) = CurrencyApi.fetchRates("USD")
-            repository.updateRates(date, rates)
+            latestStoredData = repository.updateRates(date, rates)
             if (!silent) {
                 _userMessage.value = UserMessage(R.string.currency_converter_refresh_success)
             }
@@ -277,67 +419,6 @@ class CurrencyConverterViewModel(
             }
         } finally {
             _isRefreshing.value = false
-        }
-    }
-
-    private fun sanitizeNumberInput(input: String): String {
-        val trimmed = input.trim()
-        if (trimmed.isEmpty()) return ""
-        val filtered = buildString {
-            var hasDot = false
-            for (char in trimmed) {
-                if (char.isDigit()) {
-                    append(char)
-                } else if (char == '.' && !hasDot) {
-                    append(char)
-                    hasDot = true
-                }
-            }
-        }
-        return if (filtered.length > 15) filtered.take(15) else filtered
-    }
-
-    private fun formatAmount(amount: Double, isMetal: Boolean): String {
-        if (amount == 0.0) return "0"
-        return try {
-            val maxDecimals = if (isMetal) 6 else if (amount >= 100.0) 2 else 4
-            val symbols = DecimalFormatSymbols(Locale.US).apply {
-                groupingSeparator = ','
-                decimalSeparator = '.'
-            }
-            val pattern = if (amount >= 1.0) "#,##0.00" else "0.0000"
-            val df = DecimalFormat(pattern, symbols).apply {
-                maximumFractionDigits = maxDecimals
-                minimumFractionDigits = if (amount >= 1.0) 2 else 4
-            }
-            val bigDecimal = BigDecimal(amount).setScale(maxDecimals, RoundingMode.HALF_UP)
-            df.format(bigDecimal)
-        } catch (_: Exception) {
-            amount.toString()
-        }
-    }
-
-    private fun buildUnitRateText(
-        activeCode: String,
-        targetCode: String,
-        activeRate: Double,
-        targetRate: Double,
-        isTargetMetal: Boolean,
-        isZh: Boolean
-    ): String {
-        if (activeCode.equals(targetCode, ignoreCase = true) || activeRate <= 0.0 || targetRate <= 0.0) {
-            return ""
-        }
-
-        return if (isTargetMetal) {
-            val pricePerOunce = activeRate / targetRate
-            val formatted = formatAmount(pricePerOunce, false)
-            val unitName = if (isZh) "盎司" else "oz t"
-            "1 $unitName ≈ $formatted $activeCode"
-        } else {
-            val unitRatio = targetRate / activeRate
-            val formatted = formatAmount(unitRatio, false)
-            "1 $activeCode ≈ $formatted $targetCode"
         }
     }
 
@@ -358,5 +439,9 @@ class CurrencyConverterViewModel(
                 }
             }
         }
+    }
+
+    private companion object {
+        const val PERSIST_DEBOUNCE_MS = 300L
     }
 }

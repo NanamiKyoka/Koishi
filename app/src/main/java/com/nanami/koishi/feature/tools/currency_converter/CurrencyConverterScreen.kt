@@ -38,11 +38,18 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -73,6 +80,7 @@ import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyConstants
+import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyConverterCalculator
 import com.nanami.koishi.feature.tools.currency_converter.engine.CurrencyInfo
 import kotlinx.coroutines.launch
 
@@ -86,6 +94,8 @@ fun CurrencyConverterRoute(
 
     CurrencyConverterScreen(
         uiState = uiState,
+        activeCurrencyCode = viewModel.activeCurrencyCode,
+        activeAmountInput = viewModel.activeAmountInput,
         onEvent = viewModel::onEvent,
         onBack = onBack,
         modifier = modifier
@@ -97,13 +107,16 @@ fun CurrencyConverterScreen(
     uiState: CurrencyConverterUiState,
     onEvent: (CurrencyConverterUiEvent) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    activeCurrencyCode: String = uiState.activeCurrencyCode,
+    activeAmountInput: String = uiState.activeAmountInput
 ) {
     val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
     val context = LocalContext.current
     val toastHost = LocalKoishiToastHost.current
     val coroutineScope = rememberCoroutineScope()
+    var pendingFocusCode by remember { mutableStateOf<String?>(null) }
 
     val message = uiState.userMessageRes?.let { res ->
         if (uiState.userMessageArgs.isNotEmpty()) {
@@ -124,15 +137,20 @@ fun CurrencyConverterScreen(
         }
     }
 
-    val refreshTransition = rememberInfiniteTransition(label = "refreshRotation")
-    val refreshAngle by refreshTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900, easing = LinearEasing)
-        ),
-        label = "refreshAngle"
-    )
+    val refreshModifier = if (uiState.isRefreshing) {
+        val refreshTransition = rememberInfiniteTransition(label = "refreshRotation")
+        val refreshAngle by refreshTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900, easing = LinearEasing)
+            ),
+            label = "refreshAngle"
+        )
+        Modifier.rotate(refreshAngle)
+    } else {
+        Modifier
+    }
 
     AddCurrencyBottomSheet(
         visible = uiState.showAddCurrencySheet,
@@ -160,13 +178,7 @@ fun CurrencyConverterScreen(
                         contentDescription = stringResource(R.string.currency_converter_update_rates),
                         enabled = !uiState.isRefreshing,
                         onClick = { onEvent(CurrencyConverterUiEvent.OnRefreshRates) },
-                        modifier = if (uiState.isRefreshing) Modifier.rotate(refreshAngle) else Modifier
-                    )
-                    KlickIconButton(
-                        icon = Icons.Rounded.Add,
-                        contentDescription = stringResource(R.string.currency_converter_add_currency),
-                        backgroundColor = colors.accents.yellow,
-                        onClick = { onEvent(CurrencyConverterUiEvent.OnOpenAddCurrencySheet) }
+                        modifier = refreshModifier
                     )
                 }
             )
@@ -206,11 +218,18 @@ fun CurrencyConverterScreen(
                     items = uiState.rows,
                     key = { it.code }
                 ) { row ->
+                    val isRowActive = row.code.equals(activeCurrencyCode, ignoreCase = true)
+                    val amountToCopy = if (isRowActive) activeAmountInput.ifEmpty { "0" } else row.formattedAmount
                     CurrencyCard(
                         row = row,
+                        isActive = isRowActive,
+                        activeAmountInput = activeAmountInput,
+                        shouldRequestFocus = isRowActive && pendingFocusCode.equals(row.code, ignoreCase = true),
+                        onFocusHandled = { pendingFocusCode = null },
                         canDelete = uiState.rows.size > 2,
                         onCardClick = {
-                            if (!row.isActive) {
+                            if (!isRowActive) {
+                                pendingFocusCode = row.code
                                 onEvent(CurrencyConverterUiEvent.OnActiveCurrencyChange(row.code))
                             }
                         },
@@ -222,8 +241,8 @@ fun CurrencyConverterScreen(
                         },
                         onCopyClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("Currency Amount", row.formattedAmount))
-                            onEvent(CurrencyConverterUiEvent.OnCopyAmount(row.formattedAmount))
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("Currency Amount", amountToCopy))
+                            onEvent(CurrencyConverterUiEvent.OnCopyAmount(amountToCopy))
                         },
                         onClearClick = {
                             onEvent(CurrencyConverterUiEvent.OnClearInput)
@@ -282,6 +301,10 @@ private fun RatesStatusBanner(
 @Composable
 private fun CurrencyCard(
     row: CurrencyConversionRow,
+    isActive: Boolean,
+    activeAmountInput: String,
+    shouldRequestFocus: Boolean,
+    onFocusHandled: () -> Unit,
     canDelete: Boolean,
     onCardClick: () -> Unit,
     onAmountChanged: (String) -> Unit,
@@ -292,14 +315,14 @@ private fun CurrencyCard(
 ) {
     val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
-    val isActive = row.isActive
+    val canCopy = isActive || row.formattedAmount != CurrencyConverterCalculator.MISSING_RATE_DISPLAY
 
     KlickSurface(
         modifier = modifier.fillMaxWidth(),
         shape = KlickTheme.shapes.large,
         backgroundColor = if (isActive) colors.accents.yellow.copy(alpha = 0.14f) else colors.surface,
         borderColor = if (isActive) colors.outlineAccent else colors.outline,
-        onClick = onCardClick,
+        onClick = if (isActive) null else onCardClick,
         contentPadding = PaddingValues(spacing.gutterLg)
     ) {
         Column(
@@ -361,15 +384,33 @@ private fun CurrencyCard(
                 Spacer(modifier = Modifier.width(spacing.gutterSm))
 
                 if (isActive) {
+                    val focusRequester = remember { FocusRequester() }
+                    var inputSyncTick by remember { mutableIntStateOf(0) }
+                    LaunchedEffect(shouldRequestFocus) {
+                        if (shouldRequestFocus) {
+                            withFrameNanos { }
+                            runCatching { focusRequester.requestFocus() }
+                            onFocusHandled()
+                        }
+                    }
+
+                    @Suppress("UNUSED_EXPRESSION")
+                    inputSyncTick
+
                     KlickTextField(
-                        value = row.formattedAmount,
-                        onValueChange = onAmountChanged,
+                        value = activeAmountInput,
+                        onValueChange = { newText ->
+                            onAmountChanged(newText)
+                            if (newText != activeAmountInput) {
+                                inputSyncTick++
+                            }
+                        },
                         placeholder = "0",
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             imeAction = ImeAction.Done
                         ),
-                        trailingIcon = if (row.formattedAmount.isNotEmpty()) {
+                        trailingIcon = if (activeAmountInput.isNotEmpty()) {
                             {
                                 KlickIconButton(
                                     icon = Icons.Rounded.Clear,
@@ -383,7 +424,9 @@ private fun CurrencyCard(
                         } else {
                             null
                         },
-                        modifier = Modifier.weight(1.35f)
+                        modifier = Modifier
+                            .weight(1.35f)
+                            .focusRequester(focusRequester)
                     )
                 } else {
                     KlickText(
@@ -400,7 +443,7 @@ private fun CurrencyCard(
                 }
             }
 
-            if (row.unitRateText.isNotEmpty() || canDelete) {
+            if (row.unitRateText.isNotEmpty() || canCopy || canDelete) {
                 KlickDivider(
                     thickness = 1.dp,
                     color = colors.outline.copy(alpha = 0.16f)
@@ -425,14 +468,16 @@ private fun CurrencyCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(spacing.gutterXs)
                     ) {
-                        KlickIconButton(
-                            icon = Icons.Rounded.ContentCopy,
-                            contentDescription = stringResource(R.string.currency_converter_copy_amount),
-                            size = 32.dp,
-                            iconSize = 16.dp,
-                            backgroundColor = colors.canvas,
-                            onClick = onCopyClick
-                        )
+                        if (canCopy) {
+                            KlickIconButton(
+                                icon = Icons.Rounded.ContentCopy,
+                                contentDescription = stringResource(R.string.currency_converter_copy_amount),
+                                size = 32.dp,
+                                iconSize = 16.dp,
+                                backgroundColor = colors.canvas,
+                                onClick = onCopyClick
+                            )
+                        }
 
                         if (canDelete) {
                             KlickIconButton(

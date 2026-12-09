@@ -47,25 +47,26 @@ object CurrencyApi {
             .header("Accept", "application/json")
             .build()
 
-        val response = httpClient.newCall(request).execute()
-        if (!response.isSuccessful) {
-            throw IOException("Failed to fetch currencies: HTTP ${response.code}")
+        httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("Failed to fetch currencies: HTTP ${response.code}")
+            }
+
+            val body = response.body?.string().orEmpty()
+            val rawList = json.decodeFromString<List<RawCurrencyItem>>(body)
+
+            val parsed = rawList.map { item ->
+                CurrencyInfo(
+                    code = item.iso_code,
+                    name = item.name,
+                    symbol = CurrencyConstants.resolveSymbol(item.iso_code, item.symbol),
+                    isPreciousMetal = CurrencyConstants.isMetal(item.iso_code)
+                )
+            }.toMutableList()
+
+            ensurePreciousMetals(parsed)
+            parsed.sortedWith(compareBy({ !it.isPreciousMetal }, { it.code }))
         }
-
-        val body = response.body?.string().orEmpty()
-        val rawList = json.decodeFromString<List<RawCurrencyItem>>(body)
-
-        val parsed = rawList.map { item ->
-            CurrencyInfo(
-                code = item.iso_code,
-                name = item.name,
-                symbol = CurrencyConstants.resolveSymbol(item.iso_code, item.symbol),
-                isPreciousMetal = CurrencyConstants.isMetal(item.iso_code)
-            )
-        }.toMutableList()
-
-        ensurePreciousMetals(parsed)
-        parsed.sortedWith(compareBy({ !it.isPreciousMetal }, { it.code }))
     }
 
     suspend fun fetchRates(base: String = "USD"): Pair<String, Map<String, Double>> = withContext(Dispatchers.IO) {
@@ -74,26 +75,27 @@ object CurrencyApi {
             .header("Accept", "application/json")
             .build()
 
-        val response = httpClient.newCall(request).execute()
-        if (!response.isSuccessful) {
-            throw IOException("Failed to fetch rates: HTTP ${response.code}")
-        }
-
-        val body = response.body?.string().orEmpty()
-        val rawList = json.decodeFromString<List<RawRateItem>>(body)
-
-        val rateMap = mutableMapOf<String, Double>()
-        rateMap[base] = 1.0
-        var latestDate = ""
-
-        for (item in rawList) {
-            rateMap[item.quote] = item.rate
-            if (latestDate.isEmpty()) {
-                latestDate = item.date
+        httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IOException("Failed to fetch rates: HTTP ${response.code}")
             }
-        }
 
-        Pair(latestDate.ifEmpty { "Latest" }, rateMap)
+            val body = response.body?.string().orEmpty()
+            val rawList = json.decodeFromString<List<RawRateItem>>(body)
+
+            val rateMap = mutableMapOf<String, Double>()
+            rateMap[base] = 1.0
+            var latestDate = ""
+
+            for (item in rawList) {
+                rateMap[item.quote] = item.rate
+                if (latestDate.isEmpty()) {
+                    latestDate = item.date
+                }
+            }
+
+            Pair(latestDate.ifEmpty { "Latest" }, rateMap)
+        }
     }
 
     fun getFallbackCurrencies(): List<CurrencyInfo> {
