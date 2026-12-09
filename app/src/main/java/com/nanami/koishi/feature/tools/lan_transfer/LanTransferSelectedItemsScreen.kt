@@ -25,18 +25,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickAlertDialog
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickEmptyState
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickListItem
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.overlays.KlickAlertDialog
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.lists.KlickListItem
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.navigation.KlickTopBar
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -236,11 +237,13 @@ internal fun TextInputDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = title,
-        confirmText = stringResource(R.string.dialog_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmEnabled = text.isNotBlank(),
-        confirmAccent = KlickAccent.Blue,
-        onConfirm = { onConfirm(text) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmEnabled = text.isNotBlank(),
+            confirmAccent = KlickAccent.Blue,
+            onConfirm = { onConfirm(text) },
+        )
     ) {
         KlickTextField(
             value = text,

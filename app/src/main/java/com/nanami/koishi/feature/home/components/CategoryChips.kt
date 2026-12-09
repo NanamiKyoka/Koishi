@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickChip
+import com.nanami.klickui.components.controls.KlickChip
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.core.designsystem.theme.toKlickAccent
 import com.nanami.koishi.core.model.ToolCategory

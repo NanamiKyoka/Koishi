@@ -17,9 +17,9 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.controls.KlickSegmentedControl
 import com.nanami.klickui.theme.LocalKlickThemeRevealState
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.theme.ThemeMode

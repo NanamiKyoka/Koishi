@@ -26,9 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionOption

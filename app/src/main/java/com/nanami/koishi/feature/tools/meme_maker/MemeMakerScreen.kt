@@ -46,20 +46,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickChip
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickProgressBar
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickSwitch
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastTone
-import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickChip
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.display.KlickProgressBar
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.controls.KlickSwitch
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastTone
+import com.nanami.klickui.components.navigation.KlickTopBar
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -273,10 +274,12 @@ fun MemeMakerScreen(
         visible = state.showHelpDialog,
         onDismissRequest = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(false)) },
         title = stringResource(R.string.meme_help_title),
-        confirmText = stringResource(R.string.meme_confirm),
-        showDismissButton = false,
-        confirmAccent = KlickAccent.Coral,
-        onConfirm = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(false)) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.meme_confirm),
+            showDismissButton = false,
+            confirmAccent = KlickAccent.Coral,
+            onConfirm = { onEvent(MemeMakerUiEvent.OnToggleHelpDialog(false)) },
+        )
     ) {
         KlickText(
             text = stringResource(R.string.meme_help_content),
@@ -298,8 +301,8 @@ fun MemeMakerScreen(
         visible = state.isProcessing && state.progressStage.isNotBlank(),
         onDismissRequest = {},
         title = state.progressStage.ifBlank { stringResource(R.string.meme_maker_title) },
+        actions = null,
         dismissOnClickOutside = false,
-        footer = {}
     ) {
         KlickProgressBar(
             accent = KlickAccent.Coral,
@@ -516,6 +519,7 @@ private fun TextStickerEditorDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.meme_text_editor_title),
+        actions = null,
         footer = {
             KlickButton(
                 text = stringResource(R.string.meme_text_delete_sticker),

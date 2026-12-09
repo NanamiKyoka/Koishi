@@ -3,7 +3,7 @@ package com.nanami.koishi.feature.tools.noise_meter.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.nanami.klickui.components.composite.KlickStatCard
+import com.nanami.klickui.components.display.KlickStatCard
 import com.nanami.klickui.theme.KlickAccent
 
 @Composable

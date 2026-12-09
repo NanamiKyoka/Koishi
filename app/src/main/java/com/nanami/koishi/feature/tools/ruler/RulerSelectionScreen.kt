@@ -20,11 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickTopBar
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.navigation.KlickTopBar
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth

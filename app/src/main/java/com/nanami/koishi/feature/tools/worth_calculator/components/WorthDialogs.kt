@@ -25,17 +25,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickBottomDrawer
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickEmptyState
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickStatusBadge
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickBottomDrawer
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -57,9 +58,11 @@ fun WorthFormulaDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.worth_formula_dialog_title),
-        showDismissButton = false,
-        confirmText = stringResource(R.string.dialog_confirm),
-        onConfirm = onDismiss
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            showDismissButton = false,
+            onConfirm = onDismiss,
+        )
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -104,12 +107,14 @@ fun WorthSaveDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.worth_save_dialog_title),
         subtitle = stringResource(R.string.worth_save_dialog_desc),
-        confirmText = stringResource(R.string.dialog_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        onConfirm = {
-            onConfirm(title.ifBlank { initialTitle })
-            onDismiss()
-        }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            onConfirm = {
+                onConfirm(title.ifBlank { initialTitle })
+                onDismiss()
+            },
+        )
     ) {
         KlickTextField(
             value = title,

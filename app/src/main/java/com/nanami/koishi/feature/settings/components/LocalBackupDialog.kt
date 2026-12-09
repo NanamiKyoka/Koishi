@@ -16,15 +16,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickAlertDialog
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickLoadingIndicator
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickSwitch
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickAlertDialog
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.controls.KlickSwitch
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 
@@ -52,6 +52,7 @@ fun LocalBackupDialog(
         visible = true,
         onDismissRequest = { if (!busy) onDismiss() },
         title = stringResource(R.string.settings_local_backup),
+        actions = null,
         dismissOnClickOutside = !busy,
         footer = {
             KlickButton(

@@ -23,15 +23,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickDivider
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastHostState
-import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.foundation.KlickDivider
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastHostState
+import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
@@ -57,6 +57,7 @@ fun PoetryDetailDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.hitokoto_dialog_title),
+        actions = null,
         footer = {
             KlickButton(
                 text = stringResource(R.string.hitokoto_open_website),

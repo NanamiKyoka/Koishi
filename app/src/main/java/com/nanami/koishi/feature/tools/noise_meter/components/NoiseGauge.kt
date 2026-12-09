@@ -22,8 +22,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.feature.tools.noise_meter.NoiseMeterUiState
 import com.nanami.koishi.feature.tools.noise_meter.engine.NoiseLevel

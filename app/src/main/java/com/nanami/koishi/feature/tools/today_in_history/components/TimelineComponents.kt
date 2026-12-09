@@ -30,11 +30,11 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import com.nanami.klickui.components.KlickEmptyState
-import com.nanami.klickui.components.KlickStatusBadge
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.composite.KlickExpandableCard
+import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.lists.KlickExpandableCard
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickMotion
 import com.nanami.klickui.theme.KlickTheme

@@ -42,20 +42,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickLoadingIndicator
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickStatusBadge
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastTone
-import com.nanami.klickui.components.KlickTopBar
-import com.nanami.klickui.components.composite.KlickFileDropzone
-import com.nanami.klickui.components.composite.KlickLabeledSlider
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastTone
+import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.display.KlickFileDropzone
+import com.nanami.klickui.components.controls.KlickLabeledSlider
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -420,9 +421,11 @@ private fun ImageSketchHelpDialog(onDismiss: () -> Unit) {
         visible = true,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.image_sketch_help_title),
-        showDismissButton = false,
-        confirmText = stringResource(android.R.string.ok),
-        onConfirm = onDismiss
+        actions = KlickDialogActions(
+            confirmText = stringResource(android.R.string.ok),
+            showDismissButton = false,
+            onConfirm = onDismiss,
+        )
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

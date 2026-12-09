@@ -28,15 +28,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickDivider
-import com.nanami.klickui.components.KlickEmptyState
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.composite.KlickKeyValueRow
-import com.nanami.klickui.components.composite.KlickKeyValueTable
+import com.nanami.klickui.components.foundation.KlickDivider
+import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.display.KlickKeyValueRow
+import com.nanami.klickui.components.display.KlickKeyValueTable
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -197,10 +198,12 @@ fun ColorDetailsDialog(
         visible = visible && favorite != null,
         onDismissRequest = onDismissRequest,
         title = stringResource(R.string.color_picker_color_details),
-        confirmText = stringResource(R.string.dialog_confirm),
-        showDismissButton = false,
-        confirmAccent = KlickAccent.Coral,
-        onConfirm = onDismissRequest
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            showDismissButton = false,
+            confirmAccent = KlickAccent.Coral,
+            onConfirm = onDismissRequest,
+        )
     ) {
         if (favorite != null) {
             val composeColor = remember(favorite.colorArgb) { Color(favorite.colorArgb) }

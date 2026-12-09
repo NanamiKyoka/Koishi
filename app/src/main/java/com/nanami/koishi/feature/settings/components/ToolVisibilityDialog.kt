@@ -18,13 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickDivider
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSwitch
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.foundation.KlickDivider
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.controls.KlickSwitch
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.theme.toKlickAccent
@@ -56,6 +56,7 @@ fun ToolVisibilityDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.settings_tool_visibility_dialog_title),
         subtitle = stringResource(R.string.settings_tool_visibility_dialog_desc),
+        actions = null,
         footer = {
             KlickButton(
                 text = stringResource(R.string.settings_tool_visibility_show_all),

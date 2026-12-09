@@ -13,8 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickBottomBarItem
-import com.nanami.klickui.components.KlickFloatingBottomBar
+import com.nanami.klickui.components.navigation.KlickBottomBarItem
+import com.nanami.klickui.components.navigation.KlickFloatingBottomBar
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.ruler.RulerTargetMode

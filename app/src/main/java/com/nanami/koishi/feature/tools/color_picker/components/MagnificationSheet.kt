@@ -11,11 +11,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickBottomDrawer
-import com.nanami.klickui.components.KlickSlider
-import com.nanami.klickui.components.KlickStatusBadge
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickBottomDrawer
+import com.nanami.klickui.components.controls.KlickSlider
+import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R

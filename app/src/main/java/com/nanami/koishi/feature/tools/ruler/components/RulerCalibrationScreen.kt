@@ -40,16 +40,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.composite.KlickPopupMenu
-import com.nanami.klickui.components.composite.KlickPopupMenuEntry
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickPopupMenu
+import com.nanami.klickui.components.overlays.KlickPopupMenuEntry
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -262,16 +263,18 @@ fun RulerCalibrationScreen(
             visible = showCustomDialog,
             onDismissRequest = { showCustomDialog = false },
             title = stringResource(R.string.ruler_calibration_custom_title),
-            confirmText = stringResource(R.string.ruler_calibration_finish),
-            dismissText = stringResource(android.R.string.cancel),
-            confirmAccent = KlickAccent.Mint,
-            onConfirm = {
-                val parsed = customInputText.toFloatOrNull()
-                if (parsed != null && parsed > 5.0f && parsed < 600.0f) {
-                    targetMm = parsed
-                }
-                showCustomDialog = false
-            }
+            actions = KlickDialogActions(
+                confirmText = stringResource(R.string.ruler_calibration_finish),
+                dismissText = stringResource(android.R.string.cancel),
+                confirmAccent = KlickAccent.Mint,
+                onConfirm = {
+                    val parsed = customInputText.toFloatOrNull()
+                    if (parsed != null && parsed > 5.0f && parsed < 600.0f) {
+                        targetMm = parsed
+                    }
+                    showCustomDialog = false
+                },
+            )
         ) {
             KlickTextField(
                 value = customInputText,

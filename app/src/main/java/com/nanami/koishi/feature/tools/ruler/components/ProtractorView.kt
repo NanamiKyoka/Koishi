@@ -54,12 +54,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.controls.KlickSegmentedControl
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -601,16 +602,18 @@ fun ProtractorView(
             visible = showCameraPermissionDialog,
             onDismissRequest = { showCameraPermissionDialog = false },
             title = stringResource(R.string.ruler_camera_permission_title),
-            confirmText = stringResource(R.string.ruler_camera_permission_settings),
-            dismissText = stringResource(android.R.string.cancel),
-            confirmAccent = KlickAccent.Mint,
-            onConfirm = {
-                showCameraPermissionDialog = false
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.fromParts("package", context.packageName, null)
-                }
-                context.startActivity(intent)
-            }
+            actions = KlickDialogActions(
+                confirmText = stringResource(R.string.ruler_camera_permission_settings),
+                dismissText = stringResource(android.R.string.cancel),
+                confirmAccent = KlickAccent.Mint,
+                onConfirm = {
+                    showCameraPermissionDialog = false
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                    }
+                    context.startActivity(intent)
+                },
+            )
         ) {
             KlickText(
                 text = stringResource(R.string.ruler_camera_permission_desc),

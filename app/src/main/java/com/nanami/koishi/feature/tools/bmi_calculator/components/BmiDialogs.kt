@@ -2,9 +2,9 @@ package com.nanami.koishi.feature.tools.bmi_calculator.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import com.nanami.klickui.components.KlickAlertDialog
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickAlertDialog
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.koishi.R
 
 @Composable

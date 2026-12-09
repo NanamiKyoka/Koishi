@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickSurface
+import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.theme.KlickTheme
 import kotlinx.coroutines.delay
 

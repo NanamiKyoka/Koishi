@@ -16,8 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickStatusBadge
-import com.nanami.klickui.components.KlickToolGridCard
+import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.display.KlickToolGridCard
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R

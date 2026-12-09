@@ -33,17 +33,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickAlertDialog
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickCheckbox
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickLoadingIndicator
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickAlertDialog
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickCheckbox
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -84,6 +84,7 @@ fun WebDavSyncDialog(
         },
         dismissOnClickOutside = !isLoading,
         title = stringResource(R.string.webdav_dialog_title),
+        actions = null,
         footer = {
             KlickButton(
                 text = stringResource(R.string.dialog_cancel),

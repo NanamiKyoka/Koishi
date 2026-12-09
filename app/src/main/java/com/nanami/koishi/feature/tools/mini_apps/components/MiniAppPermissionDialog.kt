@@ -17,11 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickIconBadge
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.display.KlickIconBadge
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -41,10 +42,12 @@ fun MiniAppPermissionDialog(
         onDismissRequest = onDeny,
         title = stringResource(R.string.mini_apps_permission_title),
         subtitle = stringResource(R.string.mini_apps_permission_desc),
-        confirmText = stringResource(R.string.mini_apps_permission_allow),
-        dismissText = stringResource(R.string.mini_apps_permission_deny),
-        confirmAccent = KlickAccent.Mint,
-        onConfirm = onAllow
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.mini_apps_permission_allow),
+            dismissText = stringResource(R.string.mini_apps_permission_deny),
+            confirmAccent = KlickAccent.Mint,
+            onConfirm = onAllow,
+        )
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

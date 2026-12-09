@@ -42,24 +42,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nanami.klickui.components.KlickBottomDrawer
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickChip
-import com.nanami.klickui.components.KlickEmptyState
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickListItem
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickSwitch
-import com.nanami.klickui.components.KlickTabRow
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickTopBar
-import com.nanami.klickui.components.composite.KlickResultCard
-import com.nanami.klickui.components.composite.KlickStepperInput
+import com.nanami.klickui.components.overlays.KlickBottomDrawer
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickChip
+import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.lists.KlickListItem
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.controls.KlickSwitch
+import com.nanami.klickui.components.navigation.KlickTabRow
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.display.KlickResultCard
+import com.nanami.klickui.components.controls.KlickStepperInput
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -758,10 +759,12 @@ private fun CalculatorDatePickerDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = selectedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
-        confirmText = stringResource(R.string.dialog_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmAccent = KlickAccent.ElectricPurple,
-        onConfirm = { onConfirm(selectedDate) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmAccent = KlickAccent.ElectricPurple,
+            onConfirm = { onConfirm(selectedDate) },
+        )
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
             KlickStepperInput(
@@ -872,10 +875,12 @@ private fun CalculatorTimePickerDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.date_time_calculator_select_time),
-        confirmText = stringResource(R.string.dialog_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmAccent = KlickAccent.ElectricPurple,
-        onConfirm = { onConfirm(LocalTime.of(hour, minute)) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmAccent = KlickAccent.ElectricPurple,
+            onConfirm = { onConfirm(LocalTime.of(hour, minute)) },
+        )
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

@@ -63,24 +63,25 @@ import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickChip
-import com.nanami.klickui.components.KlickDivider
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickLoadingIndicator
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickProgressBar
-import com.nanami.klickui.components.KlickRangeSlider
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickStatusBadge
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastTone
-import com.nanami.klickui.components.KlickTopBar
-import com.nanami.klickui.components.composite.KlickFileDropzone
-import com.nanami.klickui.components.composite.KlickResultCard
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickChip
+import com.nanami.klickui.components.foundation.KlickDivider
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.display.KlickProgressBar
+import com.nanami.klickui.components.controls.KlickRangeSlider
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastTone
+import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.display.KlickFileDropzone
+import com.nanami.klickui.components.display.KlickResultCard
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -622,6 +623,7 @@ fun VideoToGifScreen(
         visible = state.isProcessing,
         onDismissRequest = {},
         title = stringResource(R.string.video_to_gif_title),
+        actions = null,
         dismissOnClickOutside = false,
         footer = {
             KlickButton(
@@ -663,10 +665,12 @@ fun VideoToGifScreen(
         visible = state.isHelpDialogOpen,
         onDismissRequest = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(false)) },
         title = stringResource(R.string.video_to_gif_help_title),
-        confirmText = stringResource(android.R.string.ok),
-        showDismissButton = false,
-        confirmAccent = KlickAccent.Coral,
-        onConfirm = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(false)) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(android.R.string.ok),
+            showDismissButton = false,
+            confirmAccent = KlickAccent.Coral,
+            onConfirm = { onEvent(VideoToGifUiEvent.OnToggleHelpDialog(false)) },
+        )
     ) {
         KlickText(
             text = stringResource(R.string.video_to_gif_help_content),

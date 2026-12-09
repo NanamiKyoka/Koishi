@@ -46,12 +46,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.composite.KlickSegmentedControl
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.controls.KlickSegmentedControl
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import kotlin.math.roundToInt
@@ -558,12 +559,14 @@ fun ClassicColorPickerDialog(
         visible = true,
         onDismissRequest = onDismissRequest,
         title = title,
-        confirmText = stringResource(R.string.dialog_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        onConfirm = {
-            onColorSelected(selectedColor)
-            onDismissRequest()
-        }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            onConfirm = {
+                onColorSelected(selectedColor)
+                onDismissRequest()
+            }
+        )
     ) {
         Column(
             modifier = Modifier

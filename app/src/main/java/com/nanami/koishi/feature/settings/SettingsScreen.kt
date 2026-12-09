@@ -42,22 +42,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickAlertDialog
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickDivider
-import com.nanami.klickui.components.KlickIconBadge
-import com.nanami.klickui.components.KlickLoadingIndicator
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickRadioButton
-import com.nanami.klickui.components.KlickSectionHeader
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickSwitch
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastTone
-import com.nanami.klickui.components.KlickTopBar
-import com.nanami.klickui.components.composite.KlickSettingRow
+import com.nanami.klickui.components.overlays.KlickAlertDialog
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.foundation.KlickDivider
+import com.nanami.klickui.components.display.KlickIconBadge
+import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.controls.KlickRadioButton
+import com.nanami.klickui.components.foundation.KlickSectionHeader
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.controls.KlickSwitch
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastTone
+import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.preferences.KlickSettingRow
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.BuildConfig
@@ -471,6 +471,7 @@ private fun LanguageSelectionDialog(
         visible = true,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.settings_language),
+        actions = null,
         footer = {
             KlickButton(
                 text = stringResource(R.string.dialog_cancel),

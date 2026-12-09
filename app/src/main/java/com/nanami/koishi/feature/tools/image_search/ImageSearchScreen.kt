@@ -61,26 +61,27 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickChip
-import com.nanami.klickui.components.KlickDivider
-import com.nanami.klickui.components.KlickDividerOrientation
-import com.nanami.klickui.components.KlickEmptyState
-import com.nanami.klickui.components.KlickIconBadge
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickListItem
-import com.nanami.klickui.components.KlickLoadingIndicator
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickStatusBadge
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastTone
-import com.nanami.klickui.components.KlickTopBar
-import com.nanami.klickui.components.composite.KlickExpandableCard
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickChip
+import com.nanami.klickui.components.foundation.KlickDivider
+import com.nanami.klickui.components.foundation.KlickDividerOrientation
+import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.display.KlickIconBadge
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.lists.KlickListItem
+import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastTone
+import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.lists.KlickExpandableCard
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -846,11 +847,13 @@ private fun ApiKeyConfigDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.image_search_api_key_dialog_title),
-        confirmText = stringResource(R.string.image_search_api_key_save),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmEnabled = keyInput.isNotBlank(),
-        confirmAccent = KlickAccent.Coral,
-        onConfirm = { onSave(keyInput) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.image_search_api_key_save),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmEnabled = keyInput.isNotBlank(),
+            confirmAccent = KlickAccent.Coral,
+            onConfirm = { onSave(keyInput) },
+        )
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
             KlickText(

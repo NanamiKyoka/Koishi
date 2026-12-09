@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.nanami.klickui.components.KlickIconButton
+import com.nanami.klickui.components.controls.KlickIconButton
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.data.preferences.ThemePreferences

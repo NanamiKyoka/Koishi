@@ -52,20 +52,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickChip
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickLoadingIndicator
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickSwitch
-import com.nanami.klickui.components.KlickTabRow
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickTopBar
-import com.nanami.klickui.components.composite.KlickLabeledSlider
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickChip
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.controls.KlickSwitch
+import com.nanami.klickui.components.navigation.KlickTabRow
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.controls.KlickLabeledSlider
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -760,10 +761,12 @@ private fun PrismTankHelpDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.prism_tank_help_title),
-        confirmText = stringResource(R.string.help),
-        showDismissButton = false,
-        confirmAccent = KlickAccent.Coral,
-        onConfirm = onDismiss
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.help),
+            showDismissButton = false,
+            confirmAccent = KlickAccent.Coral,
+            onConfirm = onDismiss,
+        )
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterSm)) {
             KlickText(

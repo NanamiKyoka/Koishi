@@ -12,14 +12,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickAlertDialog
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickProgressBar
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickAlertDialog
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.display.KlickProgressBar
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -49,6 +49,7 @@ fun UpdateDialog(
                 visible = true,
                 onDismissRequest = onDismiss,
                 title = stringResource(R.string.update_dialog_new_version_title),
+                actions = null,
                 footer = {
                     KlickButton(
                         text = stringResource(R.string.dialog_cancel),
@@ -130,6 +131,7 @@ fun UpdateDialog(
             KlickModalDialog(
                 visible = true,
                 onDismissRequest = {},
+                actions = null,
                 dismissOnClickOutside = false,
                 title = stringResource(R.string.update_dialog_downloading),
                 footer = {
@@ -172,6 +174,7 @@ fun UpdateDialog(
                 visible = true,
                 onDismissRequest = onDismiss,
                 title = stringResource(R.string.update_dialog_install),
+                actions = null,
                 footer = {
                     KlickButton(
                         text = stringResource(R.string.dialog_cancel),

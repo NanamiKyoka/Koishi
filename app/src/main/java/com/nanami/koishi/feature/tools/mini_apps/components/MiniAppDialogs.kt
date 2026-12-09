@@ -21,13 +21,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickAlertDialog
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.overlays.KlickAlertDialog
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -55,11 +56,13 @@ fun AddMiniAppDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.mini_apps_dialog_add_title),
-        confirmText = stringResource(R.string.mini_apps_dialog_add_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmEnabled = url.isNotBlank(),
-        confirmAccent = KlickAccent.Yellow,
-        onConfirm = submit
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.mini_apps_dialog_add_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmEnabled = url.isNotBlank(),
+            confirmAccent = KlickAccent.Yellow,
+            onConfirm = submit,
+        )
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)) {
             KlickTextField(

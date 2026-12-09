@@ -32,20 +32,21 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.KlickBottomDrawer
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickEmptyState
-import com.nanami.klickui.components.KlickIconBadge
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickListItem
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickSwitch
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastTone
+import com.nanami.klickui.components.overlays.KlickBottomDrawer
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.display.KlickIconBadge
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.lists.KlickListItem
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.controls.KlickSwitch
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -72,17 +73,19 @@ internal fun PinSetupDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lan_transfer_pin_setup_title),
-        confirmText = stringResource(R.string.dialog_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmAccent = KlickAccent.Blue,
-        onConfirm = {
-            val normalized = pin.trim()
-            if (normalized.length < 4) {
-                showLengthError = true
-            } else {
-                onSave(normalized)
-            }
-        }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmAccent = KlickAccent.Blue,
+            onConfirm = {
+                val normalized = pin.trim()
+                if (normalized.length < 4) {
+                    showLengthError = true
+                } else {
+                    onSave(normalized)
+                }
+            },
+        )
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)) {
             KlickText(
@@ -138,11 +141,13 @@ internal fun PinPromptDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lan_transfer_pin_prompt_title),
-        confirmText = stringResource(R.string.dialog_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmEnabled = pin.isNotBlank(),
-        confirmAccent = KlickAccent.Blue,
-        onConfirm = { onSubmit(pin.trim()) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmEnabled = pin.isNotBlank(),
+            confirmAccent = KlickAccent.Blue,
+            onConfirm = { onSubmit(pin.trim()) },
+        )
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd)) {
             KlickText(
@@ -286,6 +291,7 @@ internal fun SendTextTargetDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lan_transfer_text_target_title),
         subtitle = stringResource(R.string.lan_transfer_text_target_desc),
+        actions = null,
         footer = {
             KlickButton(
                 text = stringResource(R.string.dialog_cancel),
@@ -344,11 +350,13 @@ internal fun SendTextDialog(
         onDismissRequest = onDismiss,
         title = stringResource(R.string.lan_transfer_send_text),
         subtitle = stringResource(R.string.lan_transfer_send_text_to, deviceAlias),
-        confirmText = stringResource(R.string.dialog_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmEnabled = text.isNotBlank(),
-        confirmAccent = KlickAccent.Blue,
-        onConfirm = { onSend(text) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmEnabled = text.isNotBlank(),
+            confirmAccent = KlickAccent.Blue,
+            onConfirm = { onSend(text) },
+        )
     ) {
         KlickTextField(
             value = text,
@@ -376,10 +384,12 @@ internal fun IncomingFileRequestDialog(
         visible = visible,
         onDismissRequest = onReject,
         title = stringResource(R.string.lan_transfer_incoming_title),
-        confirmText = stringResource(R.string.lan_transfer_accept),
-        dismissText = stringResource(R.string.lan_transfer_reject),
-        confirmAccent = KlickAccent.Mint,
-        onConfirm = onAccept
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.lan_transfer_accept),
+            dismissText = stringResource(R.string.lan_transfer_reject),
+            confirmAccent = KlickAccent.Mint,
+            onConfirm = onAccept,
+        )
     ) {
         KlickText(
             text = stringResource(
@@ -412,6 +422,7 @@ internal fun IncomingTextDialog(
         onDismissRequest = onReject,
         title = stringResource(R.string.lan_transfer_incoming_text_title),
         subtitle = stringResource(R.string.lan_transfer_incoming_text_from, activeRequest.peerAlias),
+        actions = null,
         footer = {
             KlickButton(
                 text = stringResource(R.string.lan_transfer_reject),

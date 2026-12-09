@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickSearchBar
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.navigation.KlickSearchBar
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 

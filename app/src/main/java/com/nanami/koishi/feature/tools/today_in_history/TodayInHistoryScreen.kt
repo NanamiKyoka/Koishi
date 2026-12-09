@@ -56,21 +56,22 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nanami.klickui.components.KlickButton
-import com.nanami.klickui.components.KlickButtonVariant
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickLoadingIndicator
-import com.nanami.klickui.components.KlickModalDialog
-import com.nanami.klickui.components.KlickScaffold
-import com.nanami.klickui.components.KlickStatusBadge
-import com.nanami.klickui.components.KlickSurface
-import com.nanami.klickui.components.KlickText
-import com.nanami.klickui.components.KlickTextField
-import com.nanami.klickui.components.KlickTextStyle
-import com.nanami.klickui.components.KlickToastTone
-import com.nanami.klickui.components.KlickTopBar
-import com.nanami.klickui.components.composite.KlickPopupMenu
-import com.nanami.klickui.components.composite.KlickPopupMenuEntry
+import com.nanami.klickui.components.controls.KlickButton
+import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.display.KlickStatusBadge
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.overlays.KlickToastTone
+import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.overlays.KlickPopupMenu
+import com.nanami.klickui.components.overlays.KlickPopupMenuEntry
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -526,10 +527,12 @@ private fun HistoryDatePickerDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.history_date_picker_title),
-        confirmText = stringResource(R.string.history_date_picker_confirm),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmAccent = KlickAccent.Blue,
-        onConfirm = { onConfirm(monthIndex + 1, dayIndex + 1) }
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.history_date_picker_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmAccent = KlickAccent.Blue,
+            onConfirm = { onConfirm(monthIndex + 1, dayIndex + 1) },
+        )
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
             DateUnitSelector(
@@ -639,10 +642,12 @@ private fun ShowApiKeyDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         title = stringResource(R.string.history_api_key_dialog_title),
-        confirmText = stringResource(R.string.history_api_key_save),
-        dismissText = stringResource(R.string.dialog_cancel),
-        confirmEnabled = keyInput.isNotBlank(),
-        onConfirm = { onSave(keyInput) },
+        actions = KlickDialogActions(
+            confirmText = stringResource(R.string.history_api_key_save),
+            dismissText = stringResource(R.string.dialog_cancel),
+            confirmEnabled = keyInput.isNotBlank(),
+            onConfirm = { onSave(keyInput) },
+        ),
         footer = if (configured) {
             {
                 KlickButton(

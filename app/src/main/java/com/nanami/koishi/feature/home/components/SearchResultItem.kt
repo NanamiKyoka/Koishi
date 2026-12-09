@@ -3,9 +3,9 @@ package com.nanami.koishi.feature.home.components
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.nanami.klickui.components.KlickIconBadge
-import com.nanami.klickui.components.KlickIconButton
-import com.nanami.klickui.components.KlickListItem
+import com.nanami.klickui.components.display.KlickIconBadge
+import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.lists.KlickListItem
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.theme.toKlickAccent
