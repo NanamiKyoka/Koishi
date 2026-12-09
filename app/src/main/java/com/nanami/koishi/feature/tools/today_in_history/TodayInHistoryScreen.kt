@@ -35,9 +35,8 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.nanami.klickui.components.foundation.KlickIcon
+import com.nanami.klickui.components.lists.KlickPullRefresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -115,7 +114,6 @@ fun TodayInHistoryRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayInHistoryScreen(
     state: TodayInHistoryUiState,
@@ -208,7 +206,7 @@ fun TodayInHistoryScreen(
                     onConfigureKey = { onEvent(TodayInHistoryUiEvent.OnShowApiKeyDialog(true)) }
                 )
 
-                PullToRefreshBox(
+                KlickPullRefresh(
                     isRefreshing = state.isLoading,
                     onRefresh = { onEvent(TodayInHistoryUiEvent.OnRefresh) },
                     modifier = Modifier
@@ -364,7 +362,7 @@ private fun DateNavigator(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Icon(
+                KlickIcon(
                     imageVector = Icons.Rounded.Today,
                     contentDescription = null,
                     tint = centerFg,
@@ -475,7 +473,7 @@ private fun SourceBanner(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
+            KlickIcon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = colors.onSurface,
@@ -594,7 +592,7 @@ private fun DateUnitSelector(
                         color = colors.onSurface
                     )
                 }
-                Icon(
+                KlickIcon(
                     imageVector = Icons.Rounded.ArrowDropDown,
                     contentDescription = null,
                     tint = colors.onSurfaceMuted
@@ -698,7 +696,7 @@ private fun ShowApiKeyDialog(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
+                    KlickIcon(
                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                         contentDescription = null,
                         tint = colors.accents.blue,

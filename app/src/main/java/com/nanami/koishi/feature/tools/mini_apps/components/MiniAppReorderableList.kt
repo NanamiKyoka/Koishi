@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DragHandle
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -146,7 +146,7 @@ fun MiniAppReorderableList(
                     onRemove = { onRemoveEntry(entry) },
                     dragHandle = if (entries.size > 1) {
                         {
-                            Icon(
+                            KlickIcon(
                                 imageVector = Icons.Rounded.DragHandle,
                                 contentDescription = null,
                                 tint = KlickTheme.colors.onSurfaceMuted,

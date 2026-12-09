@@ -25,7 +25,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.ZoomIn
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -404,7 +404,7 @@ private fun SketchPipelineRow(modifier: Modifier = Modifier) {
                 accent = KlickAccent.Blue
             )
             if (index != steps.lastIndex) {
-                Icon(
+                KlickIcon(
                     imageVector = Icons.AutoMirrored.Rounded.TrendingFlat,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),

@@ -14,7 +14,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.TravelExplore
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -211,7 +211,7 @@ fun MiniAppsScreen(
                                     ),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
+                                KlickIcon(
                                     imageVector = Icons.Rounded.DragHandle,
                                     contentDescription = null,
                                     tint = colors.onSurfaceMuted,

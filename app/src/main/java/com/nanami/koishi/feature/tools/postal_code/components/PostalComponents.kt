@@ -16,7 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,7 +91,7 @@ private fun PostalInfoRow(
     val spacing = KlickTheme.spacing
 
     Row(verticalAlignment = Alignment.Top) {
-        Icon(
+        KlickIcon(
             imageVector = icon,
             contentDescription = null,
             tint = colors.accents.blue,

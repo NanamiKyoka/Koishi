@@ -9,7 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +59,7 @@ fun ToolCard(
                         .clickable(onClick = onToggleFavorite),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
+                    KlickIcon(
                         imageVector = if (tool.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = stringResource(
                             if (tool.isFavorite) R.string.remove_favorite else R.string.add_favorite

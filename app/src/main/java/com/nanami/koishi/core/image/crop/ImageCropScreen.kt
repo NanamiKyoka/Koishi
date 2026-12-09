@@ -33,7 +33,7 @@ import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.FitScreen
 import androidx.compose.material.icons.rounded.Rotate90DegreesCw
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -262,7 +262,7 @@ fun ImageCropScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
                 ) {
-                    Icon(
+                    KlickIcon(
                         imageVector = Icons.Rounded.FitScreen,
                         contentDescription = null,
                         tint = if (constrainToImage) colors.primary else colors.onSurfaceMuted,

@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +60,7 @@ fun DecisionResultPlate(
             verticalArrangement = Arrangement.spacedBy(spacing.gutterXs)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
+                KlickIcon(
                     imageVector = Icons.Rounded.AutoAwesome,
                     contentDescription = null,
                     tint = plateContentColor.copy(alpha = 0.8f),

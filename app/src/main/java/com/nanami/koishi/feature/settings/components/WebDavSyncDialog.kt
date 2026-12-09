@@ -20,7 +20,7 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WifiFind
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -185,7 +185,7 @@ fun WebDavSyncDialog(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
+                            KlickIcon(
                                 imageVector = Icons.Rounded.Key,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
@@ -320,7 +320,7 @@ private fun SyncStatusSection(syncState: WebDavSyncUiState) {
                         )
                     }
                     is WebDavSyncUiState.Success -> {
-                        Icon(
+                        KlickIcon(
                             imageVector = Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = fgColor,
@@ -334,7 +334,7 @@ private fun SyncStatusSection(syncState: WebDavSyncUiState) {
                         )
                     }
                     is WebDavSyncUiState.Error -> {
-                        Icon(
+                        KlickIcon(
                             imageVector = Icons.Rounded.Error,
                             contentDescription = null,
                             tint = fgColor,

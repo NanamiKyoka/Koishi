@@ -23,7 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -371,7 +371,7 @@ private fun UnitPickerSheet(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = stringResource(R.string.unit_converter_search_unit),
                 leadingIcon = {
-                    Icon(
+                    KlickIcon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
@@ -400,7 +400,7 @@ private fun UnitPickerSheet(
                             accent = KlickAccent.ElectricPurple,
                             trailing = if (isSelected) {
                                 {
-                                    Icon(
+                                    KlickIcon(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp)

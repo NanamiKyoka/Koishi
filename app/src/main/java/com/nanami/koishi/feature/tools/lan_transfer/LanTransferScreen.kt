@@ -38,7 +38,7 @@ import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -619,7 +619,7 @@ private fun ReceiveStatusCard(
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
+                KlickIcon(
                     imageVector = if (pinEnabled) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                     contentDescription = null,
                     tint = colors.onSurfaceMuted,

@@ -2,7 +2,7 @@ package com.nanami.koishi.feature.home.poetry
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -58,13 +58,13 @@ fun PoetryHeadline(
             fitFontSize(measurer, baseStyle, sentence.text, widthPx, heightPx)
         }
 
-        Text(
+        BasicText(
             text = sentence.text,
             style = baseStyle.copy(
                 fontSize = fontSize,
                 lineHeight = (fontSize.value * LINE_HEIGHT_RATIO).sp,
             ),
-            color = colors.onSurfaceMuted,
+            color = { colors.onSurfaceMuted },
             maxLines = MAX_LINES,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.clickable(role = Role.Button, onClick = onClick),

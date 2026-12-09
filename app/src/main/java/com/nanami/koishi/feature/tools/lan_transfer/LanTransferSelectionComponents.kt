@@ -24,7 +24,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -294,7 +294,7 @@ private fun AddItemButton(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
+            KlickIcon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(22.dp)
@@ -354,7 +354,7 @@ private fun ThumbnailIcon(icon: ImageVector) {
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
+        KlickIcon(
             imageVector = icon,
             contentDescription = null,
             tint = KlickTheme.colors.onSurface,

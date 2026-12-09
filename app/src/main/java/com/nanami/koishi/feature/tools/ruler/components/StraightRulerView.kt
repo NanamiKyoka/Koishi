@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -185,14 +185,14 @@ fun StraightRulerView(
                         .border(2.dp, colors.outline, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    BasicText(
                         text = integerCm.toString(),
                         style = KlickTheme.typography.headlineLarge.copy(
                             fontSize = 34.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace
                         ),
-                        color = Color(0xFF222222)
+                        color = { Color(0xFF222222) }
                     )
                 }
 

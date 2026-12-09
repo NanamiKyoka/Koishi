@@ -28,7 +28,7 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -511,7 +511,7 @@ private fun BottomBar(state: DecisionMakerUiState) {
             .padding(top = 6.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
+        KlickIcon(
             imageVector = Icons.Rounded.Casino,
             contentDescription = null,
             tint = colors.onSurfaceMuted,

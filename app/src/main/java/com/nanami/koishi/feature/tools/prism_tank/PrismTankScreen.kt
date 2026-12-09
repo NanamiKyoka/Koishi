@@ -32,7 +32,7 @@ import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -382,7 +382,7 @@ private fun CreatePanel(
                             verticalArrangement = Arrangement.Center,
                             modifier = Modifier.padding(spacing.gutterLg)
                         ) {
-                            Icon(
+                            KlickIcon(
                                 imageVector = Icons.Rounded.Tune,
                                 contentDescription = null,
                                 tint = colors.onSurfaceMuted,
@@ -680,7 +680,7 @@ private fun ResultThumb(
                     contentScale = ContentScale.Fit
                 )
             } else {
-                Icon(
+                KlickIcon(
                     imageVector = Icons.Rounded.Visibility,
                     contentDescription = null,
                     tint = colors.onSurfaceMuted.copy(alpha = 0.5f)

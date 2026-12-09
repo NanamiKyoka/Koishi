@@ -36,7 +36,7 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.ZoomIn
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -332,7 +332,7 @@ private fun WatermarkPreviewCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
+                            KlickIcon(
                                 imageVector = Icons.Rounded.ZoomIn,
                                 contentDescription = null,
                                 modifier = Modifier.size(15.dp),
@@ -515,7 +515,7 @@ private fun TextWatermarkPanel(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
+                        KlickIcon(
                             imageVector = Icons.Rounded.FormatColorFill,
                             contentDescription = null,
                             tint = colors.accents.coral
@@ -538,7 +538,7 @@ private fun TextWatermarkPanel(
                                 .background(Color(state.config.textColor))
                                 .border(KlickTheme.elevation.borderWidth, colors.outline, CircleShape)
                         )
-                        Icon(
+                        KlickIcon(
                             imageVector = Icons.Rounded.Colorize,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),

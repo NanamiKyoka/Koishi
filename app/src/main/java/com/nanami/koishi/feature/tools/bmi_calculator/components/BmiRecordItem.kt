@@ -18,7 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.TrendingDown
 import androidx.compose.material.icons.automirrored.rounded.TrendingFlat
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,7 +126,7 @@ fun BmiRecordItem(
 
                     if (record.deltaDirection != BmiTrendDirection.FLAT) {
                         Spacer(modifier = Modifier.width(spacing.gutterSm))
-                        Icon(
+                        KlickIcon(
                             imageVector = record.deltaDirection.trendIcon(),
                             contentDescription = null,
                             tint = colors.onSurfaceMuted,

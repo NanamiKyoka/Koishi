@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -763,33 +763,33 @@ private fun StickerItem(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
+                        val placeholderColor = KlickTheme.colors.onSurfaceMuted
+                        BasicText(
                             text = stringResource(R.string.meme_text_placeholder),
                             style = KlickTheme.typography.labelSmall,
-                            color = KlickTheme.colors.onSurfaceMuted,
+                            color = { placeholderColor },
                             maxLines = 1
                         )
                     }
                 } else {
                     val baseStyle = previewTextStyle(spec, textSizePx, density)
                     if (spec.strokeEnabled) {
-                        Text(
+                        BasicText(
                             text = spec.text,
                             style = baseStyle.copy(
                                 color = Color(spec.strokeColor),
+                                textAlign = TextAlign.Center,
                                 drawStyle = Stroke(
                                     width = textSizePx * TEXT_STROKE_RATIO,
                                     join = StrokeJoin.Round,
                                     cap = StrokeCap.Round
                                 )
-                            ),
-                            textAlign = TextAlign.Center
+                            )
                         )
                     }
-                    Text(
+                    BasicText(
                         text = spec.text,
-                        style = baseStyle,
-                        textAlign = TextAlign.Center
+                        style = baseStyle.copy(textAlign = TextAlign.Center)
                     )
                 }
             }

@@ -30,7 +30,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.MonitorWeight
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -406,7 +406,7 @@ private fun BmiResultCard(
             Spacer(modifier = Modifier.height(spacing.gutterMd))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
+                KlickIcon(
                     imageVector = Icons.Rounded.MonitorWeight,
                     contentDescription = null,
                     tint = colors.onSurfaceMuted,

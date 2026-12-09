@@ -36,7 +36,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Square
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -271,7 +271,7 @@ fun QrToolRoute(
                     singleLine = false,
                     maxLines = 5,
                     leadingIcon = {
-                        Icon(
+                        KlickIcon(
                             imageVector = Icons.AutoMirrored.Rounded.Notes,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)

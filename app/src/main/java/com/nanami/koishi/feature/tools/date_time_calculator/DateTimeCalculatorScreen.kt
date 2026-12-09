@@ -25,7 +25,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -663,7 +663,7 @@ private fun DateField(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Icon(
+            KlickIcon(
                 imageVector = Icons.Rounded.CalendarMonth,
                 contentDescription = stringResource(R.string.date_time_calculator_select_date)
             )
@@ -703,7 +703,7 @@ private fun TimeField(
                     fontFeatureSettings = "tnum"
                 )
             }
-            Icon(
+            KlickIcon(
                 imageVector = Icons.Rounded.Schedule,
                 contentDescription = stringResource(R.string.date_time_calculator_select_time)
             )
@@ -943,7 +943,7 @@ private fun TimeZonePickerSheet(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = stringResource(R.string.date_time_calculator_search_timezone),
                 leadingIcon = {
-                    Icon(
+                    KlickIcon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
@@ -972,7 +972,7 @@ private fun TimeZonePickerSheet(
                             accent = KlickAccent.ElectricPurple,
                             trailing = if (selected) {
                                 {
-                                    Icon(
+                                    KlickIcon(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp)

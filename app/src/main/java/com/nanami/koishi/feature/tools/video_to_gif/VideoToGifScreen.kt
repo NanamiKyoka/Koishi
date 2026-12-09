@@ -35,7 +35,7 @@ import androidx.compose.material.icons.rounded.Gif
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -317,7 +317,7 @@ fun VideoToGifScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
+                                KlickIcon(
                                     imageVector = Icons.Rounded.ContentCut,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
@@ -466,7 +466,7 @@ fun VideoToGifScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(
+                                    KlickIcon(
                                         imageVector = Icons.Rounded.Speed,
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),

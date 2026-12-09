@@ -36,7 +36,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -480,7 +480,7 @@ fun MirageTankScreen(
                                         verticalArrangement = Arrangement.Center,
                                         modifier = Modifier.padding(16.dp)
                                     ) {
-                                        Icon(
+                                        KlickIcon(
                                             imageVector = Icons.Rounded.Tune,
                                             contentDescription = null,
                                             tint = overlayContentColor,
@@ -750,7 +750,7 @@ private fun RevealResultCard(
                     contentScale = ContentScale.Fit
                 )
             } else {
-                Icon(
+                KlickIcon(
                     imageVector = Icons.Rounded.Contrast,
                     contentDescription = null,
                     tint = colors.onSurfaceMuted

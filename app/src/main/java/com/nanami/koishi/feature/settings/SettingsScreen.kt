@@ -33,7 +33,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -401,7 +401,7 @@ fun SettingsScreen(
 
 @Composable
 private fun RowChevron() {
-    Icon(
+    KlickIcon(
         imageVector = Icons.Rounded.ChevronRight,
         contentDescription = null,
         tint = KlickTheme.colors.onSurfaceMuted,

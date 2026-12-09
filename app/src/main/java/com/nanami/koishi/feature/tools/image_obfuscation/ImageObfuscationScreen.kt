@@ -29,7 +29,7 @@ import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -386,7 +386,7 @@ private fun ModeSelectorBar(
                         color = colors.primary
                     )
                 }
-                Icon(
+                KlickIcon(
                     imageVector = Icons.Rounded.ArrowDropDown,
                     contentDescription = stringResource(R.string.select_mode),
                     tint = colors.onSurfaceMuted,
@@ -421,7 +421,7 @@ private fun KeyInputField(
             .padding(top = 8.dp),
         placeholder = stringResource(mode.keyHintRes),
         leadingIcon = {
-            Icon(
+            KlickIcon(
                 imageVector = Icons.Rounded.Key,
                 contentDescription = null,
                 tint = colors.primary,

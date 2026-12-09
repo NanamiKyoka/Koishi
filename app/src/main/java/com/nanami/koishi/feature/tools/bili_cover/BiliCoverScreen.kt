@@ -40,7 +40,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -445,7 +445,7 @@ private fun ResultSection(
             if (result.author.isNotBlank()) {
                 Spacer(modifier = Modifier.height(spacing.gutterXs))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
+                    KlickIcon(
                         imageVector = Icons.Rounded.Person,
                         contentDescription = null,
                         tint = colors.onSurfaceMuted,

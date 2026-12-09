@@ -29,7 +29,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.ZoomIn
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -368,7 +368,7 @@ fun ColorPickerScreen(
                                     onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.UP)) },
                                     enabled = state.bitmap != null
                                 ) {
-                                    Icon(
+                                    KlickIcon(
                                         imageVector = Icons.Rounded.KeyboardArrowUp,
                                         contentDescription = stringResource(R.string.color_picker_nudge_up)
                                     )
@@ -378,7 +378,7 @@ fun ColorPickerScreen(
                                     onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.DOWN)) },
                                     enabled = state.bitmap != null
                                 ) {
-                                    Icon(
+                                    KlickIcon(
                                         imageVector = Icons.Rounded.KeyboardArrowDown,
                                         contentDescription = stringResource(R.string.color_picker_nudge_down)
                                     )
@@ -388,7 +388,7 @@ fun ColorPickerScreen(
                                     onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.LEFT)) },
                                     enabled = state.bitmap != null
                                 ) {
-                                    Icon(
+                                    KlickIcon(
                                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                                         contentDescription = stringResource(R.string.color_picker_nudge_left)
                                     )
@@ -398,7 +398,7 @@ fun ColorPickerScreen(
                                     onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.RIGHT)) },
                                     enabled = state.bitmap != null
                                 ) {
-                                    Icon(
+                                    KlickIcon(
                                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                         contentDescription = stringResource(R.string.color_picker_nudge_right)
                                     )

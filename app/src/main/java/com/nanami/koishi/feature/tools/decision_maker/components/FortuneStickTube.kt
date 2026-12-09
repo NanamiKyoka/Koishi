@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -328,15 +328,15 @@ fun FortuneStickTube(
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     result.text.forEach { char ->
-                                        Text(
+                                        BasicText(
                                             text = char.toString(),
                                             style = KlickTheme.typography.titleMedium.copy(
                                                 fontSize = 15.sp,
                                                 lineHeight = 19.sp,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = TextAlign.Center
                                             ),
-                                            textAlign = TextAlign.Center,
-                                            color = palette.stickInk
+                                            color = { palette.stickInk }
                                         )
                                     }
                                 }

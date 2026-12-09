@@ -43,7 +43,7 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TableRows
 import androidx.compose.material.icons.rounded.ViewColumn
-import androidx.compose.material3.Icon
+import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -423,7 +423,7 @@ fun ImageGridCard(
                             .clickable(enabled = index > 0, onClick = onMoveLeft),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        KlickIcon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = null,
                             tint = if (index > 0) Color.White else Color.Gray,
@@ -447,7 +447,7 @@ fun ImageGridCard(
                             .clickable(enabled = index < totalCount - 1, onClick = onMoveRight),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        KlickIcon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                             contentDescription = null,
                             tint = if (index < totalCount - 1) Color.White else Color.Gray,
