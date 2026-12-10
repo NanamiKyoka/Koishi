@@ -513,7 +513,7 @@ private fun ReceiveStatusCard(
 
     val hasAddress = localAddresses.isNotEmpty() && listenPort != null
     val addressDisplay = if (hasAddress) {
-        localAddresses.joinToString("  ") { "$it:$listenPort" }
+        localAddresses.joinToString("\n") { "$it:$listenPort" }
     } else {
         stringResource(R.string.lan_transfer_local_address_empty)
     }
@@ -524,6 +524,7 @@ private fun ReceiveStatusCard(
                 key = stringResource(R.string.lan_transfer_local_address),
                 value = addressDisplay,
                 monospaceValue = hasAddress,
+                stacked = hasAddress,
                 onCopy = if (hasAddress) {
                     {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)

@@ -244,16 +244,19 @@ fun DeviceInfoScreen(
                                     copyableRow(
                                         key = stringResource(R.string.device_info_kernel),
                                         value = system.kernelVersion.ifBlank { unknownText },
+                                        stacked = true,
                                         onCopy = onCopyText
                                     ),
                                     copyableRow(
                                         key = stringResource(R.string.device_info_build_number),
                                         value = system.buildNumber.ifBlank { unknownText },
+                                        stacked = true,
                                         onCopy = onCopyText
                                     ),
                                     copyableRow(
                                         key = stringResource(R.string.device_info_fingerprint),
                                         value = system.fingerprint.ifBlank { unknownText },
+                                        stacked = true,
                                         onCopy = onCopyText
                                     ),
                                     KlickKeyValueRow(
@@ -292,6 +295,7 @@ fun DeviceInfoScreen(
                                     copyableRow(
                                         key = stringResource(R.string.device_info_abis),
                                         value = abiDisplay,
+                                        stacked = true,
                                         onCopy = onCopyText
                                     )
                                 )
@@ -412,6 +416,7 @@ fun DeviceInfoScreen(
                                     copyableRow(
                                         key = stringResource(R.string.device_info_supported_modes),
                                         value = modesText,
+                                        stacked = true,
                                         onCopy = onCopyText
                                     ),
                                     KlickKeyValueRow(
@@ -540,11 +545,13 @@ private fun copyableRow(
     key: String,
     value: String,
     monospace: Boolean = true,
+    stacked: Boolean = false,
     onCopy: (String) -> Unit
 ): KlickKeyValueRow = KlickKeyValueRow(
     key = key,
     value = value,
     monospaceValue = monospace,
+    stacked = stacked,
     onCopy = { onCopy("$key: $value") }
 )
 
