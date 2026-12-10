@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.LocalPostOffice
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Payments
+import androidx.compose.material.icons.rounded.PermDeviceInformation
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -260,6 +261,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_spirit_level_name,
                 descriptionRes = R.string.tool_spirit_level_desc,
                 icon = Icons.Rounded.Straighten,
+                category = ToolCategory.DEVICE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "device_info",
+                nameRes = R.string.tool_device_info_name,
+                descriptionRes = R.string.tool_device_info_desc,
+                icon = Icons.Rounded.PermDeviceInformation,
                 category = ToolCategory.DEVICE_APPS,
                 isFavorite = false,
                 hasDot = true

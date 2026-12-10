@@ -13,6 +13,7 @@ import com.nanami.koishi.feature.tools.decision_maker.engine.BuiltInPresets
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionArchiveStore
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionRepository
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionStorageRepository
+import com.nanami.koishi.feature.tools.device_info.engine.DeviceInfoCollector
 import com.nanami.koishi.feature.tools.image_search.engine.ImageSearchSettingsRepository
 import com.nanami.koishi.feature.tools.lan_transfer.engine.discovery.DeviceDiscovery
 import com.nanami.koishi.feature.tools.lan_transfer.engine.protocol.LocalDeviceInfoProvider
@@ -68,6 +69,7 @@ val featureModule = module {
     single { SpiritLevelSettingsRepository(get()) }
     single { NoiseMeterEngine() }
     single { NoiseMeterRepository(get()) }
+    single { DeviceInfoCollector(get()) }
 
     single { PostalSettingsRepository(get()) }
     single { PostalDatasetRepository(get()) }

@@ -36,6 +36,8 @@ import com.nanami.koishi.feature.tools.date_time_calculator.DateTimeCalculatorRo
 import com.nanami.koishi.feature.tools.date_time_calculator.DateTimeCalculatorViewModel
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerRoute
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerViewModel
+import com.nanami.koishi.feature.tools.device_info.DeviceInfoRoute
+import com.nanami.koishi.feature.tools.device_info.DeviceInfoViewModel
 import com.nanami.koishi.feature.tools.grid_split.GridSplitRoute
 import com.nanami.koishi.feature.tools.grid_split.GridSplitViewModel
 import com.nanami.koishi.feature.tools.image_obfuscation.ImageObfuscationRoute
@@ -201,6 +203,7 @@ fun KoishiNavHost(
                             "compass" -> navController.safeNavigate(CompassRoute)
                             "spirit_level" -> navController.safeNavigate(SpiritLevelRoute)
                             "noise_meter" -> navController.safeNavigate(NoiseMeterRoute)
+                            "device_info" -> navController.safeNavigate(DeviceInfoRoute)
                         }
                     }
                 )
@@ -462,6 +465,14 @@ fun KoishiNavHost(
                 val noiseMeterViewModel: com.nanami.koishi.feature.tools.noise_meter.NoiseMeterViewModel = koinViewModel()
                 com.nanami.koishi.feature.tools.noise_meter.NoiseMeterRoute(
                     viewModel = noiseMeterViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<DeviceInfoRoute> { backStackEntry ->
+                val deviceInfoViewModel: DeviceInfoViewModel = koinViewModel()
+                DeviceInfoRoute(
+                    viewModel = deviceInfoViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }

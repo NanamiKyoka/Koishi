@@ -11,6 +11,7 @@ import com.nanami.koishi.feature.tools.currency_converter.CurrencyConverterViewM
 import com.nanami.koishi.feature.tools.date_time_calculator.DateTimeCalculatorViewModel
 import com.nanami.koishi.feature.tools.unit_converter.UnitConverterViewModel
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerViewModel
+import com.nanami.koishi.feature.tools.device_info.DeviceInfoViewModel
 import com.nanami.koishi.feature.tools.grid_split.GridSplitViewModel
 import com.nanami.koishi.feature.tools.image_obfuscation.ImageObfuscationViewModel
 import com.nanami.koishi.feature.tools.image_search.ImageSearchViewModel
@@ -57,6 +58,7 @@ val viewModelModule = module {
     viewModel { CompassViewModel(get(), get()) }
     viewModel { SpiritLevelViewModel(get(), get(), get()) }
     viewModel { NoiseMeterViewModel(get(), get(), get()) }
+    viewModel { DeviceInfoViewModel(get(), get()) }
     viewModel { PostalCodeViewModel(get(), get(), get(), get()) }
     viewModel { QrToolViewModel(get()) }
     viewModel { TodayInHistoryViewModel(get(), get(), get()) }

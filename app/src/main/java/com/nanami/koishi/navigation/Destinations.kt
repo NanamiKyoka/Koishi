@@ -174,3 +174,6 @@ data object SpiritLevelRoute
 
 @Serializable
 data object NoiseMeterRoute
+
+@Serializable
+data object DeviceInfoRoute
