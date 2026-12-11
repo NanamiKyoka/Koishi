@@ -177,3 +177,6 @@ data object NoiseMeterRoute
 
 @Serializable
 data object DeviceInfoRoute
+
+@Serializable
+data object ScreenTestRoute

@@ -26,6 +26,7 @@ import com.nanami.koishi.feature.tools.spirit_level.SpiritLevelViewModel
 import com.nanami.koishi.feature.tools.postal_code.PostalCodeViewModel
 import com.nanami.koishi.feature.tools.prism_tank.PrismTankViewModel
 import com.nanami.koishi.feature.tools.qr_tool.QrToolViewModel
+import com.nanami.koishi.feature.tools.screen_test.ScreenTestViewModel
 import com.nanami.koishi.feature.tools.today_in_history.TodayInHistoryViewModel
 import com.nanami.koishi.feature.tools.video_to_gif.VideoToGifViewModel
 import com.nanami.koishi.feature.tools.watermark.WatermarkViewModel
@@ -59,6 +60,7 @@ val viewModelModule = module {
     viewModel { SpiritLevelViewModel(get(), get(), get()) }
     viewModel { NoiseMeterViewModel(get(), get(), get()) }
     viewModel { DeviceInfoViewModel(get(), get()) }
+    viewModel { ScreenTestViewModel(get()) }
     viewModel { PostalCodeViewModel(get(), get(), get(), get()) }
     viewModel { QrToolViewModel(get()) }
     viewModel { TodayInHistoryViewModel(get(), get(), get()) }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.LocalPostOffice
+import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Payments
@@ -270,6 +271,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_device_info_name,
                 descriptionRes = R.string.tool_device_info_desc,
                 icon = Icons.Rounded.PermDeviceInformation,
+                category = ToolCategory.DEVICE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "screen_test",
+                nameRes = R.string.tool_screen_test_name,
+                descriptionRes = R.string.tool_screen_test_desc,
+                icon = Icons.Rounded.Monitor,
                 category = ToolCategory.DEVICE_APPS,
                 isFavorite = false,
                 hasDot = true

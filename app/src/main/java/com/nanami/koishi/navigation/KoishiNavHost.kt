@@ -58,6 +58,8 @@ import com.nanami.koishi.feature.tools.prism_tank.PrismTankViewModel
 import com.nanami.koishi.feature.tools.postal_code.PostalCodeViewModel
 import com.nanami.koishi.feature.tools.qr_tool.QrToolRoute
 import com.nanami.koishi.feature.tools.qr_tool.QrToolViewModel
+import com.nanami.koishi.feature.tools.screen_test.ScreenTestRoute
+import com.nanami.koishi.feature.tools.screen_test.ScreenTestViewModel
 import com.nanami.koishi.feature.tools.text_apps.encoding.EncodingRoute
 import com.nanami.koishi.feature.tools.text_apps.hash.HashRoute
 import com.nanami.koishi.feature.tools.text_apps.regex.RegexRoute
@@ -204,6 +206,7 @@ fun KoishiNavHost(
                             "spirit_level" -> navController.safeNavigate(SpiritLevelRoute)
                             "noise_meter" -> navController.safeNavigate(NoiseMeterRoute)
                             "device_info" -> navController.safeNavigate(DeviceInfoRoute)
+                            "screen_test" -> navController.safeNavigate(ScreenTestRoute)
                         }
                     }
                 )
@@ -473,6 +476,14 @@ fun KoishiNavHost(
                 val deviceInfoViewModel: DeviceInfoViewModel = koinViewModel()
                 DeviceInfoRoute(
                     viewModel = deviceInfoViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<ScreenTestRoute> { backStackEntry ->
+                val screenTestViewModel: ScreenTestViewModel = koinViewModel()
+                ScreenTestRoute(
+                    viewModel = screenTestViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }

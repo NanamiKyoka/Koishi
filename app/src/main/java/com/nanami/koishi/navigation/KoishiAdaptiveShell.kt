@@ -23,7 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,6 +50,8 @@ import com.nanami.koishi.core.designsystem.adaptive.windowLayoutModeForWidth
 import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.home.MainTab
 
+val LocalImmersiveFullscreenSetter = staticCompositionLocalOf<(Boolean) -> Unit> { {} }
+
 @Composable
 fun KoishiAdaptiveShell(
     selectedTab: MainTab,
@@ -67,6 +72,7 @@ fun KoishiAdaptiveShell(
             )
         }
         val toastHostState = remember { KlickToastHostState() }
+        var isImmersiveFullscreen by remember { mutableStateOf(false) }
         val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
         LaunchedEffect(selectedTab, showBottomNavigation, layoutMode) {
@@ -83,6 +89,7 @@ fun KoishiAdaptiveShell(
             LocalWindowLayoutMode provides layoutMode,
             LocalBottomBarVisibilityController provides bottomBarVisibilityController,
             LocalKoishiToastHost provides toastHostState,
+            LocalImmersiveFullscreenSetter provides { isImmersiveFullscreen = it },
         ) {
             val tabs = MainTab.entries
             val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
@@ -106,25 +113,27 @@ fun KoishiAdaptiveShell(
                 ) {
                     content(PaddingValues(bottom = navBarBottom + 96.dp))
 
-                    KlickToastHost(
-                        hostState = toastHostState,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(bottom = toastBottomPadding),
-                    )
+                    if (!isImmersiveFullscreen) {
+                        KlickToastHost(
+                            hostState = toastHostState,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .padding(bottom = toastBottomPadding),
+                        )
 
-                    KlickFloatingBottomBar(
-                        items = bottomItems,
-                        selectedIndex = selectedIndex,
-                        onSelect = { index -> onSelectTab(tabs[index]) },
-                        visible = isBottomBarVisible,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .widthIn(max = 520.dp)
-                            .navigationBarsPadding()
-                            .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
-                    )
+                        KlickFloatingBottomBar(
+                            items = bottomItems,
+                            selectedIndex = selectedIndex,
+                            onSelect = { index -> onSelectTab(tabs[index]) },
+                            visible = isBottomBarVisible,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .widthIn(max = 520.dp)
+                                .navigationBarsPadding()
+                                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+                        )
+                    }
                 }
             } else {
                 val railItems = tabs.map { tab ->
@@ -138,20 +147,22 @@ fun KoishiAdaptiveShell(
                         .fillMaxSize()
                         .background(KlickTheme.colors.canvas),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .statusBarsPadding()
-                            .navigationBarsPadding()
-                            .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
-                    ) {
-                        KlickNavigationRail(
-                            items = railItems,
-                            selectedIndex = selectedIndex,
-                            onSelect = { index -> onSelectTab(tabs[index]) },
-                            showLabels = true,
-                            modifier = Modifier.fillMaxHeight(),
-                        )
+                    if (!isImmersiveFullscreen) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .statusBarsPadding()
+                                .navigationBarsPadding()
+                                .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
+                        ) {
+                            KlickNavigationRail(
+                                items = railItems,
+                                selectedIndex = selectedIndex,
+                                onSelect = { index -> onSelectTab(tabs[index]) },
+                                showLabels = true,
+                                modifier = Modifier.fillMaxHeight(),
+                            )
+                        }
                     }
 
                     Box(
@@ -159,15 +170,17 @@ fun KoishiAdaptiveShell(
                             .weight(1f)
                             .fillMaxHeight(),
                     ) {
-                        content(PaddingValues(bottom = navBarBottom))
+                        content(PaddingValues(bottom = if (isImmersiveFullscreen) 0.dp else navBarBottom))
 
-                        KlickToastHost(
-                            hostState = toastHostState,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(bottom = 16.dp),
-                        )
+                        if (!isImmersiveFullscreen) {
+                            KlickToastHost(
+                                hostState = toastHostState,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding()
+                                    .padding(bottom = 16.dp),
+                            )
+                        }
                     }
                 }
             }
