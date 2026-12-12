@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PermDeviceInformation
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Straighten
@@ -174,6 +175,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_lan_transfer_name,
                 descriptionRes = R.string.tool_lan_transfer_desc,
                 icon = Icons.Rounded.FolderShared,
+                category = ToolCategory.FILE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "pdf_tool",
+                nameRes = R.string.tool_pdf_tool_name,
+                descriptionRes = R.string.tool_pdf_tool_desc,
+                icon = Icons.Rounded.PictureAsPdf,
                 category = ToolCategory.FILE_APPS,
                 isFavorite = false,
                 hasDot = true

@@ -24,6 +24,7 @@ import com.nanami.koishi.feature.tools.metal_detector.MetalDetectorViewModel
 import com.nanami.koishi.feature.tools.mini_apps.MiniAppsViewModel
 import com.nanami.koishi.feature.tools.mirage_tank.MirageTankViewModel
 import com.nanami.koishi.feature.tools.noise_meter.NoiseMeterViewModel
+import com.nanami.koishi.feature.tools.pdf_tool.PdfToolViewModel
 import com.nanami.koishi.feature.tools.spirit_level.SpiritLevelViewModel
 import com.nanami.koishi.feature.tools.postal_code.PostalCodeViewModel
 import com.nanami.koishi.feature.tools.prism_tank.PrismTankViewModel
@@ -69,6 +70,7 @@ val viewModelModule = module {
     viewModel { QrToolViewModel(get()) }
     viewModel { TodayInHistoryViewModel(get(), get(), get()) }
     viewModel { VideoToGifViewModel(get(), get()) }
+    viewModel { PdfToolViewModel(get()) }
     viewModel { WatermarkViewModel(get()) }
     viewModel { WorthCalculatorViewModel(get()) }
     viewModel { LanTransferViewModel(get(), get()) }

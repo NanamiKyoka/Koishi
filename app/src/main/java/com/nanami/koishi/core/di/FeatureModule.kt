@@ -33,6 +33,7 @@ import com.nanami.koishi.feature.tools.noise_meter.engine.NoiseMeterEngine
 import com.nanami.koishi.feature.tools.spirit_level.engine.SpiritLevelEngine
 import com.nanami.koishi.feature.tools.spirit_level.engine.SpiritLevelSettingsRepository
 import com.nanami.koishi.feature.tools.noise_meter.engine.NoiseMeterRepository
+import com.nanami.koishi.feature.tools.pdf_tool.engine.PdfToolEngine
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalDatasetRepository
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalRepository
 import com.nanami.koishi.feature.tools.postal_code.engine.PostalSettingsRepository
@@ -95,6 +96,7 @@ val featureModule = module {
     single { MemeLocalStickerRepository(get()) }
 
     single { VideoToGifEngine(get()) }
+    single { PdfToolEngine(get()) }
 
     single { LanTransferSettingsRepository(get()) }
     single { LocalSendIdentityStore(get()) }

@@ -56,6 +56,8 @@ import com.nanami.koishi.feature.tools.mirage_tank.MirageTankRoute
 import com.nanami.koishi.feature.tools.mirage_tank.MirageTankViewModel
 import com.nanami.koishi.feature.tools.mini_apps.MiniAppsRoute
 import com.nanami.koishi.feature.tools.mini_apps.MiniAppsViewModel
+import com.nanami.koishi.feature.tools.pdf_tool.PdfToolRoute
+import com.nanami.koishi.feature.tools.pdf_tool.PdfToolViewModel
 import com.nanami.koishi.feature.tools.postal_code.PostalCodeRoute
 import com.nanami.koishi.feature.tools.prism_tank.PrismTankRoute
 import com.nanami.koishi.feature.tools.prism_tank.PrismTankViewModel
@@ -185,6 +187,7 @@ fun KoishiNavHost(
                             "watermark" -> navController.safeNavigate(WatermarkRoute)
                             "image_sketch" -> navController.safeNavigate(ImageSketchRoute)
                             "lan_transfer" -> navController.safeNavigate(LanTransferRoute)
+                            "pdf_tool" -> navController.safeNavigate(PdfToolRoute)
                             "today_in_history" -> navController.safeNavigate(TodayInHistoryRoute)
                             "decision_maker" -> navController.safeNavigate(DecisionMakerRoute)
                             "ruler" -> navController.safeNavigate(RulerRoute)
@@ -294,6 +297,14 @@ fun KoishiNavHost(
                 val lanTransferViewModel: LanTransferViewModel = koinViewModel()
                 LanTransferRoute(
                     viewModel = lanTransferViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<PdfToolRoute> { backStackEntry ->
+                val pdfToolViewModel: PdfToolViewModel = koinViewModel()
+                PdfToolRoute(
+                    viewModel = pdfToolViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }
