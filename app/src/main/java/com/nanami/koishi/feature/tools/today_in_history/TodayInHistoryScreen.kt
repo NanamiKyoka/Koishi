@@ -6,14 +6,12 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,7 +22,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudOff
@@ -57,20 +54,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.controls.KlickDropdown
 import com.nanami.klickui.components.controls.KlickIconButton
-import com.nanami.klickui.components.display.KlickLoadingIndicator
-import com.nanami.klickui.components.overlays.KlickDialogActions
-import com.nanami.klickui.components.overlays.KlickModalDialog
-import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.controls.KlickTextField
+import com.nanami.klickui.components.display.KlickBanner
+import com.nanami.klickui.components.display.KlickBannerTone
+import com.nanami.klickui.components.display.KlickSkeletonCard
 import com.nanami.klickui.components.display.KlickStatusBadge
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.foundation.KlickText
-import com.nanami.klickui.components.controls.KlickTextField
 import com.nanami.klickui.components.foundation.KlickTextStyle
-import com.nanami.klickui.components.overlays.KlickToastTone
+import com.nanami.klickui.components.navigation.KlickScaffold
 import com.nanami.klickui.components.navigation.KlickTopBar
-import com.nanami.klickui.components.overlays.KlickPopupMenu
-import com.nanami.klickui.components.overlays.KlickPopupMenuEntry
+import com.nanami.klickui.components.overlays.KlickDialogActions
+import com.nanami.klickui.components.overlays.KlickModalDialog
+import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -297,20 +295,23 @@ fun TodayInHistoryScreen(
 @Composable
 private fun LoadingState(modifier: Modifier = Modifier) {
     val spacing = KlickTheme.spacing
+    val shadowOffset = KlickTheme.elevation.shadowOffset
 
-    Box(
+    LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
+        userScrollEnabled = false,
+        contentPadding = PaddingValues(
+            start = spacing.pageMargin,
+            end = spacing.pageMargin.coerceAtLeast(shadowOffset),
+            top = spacing.gutterSm,
+            bottom = spacing.gutterXl.coerceAtLeast(shadowOffset)
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
-        ) {
-            KlickLoadingIndicator(accent = KlickAccent.Blue)
-            KlickText(
-                text = stringResource(R.string.history_loading),
-                style = KlickTextStyle.BodyMedium,
-                muted = true
+        items(4) { index ->
+            KlickSkeletonCard(
+                showMedia = index == 0,
+                lines = if (index % 2 == 0) 2 else 3
             )
         }
     }
@@ -418,7 +419,6 @@ private fun SourceBanner(
     onConfigureKey: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
     val loadState = state.loadState
     if (loadState !is HistoryLoadState.Success) return
@@ -428,17 +428,6 @@ private fun SourceBanner(
 
     val icon: ImageVector
     val text: String
-    val containerColor = when {
-        isPrimary -> colors.accents.mint.copy(alpha = 0.22f)
-        state.showApiKeyConfigured -> colors.accents.yellow.copy(alpha = 0.25f)
-        else -> colors.surface
-    }
-    val badgeAccent = when {
-        isPrimary -> KlickAccent.Mint
-        state.showApiKeyConfigured -> KlickAccent.Yellow
-        else -> KlickAccent.Blue
-    }
-
     when {
         isPrimary && fromCache -> {
             icon = Icons.Rounded.HistoryEdu
@@ -458,40 +447,20 @@ private fun SourceBanner(
         }
     }
 
-    KlickSurface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterXs),
-        shape = KlickTheme.shapes.medium,
-        backgroundColor = containerColor,
-        borderColor = colors.outline,
-        shadowEnabled = false,
-        onClick = if (!state.showApiKeyConfigured) onConfigureKey else null,
-        contentPadding = PaddingValues(horizontal = spacing.gutterMd, vertical = spacing.gutterSm)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            KlickIcon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.onSurface,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(spacing.gutterSm))
-            KlickText(
-                text = text,
-                style = KlickTextStyle.LabelMedium,
-                color = colors.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-            KlickStatusBadge(
-                text = stringResource(R.string.history_events_count, loadState.day.totalCount),
-                accent = badgeAccent
-            )
-        }
+    val tone = if (!isPrimary && state.showApiKeyConfigured) {
+        KlickBannerTone.Warning
+    } else {
+        KlickBannerTone.Info
     }
+
+    KlickBanner(
+        message = "$text · ${stringResource(R.string.history_events_count, loadState.day.totalCount)}",
+        modifier = modifier.padding(horizontal = spacing.pageMargin, vertical = spacing.gutterXs),
+        tone = tone,
+        icon = icon,
+        actionLabel = if (!state.showApiKeyConfigured) stringResource(R.string.history_api_key_dialog_title) else null,
+        onAction = if (!state.showApiKeyConfigured) onConfigureKey else null
+    )
 }
 
 @Composable
@@ -503,22 +472,15 @@ private fun HistoryDatePickerDialog(
     onDismiss: () -> Unit
 ) {
     val spacing = KlickTheme.spacing
-    val monthOptions = remember { (1..12).map { it.toString() } }
-    val dayOptions = remember(initialMonth) {
-        (1..daysInMonth(initialMonth)).map { it.toString() }
+    val monthOptions = remember { (1..12).toList() }
+    var selectedMonth by remember(visible, initialMonth) {
+        mutableIntStateOf(initialMonth.coerceIn(1, 12))
     }
-    var monthIndex by remember(visible, initialMonth) {
-        mutableIntStateOf((initialMonth - 1).coerceIn(0, 11))
+    val dayOptions = remember(selectedMonth) {
+        (1..daysInMonth(selectedMonth)).toList()
     }
-    var dayIndex by remember(visible, initialMonth, initialDay) {
-        mutableIntStateOf((initialDay - 1).coerceIn(0, daysInMonth(initialMonth) - 1))
-    }
-    var monthExpanded by remember { mutableStateOf(false) }
-    var dayExpanded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(initialMonth) {
-        val maxDay = daysInMonth(initialMonth)
-        if (dayIndex > maxDay - 1) dayIndex = maxDay - 1
+    var selectedDay by remember(visible, initialMonth, initialDay) {
+        mutableIntStateOf(initialDay.coerceIn(1, daysInMonth(initialMonth)))
     }
 
     KlickModalDialog(
@@ -529,91 +491,30 @@ private fun HistoryDatePickerDialog(
             confirmText = stringResource(R.string.history_date_picker_confirm),
             dismissText = stringResource(R.string.dialog_cancel),
             confirmAccent = KlickAccent.Blue,
-            onConfirm = { onConfirm(monthIndex + 1, dayIndex + 1) },
+            onConfirm = { onConfirm(selectedMonth, selectedDay) },
         )
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
-            DateUnitSelector(
-                label = stringResource(R.string.history_date_picker_month),
+            KlickDropdown(
                 options = monthOptions,
-                selectedIndex = monthIndex,
-                expanded = monthExpanded,
-                onExpandedChange = { monthExpanded = it },
-                onSelect = { monthIndex = it },
+                selectedOption = selectedMonth,
+                onOptionSelected = { month ->
+                    selectedMonth = month
+                    selectedDay = selectedDay.coerceAtMost(daysInMonth(month))
+                },
+                label = stringResource(R.string.history_date_picker_month),
+                accent = KlickAccent.Blue,
                 modifier = Modifier.weight(1f)
             )
-            DateUnitSelector(
-                label = stringResource(R.string.history_date_picker_day),
+            KlickDropdown(
                 options = dayOptions,
-                selectedIndex = dayIndex,
-                expanded = dayExpanded,
-                onExpandedChange = { dayExpanded = it },
-                onSelect = { dayIndex = it },
+                selectedOption = selectedDay,
+                onOptionSelected = { selectedDay = it },
+                label = stringResource(R.string.history_date_picker_day),
+                accent = KlickAccent.Blue,
                 modifier = Modifier.weight(1f)
             )
         }
-    }
-}
-
-@Composable
-private fun DateUnitSelector(
-    label: String,
-    options: List<String>,
-    selectedIndex: Int,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = KlickTheme.colors
-
-    Box(modifier = modifier) {
-        KlickSurface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = KlickTheme.shapes.medium,
-            backgroundColor = colors.surface,
-            borderColor = colors.outline,
-            onClick = { onExpandedChange(true) },
-            contentPadding = PaddingValues(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    KlickText(
-                        text = label,
-                        style = KlickTextStyle.LabelSmall,
-                        muted = true
-                    )
-                    KlickText(
-                        text = options.getOrElse(selectedIndex) { "" },
-                        style = KlickTextStyle.TitleMedium,
-                        color = colors.onSurface
-                    )
-                }
-                KlickIcon(
-                    imageVector = Icons.Rounded.ArrowDropDown,
-                    contentDescription = null,
-                    tint = colors.onSurfaceMuted
-                )
-            }
-        }
-
-        KlickPopupMenu(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) },
-            entries = options.mapIndexed { index, text ->
-                KlickPopupMenuEntry.Item(
-                    label = text,
-                    highlighted = index == selectedIndex,
-                    onClick = { onSelect(index) }
-                )
-            },
-            minWidth = 100.dp,
-            maxHeight = 260.dp,
-            accent = KlickAccent.Blue
-        )
     }
 }
 

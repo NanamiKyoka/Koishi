@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -68,8 +69,11 @@ import com.nanami.klickui.components.foundation.KlickDividerOrientation
 import com.nanami.klickui.components.display.KlickEmptyState
 import com.nanami.klickui.components.display.KlickIconBadge
 import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.display.KlickBanner
+import com.nanami.klickui.components.display.KlickBannerTone
+import com.nanami.klickui.components.display.KlickSkeletonBox
+import com.nanami.klickui.components.display.KlickSkeletonText
 import com.nanami.klickui.components.lists.KlickListItem
-import com.nanami.klickui.components.display.KlickLoadingIndicator
 import com.nanami.klickui.components.overlays.KlickDialogActions
 import com.nanami.klickui.components.overlays.KlickModalDialog
 import com.nanami.klickui.components.navigation.KlickScaffold
@@ -515,24 +519,13 @@ private fun EngineResultSection(
             }
 
             EngineSearchStatus.SEARCHING -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = spacing.gutterMd),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
                 ) {
-                    KlickLoadingIndicator(
-                        size = 20.dp,
-                        strokeWidth = 2.5.dp,
-                        accent = KlickAccent.Coral
-                    )
-                    Spacer(modifier = Modifier.width(spacing.gutterMd))
-                    KlickText(
-                        text = stringResource(R.string.image_search_engine_status_searching),
-                        style = KlickTextStyle.BodyMedium,
-                        muted = true
-                    )
+                    repeat(2) {
+                        SearchResultSkeletonCard()
+                    }
                 }
             }
 
@@ -568,111 +561,82 @@ private fun EngineResultSection(
             }
 
             EngineSearchStatus.ERROR -> {
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
-                    val errorMsg = engineState.errorMessageRes?.let { stringResource(it) }
-                        ?: engineState.errorMessage
-                        ?: stringResource(R.string.image_search_error_network)
-                    KlickText(
-                        text = stringResource(R.string.image_search_engine_status_error, errorMsg),
-                        style = KlickTextStyle.BodyMedium,
-                        color = colors.accents.coral
-                    )
-                    engineState.fallbackUrl?.let { url ->
-                        KlickButton(
-                            text = stringResource(R.string.image_search_fallback_web),
-                            variant = KlickButtonVariant.Surface,
-                            leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
-                            onClick = { onOpenUrl(url) }
-                        )
-                    }
-                }
+                val errorMsg = engineState.errorMessageRes?.let { stringResource(it) }
+                    ?: engineState.errorMessage
+                    ?: stringResource(R.string.image_search_error_network)
+                KlickBanner(
+                    message = stringResource(R.string.image_search_engine_status_error, errorMsg),
+                    tone = KlickBannerTone.Error,
+                    actionLabel = engineState.fallbackUrl?.let { stringResource(R.string.image_search_fallback_web) },
+                    onAction = engineState.fallbackUrl?.let { url -> { onOpenUrl(url) } }
+                )
             }
 
             EngineSearchStatus.CONFIG_REQUIRED -> {
-                KlickSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = KlickTheme.shapes.medium,
-                    backgroundColor = colors.canvas,
-                    borderColor = colors.outline,
-                    shadowEnabled = false,
-                    contentPadding = PaddingValues(spacing.gutterMd)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            KlickIconBadge(
-                                icon = Icons.Rounded.Key,
-                                accent = KlickAccent.Yellow,
-                                size = 32.dp,
-                                iconSize = 18.dp,
-                                bordered = true
-                            )
-                            Spacer(modifier = Modifier.width(spacing.gutterSm))
-                            KlickText(
-                                text = engineState.errorMessageRes?.let { stringResource(it) }
-                                    ?: stringResource(R.string.image_search_engine_status_config_required),
-                                style = KlickTextStyle.LabelSmall,
-                                color = colors.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        KlickButton(
-                            text = stringResource(R.string.image_search_saucenao_configure_action),
-                            variant = KlickButtonVariant.Accent,
-                            accent = KlickAccent.Coral,
-                            leadingIcon = Icons.Rounded.Key,
-                            onClick = onConfigureEngine
-                        )
-                    }
-                }
+                KlickBanner(
+                    message = engineState.errorMessageRes?.let { stringResource(it) }
+                        ?: stringResource(R.string.image_search_engine_status_config_required),
+                    tone = KlickBannerTone.Warning,
+                    icon = Icons.Rounded.Key,
+                    actionLabel = stringResource(R.string.image_search_saucenao_configure_action),
+                    onAction = onConfigureEngine
+                )
             }
 
             EngineSearchStatus.FALLBACK_REQUIRED -> {
-                KlickSurface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = KlickTheme.shapes.medium,
-                    backgroundColor = colors.canvas,
-                    borderColor = colors.accents.coral,
-                    shadowEnabled = false,
-                    contentPadding = PaddingValues(spacing.gutterMd)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            KlickIconBadge(
-                                icon = Icons.Rounded.WarningAmber,
-                                accent = KlickAccent.Coral,
-                                size = 32.dp,
-                                iconSize = 18.dp,
-                                bordered = true
-                            )
-                            Spacer(modifier = Modifier.width(spacing.gutterSm))
-                            val fallbackText = engineState.errorMessageRes?.let { stringResource(it) }
-                                ?: engineState.errorMessage
-                                ?: stringResource(R.string.image_search_engine_status_fallback)
-                            KlickText(
-                                text = fallbackText,
-                                style = KlickTextStyle.LabelSmall,
-                                color = colors.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
+                val fallbackText = engineState.errorMessageRes?.let { stringResource(it) }
+                    ?: engineState.errorMessage
+                    ?: stringResource(R.string.image_search_engine_status_fallback)
+                KlickBanner(
+                    message = fallbackText,
+                    tone = KlickBannerTone.Warning,
+                    icon = Icons.Rounded.WarningAmber,
+                    actionLabel = engineState.fallbackUrl?.let { stringResource(R.string.image_search_fallback_web) },
+                    onAction = engineState.fallbackUrl?.let { url -> { onOpenUrl(url) } }
+                )
+            }
+        }
+    }
+}
 
-                        engineState.fallbackUrl?.let { url ->
-                            KlickButton(
-                                text = stringResource(R.string.image_search_fallback_web),
-                                variant = KlickButtonVariant.Destructive,
-                                leadingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
-                                onClick = { onOpenUrl(url) }
-                            )
-                        }
-                    }
-                }
+@Composable
+private fun SearchResultSkeletonCard() {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+
+    KlickSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = colors.canvas,
+        borderColor = colors.outline,
+        shadowEnabled = false,
+        contentPadding = PaddingValues(spacing.gutterMd)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+        ) {
+            KlickSkeletonBox(
+                modifier = Modifier.size(88.dp),
+                shape = KlickTheme.shapes.small
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+            ) {
+                KlickSkeletonBox(
+                    modifier = Modifier
+                        .fillMaxWidth(0.75f)
+                        .height(16.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    borderWidth = 1.dp
+                )
+                KlickSkeletonText(
+                    lines = 2,
+                    lastLineWidthFraction = 0.55f,
+                    lineHeight = 12.dp,
+                    lineSpacing = 6.dp
+                )
             }
         }
     }

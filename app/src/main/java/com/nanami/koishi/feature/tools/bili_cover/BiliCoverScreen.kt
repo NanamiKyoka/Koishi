@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -68,7 +69,8 @@ import com.nanami.klickui.components.controls.KlickChip
 import com.nanami.klickui.components.display.KlickEmptyState
 import com.nanami.klickui.components.display.KlickIconBadge
 import com.nanami.klickui.components.controls.KlickIconButton
-import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.display.KlickSkeletonBox
+import com.nanami.klickui.components.display.KlickSkeletonText
 import com.nanami.klickui.components.overlays.KlickDialogActions
 import com.nanami.klickui.components.overlays.KlickModalDialog
 import com.nanami.klickui.components.navigation.KlickScaffold
@@ -633,29 +635,76 @@ private fun LoadingCard() {
     val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
 
-    KlickSurface(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = KlickTheme.shapes.large,
-        backgroundColor = colors.surface,
-        borderColor = colors.outline,
-        contentPadding = PaddingValues(vertical = spacing.gutterXl, horizontal = spacing.gutterLg)
+        verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
     ) {
+        KlickSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = KlickTheme.shapes.large,
+            backgroundColor = colors.surface,
+            borderColor = colors.outline,
+            contentPadding = PaddingValues(spacing.gutterLg)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
+            ) {
+                KlickSkeletonBox(
+                    modifier = Modifier
+                        .fillMaxWidth(0.68f)
+                        .height(20.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    borderWidth = 1.dp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)) {
+                    KlickSkeletonBox(
+                        modifier = Modifier
+                            .width(68.dp)
+                            .height(24.dp),
+                        shape = CircleShape,
+                        borderWidth = 1.dp
+                    )
+                    KlickSkeletonBox(
+                        modifier = Modifier
+                            .width(88.dp)
+                            .height(24.dp),
+                        shape = CircleShape,
+                        borderWidth = 1.dp
+                    )
+                }
+                KlickSkeletonText(
+                    lines = 2,
+                    lastLineWidthFraction = 0.55f
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+                ) {
+                    repeat(2) {
+                        KlickSkeletonBox(
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(16f / 9f),
+                            shape = KlickTheme.shapes.medium
+                        )
+                    }
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm)
         ) {
-            KlickLoadingIndicator(
-                size = 24.dp,
-                strokeWidth = 3.dp,
-                accent = KlickAccent.Coral
-            )
-            Spacer(modifier = Modifier.width(spacing.gutterMd))
-            KlickText(
-                text = stringResource(R.string.bili_cover_loading),
-                style = KlickTextStyle.BodyMedium,
-                muted = true
-            )
+            repeat(2) {
+                KlickSkeletonBox(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = KlickTheme.shapes.medium
+                )
+            }
         }
     }
 }

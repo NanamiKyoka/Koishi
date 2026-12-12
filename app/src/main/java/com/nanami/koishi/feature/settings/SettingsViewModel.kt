@@ -253,6 +253,7 @@ class SettingsViewModel(
                     updated.copy(
                         isLocalBackupBusy = false,
                         showLocalBackupDialog = false,
+                        hasAvailableUpdate = it.hasAvailableUpdate,
                         userMessage = R.string.settings_local_backup_imported,
                         refreshKey = System.currentTimeMillis()
                     )
@@ -354,6 +355,7 @@ class SettingsViewModel(
                     updated.copy(
                         showWebDavDialog = true,
                         webDavSyncState = WebDavSyncUiState.Success(R.string.webdav_success_restore),
+                        hasAvailableUpdate = it.hasAvailableUpdate,
                         refreshKey = System.currentTimeMillis()
                     )
                 }
@@ -392,6 +394,7 @@ class SettingsViewModel(
                     _uiState.update {
                         it.copy(
                             isCheckingUpdate = false,
+                            hasAvailableUpdate = true,
                             updateState = UpdateUiState.Available(
                                 release = result.release,
                                 matchedAsset = result.matchedAsset
@@ -403,6 +406,7 @@ class SettingsViewModel(
                     _uiState.update {
                         it.copy(
                             isCheckingUpdate = false,
+                            hasAvailableUpdate = false,
                             userMessage = R.string.settings_update_latest
                         )
                     }

@@ -1,7 +1,9 @@
 package com.nanami.koishi.feature.tools.mini_apps
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteSweep
@@ -31,7 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.display.KlickEmptyState
 import com.nanami.klickui.components.controls.KlickFloatingActionButton
 import com.nanami.klickui.components.controls.KlickIconButton
-import com.nanami.klickui.components.display.KlickLoadingIndicator
+import com.nanami.klickui.components.display.KlickSkeletonCard
 import com.nanami.klickui.components.navigation.KlickScaffold
 import com.nanami.klickui.components.display.KlickStatusBadge
 import com.nanami.klickui.components.foundation.KlickText
@@ -178,10 +181,7 @@ fun MiniAppsScreen(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 when {
-                    state.isLoading -> KlickLoadingIndicator(
-                        accent = KlickAccent.Yellow,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
+                    state.isLoading -> MiniAppsLoadingSkeleton()
 
                     state.isEmpty -> Box(
                         modifier = Modifier
@@ -238,6 +238,31 @@ fun MiniAppsScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MiniAppsLoadingSkeleton() {
+    val spacing = KlickTheme.spacing
+    val shadowOffset = KlickTheme.elevation.shadowOffset
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = false,
+        contentPadding = PaddingValues(
+            start = spacing.pageMargin,
+            end = spacing.pageMargin.coerceAtLeast(shadowOffset),
+            top = spacing.gutterMd,
+            bottom = 96.dp.coerceAtLeast(shadowOffset)
+        ),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        items(5) {
+            KlickSkeletonCard(
+                showMedia = false,
+                lines = 0
+            )
         }
     }
 }

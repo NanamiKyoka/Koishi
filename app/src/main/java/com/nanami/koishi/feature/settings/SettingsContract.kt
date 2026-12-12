@@ -57,6 +57,7 @@ data class SettingsUiState(
     val webDavConfig: WebDavConfig = WebDavConfig(),
     val webDavSyncState: WebDavSyncUiState = WebDavSyncUiState.Idle,
     val updateState: UpdateUiState = UpdateUiState.Idle,
+    val hasAvailableUpdate: Boolean = false,
     val isCheckingUpdate: Boolean = false,
     val userMessage: Int? = null,
     val cacheSizeBytes: Long = 0L,

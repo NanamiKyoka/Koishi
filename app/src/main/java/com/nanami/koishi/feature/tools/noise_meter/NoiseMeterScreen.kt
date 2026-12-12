@@ -41,7 +41,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
-import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.display.KlickBanner
+import com.nanami.klickui.components.display.KlickBannerTone
 import com.nanami.klickui.components.navigation.KlickScaffold
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.foundation.KlickText
@@ -151,14 +152,12 @@ fun NoiseMeterScreen(
                         onEvent = onEvent
                     )
                 } else {
-                    KlickEmptyState(
+                    KlickBanner(
                         title = stringResource(R.string.noise_meter_permission_title),
-                        subtitle = stringResource(R.string.noise_meter_permission_desc),
+                        message = stringResource(R.string.noise_meter_permission_desc),
+                        tone = KlickBannerTone.Warning,
                         icon = Icons.Rounded.MicOff,
-                        accent = KlickAccent.Coral,
-                        actionText = stringResource(R.string.noise_meter_grant_permission),
-                        actionVariant = KlickButtonVariant.Accent,
-                        actionAccent = KlickAccent.Yellow,
+                        actionLabel = stringResource(R.string.noise_meter_grant_permission),
                         onAction = onRequestPermission
                     )
                 }

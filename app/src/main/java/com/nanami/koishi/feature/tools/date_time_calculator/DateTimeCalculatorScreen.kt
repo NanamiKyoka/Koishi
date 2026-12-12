@@ -15,20 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
 import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,45 +34,41 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nanami.klickui.components.overlays.KlickBottomDrawer
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.controls.KlickChip
-import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.controls.KlickDate
+import com.nanami.klickui.components.controls.KlickDatePickerDialog
 import com.nanami.klickui.components.controls.KlickIconButton
-import com.nanami.klickui.components.lists.KlickListItem
-import com.nanami.klickui.components.overlays.KlickDialogActions
-import com.nanami.klickui.components.overlays.KlickModalDialog
-import com.nanami.klickui.components.navigation.KlickScaffold
-import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.controls.KlickSwitch
-import com.nanami.klickui.components.navigation.KlickTabRow
-import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.controls.KlickTextField
-import com.nanami.klickui.components.foundation.KlickTextStyle
-import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.controls.KlickTimePickerDialog
+import com.nanami.klickui.components.display.KlickEmptyState
 import com.nanami.klickui.components.display.KlickResultCard
-import com.nanami.klickui.components.controls.KlickStepperInput
+import com.nanami.klickui.components.foundation.KlickSurface
+import com.nanami.klickui.components.foundation.KlickText
+import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.lists.KlickListItem
+import com.nanami.klickui.components.navigation.KlickScaffold
+import com.nanami.klickui.components.navigation.KlickTabRow
+import com.nanami.klickui.components.navigation.KlickTopBar
+import com.nanami.klickui.components.overlays.KlickBottomDrawer
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.feature.tools.date_time_calculator.engine.DateOperation
 import com.nanami.koishi.feature.tools.date_time_calculator.engine.DateTimeCalculatorEngine
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.format.TextStyle
 import java.util.Locale
 
 private enum class DateTarget {
@@ -216,26 +208,41 @@ fun DateTimeCalculatorScreen(
     }
 
     cachedDateTarget?.let { target ->
-        CalculatorDatePickerDialog(
+        val initial = initialDate(target, uiState).toKlickDate()
+        val minDate = minOf(KlickDate(1900, 1, 1), initial)
+        val maxDate = maxOf(KlickDate(2100, 12, 31), initial)
+        KlickDatePickerDialog(
             visible = dateTarget != null,
-            initialDate = initialDate(target, uiState),
+            onDismissRequest = { dateTarget = null },
+            initialSelectedDate = initial,
+            title = stringResource(R.string.date_time_calculator_select_date),
+            minDate = minDate,
+            maxDate = maxDate,
+            accent = KlickAccent.ElectricPurple,
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
             onConfirm = { date ->
-                onDateSelected(target, date, onEvent)
-                dateTarget = null
+                onDateSelected(target, date.toLocalDate(), onEvent)
             },
-            onDismiss = { dateTarget = null }
         )
     }
 
     cachedTimeTarget?.let { target ->
-        CalculatorTimePickerDialog(
+        val initial = initialTime(target, uiState)
+        KlickTimePickerDialog(
             visible = timeTarget != null,
-            initialTime = initialTime(target, uiState),
-            onConfirm = { time ->
-                onTimeSelected(target, time, onEvent)
-                timeTarget = null
+            onDismissRequest = { timeTarget = null },
+            initialHour = initial.hour,
+            initialMinute = initial.minute,
+            title = stringResource(R.string.date_time_calculator_select_time),
+            is24Hour = true,
+            minuteStep = 1,
+            accent = KlickAccent.ElectricPurple,
+            confirmText = stringResource(R.string.dialog_confirm),
+            dismissText = stringResource(R.string.dialog_cancel),
+            onConfirm = { hour, minute ->
+                onTimeSelected(target, LocalTime.of(hour, minute), onEvent)
             },
-            onDismiss = { timeTarget = null }
         )
     }
 
@@ -743,173 +750,6 @@ private fun TimeZoneField(
 }
 
 @Composable
-private fun CalculatorDatePickerDialog(
-    visible: Boolean,
-    initialDate: LocalDate,
-    onConfirm: (LocalDate) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = KlickTheme.colors
-    val spacing = KlickTheme.spacing
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
-    var selectedDate by remember(visible, initialDate) { mutableStateOf(initialDate) }
-    var displayedMonth by remember(visible, initialDate) { mutableStateOf(YearMonth.from(initialDate)) }
-
-    KlickModalDialog(
-        visible = visible,
-        onDismissRequest = onDismiss,
-        title = selectedDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)),
-        actions = KlickDialogActions(
-            confirmText = stringResource(R.string.dialog_confirm),
-            dismissText = stringResource(R.string.dialog_cancel),
-            confirmAccent = KlickAccent.ElectricPurple,
-            onConfirm = { onConfirm(selectedDate) },
-        )
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)) {
-            KlickStepperInput(
-                value = displayedMonth.year,
-                onValueChange = { year ->
-                    displayedMonth = YearMonth.of(year.coerceIn(1900, 2100), displayedMonth.monthValue)
-                    val maxDay = displayedMonth.lengthOfMonth()
-                    selectedDate = LocalDate.of(displayedMonth.year, displayedMonth.monthValue, selectedDate.dayOfMonth.coerceAtMost(maxDay))
-                },
-                valueRange = 1900..2100
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                KlickIconButton(
-                    icon = Icons.Rounded.ChevronLeft,
-                    contentDescription = null,
-                    size = 34.dp,
-                    iconSize = 18.dp,
-                    onClick = { displayedMonth = displayedMonth.minusMonths(1) }
-                )
-                KlickText(
-                    text = displayedMonth.format(DateTimeFormatter.ofPattern("yyyy / MM", locale)),
-                    style = KlickTextStyle.TitleMedium,
-                    fontFamily = FontFamily.Monospace
-                )
-                KlickIconButton(
-                    icon = Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    size = 34.dp,
-                    iconSize = 18.dp,
-                    onClick = { displayedMonth = displayedMonth.plusMonths(1) }
-                )
-            }
-
-            Row(modifier = Modifier.fillMaxWidth()) {
-                DayOfWeek.entries.forEach { dayOfWeek ->
-                    KlickText(
-                        text = dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
-                        style = KlickTextStyle.LabelSmall,
-                        muted = true,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            val firstDayOffset = displayedMonth.atDay(1).dayOfWeek.value - 1
-            val daysInMonth = displayedMonth.lengthOfMonth()
-            val totalCells = ((firstDayOffset + daysInMonth + 6) / 7) * 7
-            val rows = totalCells / 7
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(rows) { week ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        repeat(7) { dayOfWeekIndex ->
-                            val cellIndex = week * 7 + dayOfWeekIndex
-                            val dayNumber = cellIndex - firstDayOffset + 1
-                            if (dayNumber in 1..daysInMonth) {
-                                val cellDate = displayedMonth.atDay(dayNumber)
-                                val isSelected = cellDate == selectedDate
-                                KlickSurface(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp),
-                                    shape = CircleShape,
-                                    backgroundColor = if (isSelected) colors.accents.electricPurple else colors.canvas,
-                                    borderWidth = if (isSelected) KlickTheme.elevation.borderWidth else 0.dp,
-                                    shadowEnabled = isSelected,
-                                    onClick = { selectedDate = cellDate },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    KlickText(
-                                        text = dayNumber.toString(),
-                                        style = KlickTextStyle.LabelMedium,
-                                        color = if (isSelected) colors.contentColorFor(colors.accents.electricPurple) else colors.onSurface,
-                                        fontFamily = FontFamily.Monospace
-                                    )
-                                }
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CalculatorTimePickerDialog(
-    visible: Boolean,
-    initialTime: LocalTime,
-    onConfirm: (LocalTime) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var hour by remember(visible, initialTime) { mutableIntStateOf(initialTime.hour) }
-    var minute by remember(visible, initialTime) { mutableIntStateOf(initialTime.minute) }
-
-    KlickModalDialog(
-        visible = visible,
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.date_time_calculator_select_time),
-        actions = KlickDialogActions(
-            confirmText = stringResource(R.string.dialog_confirm),
-            dismissText = stringResource(R.string.dialog_cancel),
-            confirmAccent = KlickAccent.ElectricPurple,
-            onConfirm = { onConfirm(LocalTime.of(hour, minute)) },
-        )
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            KlickText(
-                text = String.format(Locale.US, "%02d:%02d", hour, minute),
-                style = KlickTextStyle.HeadlineLarge,
-                fontFamily = FontFamily.Monospace,
-                fontFeatureSettings = "tnum"
-            )
-            KlickStepperInput(
-                value = hour,
-                onValueChange = { hour = it },
-                valueRange = 0..23,
-                label = stringResource(R.string.date_time_calculator_unit_hours)
-            )
-            KlickStepperInput(
-                value = minute,
-                onValueChange = { minute = it },
-                valueRange = 0..59,
-                label = stringResource(R.string.date_time_calculator_unit_minutes)
-            )
-        }
-    }
-}
-
-@Composable
 private fun TimeZonePickerSheet(
     visible: Boolean,
     timeZoneIds: List<String>,
@@ -1052,6 +892,14 @@ private fun formattedDate(value: String): String {
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
 }
+
+private fun LocalDate.toKlickDate(): KlickDate = KlickDate(
+    year = year,
+    month = monthValue,
+    dayOfMonth = dayOfMonth,
+)
+
+private fun KlickDate.toLocalDate(): LocalDate = LocalDate.of(year, month, dayOfMonth)
 
 @Composable
 private fun zoneOffsetLabel(zoneId: String): String {

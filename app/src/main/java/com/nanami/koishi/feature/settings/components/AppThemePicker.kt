@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.foundation.KlickTextStyle
@@ -43,7 +44,8 @@ fun AppThemePicker(
     amoled: Boolean,
     darkTheme: Boolean,
     onSelect: (AppTheme) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 0.dp,
 ) {
     val themes = remember {
         AppTheme.entries.filterNot { it == AppTheme.MONET && !isDynamicColorAvailable }
@@ -54,15 +56,19 @@ fun AppThemePicker(
             text = stringResource(R.string.settings_app_theme),
             style = KlickTextStyle.LabelMedium,
             muted = true,
-            modifier = Modifier.padding(bottom = 10.dp),
+            modifier = Modifier.padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                bottom = 10.dp,
+            ),
         )
 
         val shadowOffset = KlickTheme.elevation.shadowOffset
 
         LazyRow(
             contentPadding = PaddingValues(
-                start = 2.dp,
-                end = shadowOffset.coerceAtLeast(2.dp),
+                start = horizontalPadding.coerceAtLeast(2.dp),
+                end = maxOf(horizontalPadding, shadowOffset, 2.dp),
                 bottom = shadowOffset,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

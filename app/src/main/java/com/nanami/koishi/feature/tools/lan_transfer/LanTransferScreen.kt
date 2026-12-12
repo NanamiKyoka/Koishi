@@ -55,6 +55,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
+import com.nanami.klickui.components.display.KlickBadge
+import com.nanami.klickui.components.display.KlickBadgeBox
+import com.nanami.klickui.components.display.KlickBadgeTone
 import com.nanami.klickui.components.foundation.KlickDivider
 import com.nanami.klickui.components.display.KlickEmptyState
 import com.nanami.klickui.components.display.KlickIconBadge
@@ -251,6 +254,23 @@ fun LanTransferScreen(
                     onNavigateBack = onBack,
                     navigationDescription = stringResource(R.string.btn_back),
                     actions = {
+                        if (state.selectedFiles.isNotEmpty()) {
+                            KlickBadgeBox(
+                                visible = true,
+                                badge = {
+                                    KlickBadge(
+                                        count = state.selectedFiles.size,
+                                        tone = KlickBadgeTone.Primary
+                                    )
+                                }
+                            ) {
+                                KlickIconButton(
+                                    icon = Icons.Rounded.FolderOpen,
+                                    contentDescription = stringResource(R.string.lan_transfer_edit_items),
+                                    onClick = { editingItems = true }
+                                )
+                            }
+                        }
                         if (state.isScanning) {
                             KlickSurface(
                                 modifier = Modifier.size(40.dp),
@@ -783,15 +803,25 @@ private fun DeviceRow(
                         )
                     )
                 }
-                KlickButton(
-                    text = stringResource(R.string.lan_transfer_send),
-                    variant = KlickButtonVariant.Accent,
-                    accent = KlickAccent.Blue,
-                    leadingIcon = Icons.AutoMirrored.Rounded.Send,
-                    enabled = activeSendDeviceId == null || isActive,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    onClick = onSend
-                )
+                KlickBadgeBox(
+                    visible = selectedFilesCount > 0,
+                    badge = {
+                        KlickBadge(
+                            count = selectedFilesCount,
+                            tone = KlickBadgeTone.Primary
+                        )
+                    }
+                ) {
+                    KlickButton(
+                        text = stringResource(R.string.lan_transfer_send),
+                        variant = KlickButtonVariant.Accent,
+                        accent = KlickAccent.Blue,
+                        leadingIcon = Icons.AutoMirrored.Rounded.Send,
+                        enabled = activeSendDeviceId == null || isActive,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        onClick = onSend
+                    )
+                }
             },
             onClick = onSend
         )
