@@ -19,6 +19,7 @@ import com.nanami.koishi.feature.tools.image_sketch.ImageSketchViewModel
 import com.nanami.koishi.feature.tools.image_stitching.ImageStitchingViewModel
 import com.nanami.koishi.feature.tools.lan_transfer.LanTransferViewModel
 import com.nanami.koishi.feature.tools.meme_maker.MemeMakerViewModel
+import com.nanami.koishi.feature.tools.metal_detector.MetalDetectorViewModel
 import com.nanami.koishi.feature.tools.mini_apps.MiniAppsViewModel
 import com.nanami.koishi.feature.tools.mirage_tank.MirageTankViewModel
 import com.nanami.koishi.feature.tools.noise_meter.NoiseMeterViewModel
@@ -61,6 +62,7 @@ val viewModelModule = module {
     viewModel { NoiseMeterViewModel(get(), get(), get()) }
     viewModel { DeviceInfoViewModel(get(), get()) }
     viewModel { ScreenTestViewModel(get()) }
+    viewModel { MetalDetectorViewModel(get(), get()) }
     viewModel { PostalCodeViewModel(get(), get(), get(), get()) }
     viewModel { QrToolViewModel(get()) }
     viewModel { TodayInHistoryViewModel(get(), get(), get()) }

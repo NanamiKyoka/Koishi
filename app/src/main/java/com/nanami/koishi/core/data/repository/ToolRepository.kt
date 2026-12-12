@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.PermDeviceInformation
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TextFields
@@ -280,6 +281,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_screen_test_name,
                 descriptionRes = R.string.tool_screen_test_desc,
                 icon = Icons.Rounded.Monitor,
+                category = ToolCategory.DEVICE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "metal_detector",
+                nameRes = R.string.tool_metal_detector_name,
+                descriptionRes = R.string.tool_metal_detector_desc,
+                icon = Icons.Rounded.Sensors,
                 category = ToolCategory.DEVICE_APPS,
                 isFavorite = false,
                 hasDot = true

@@ -48,6 +48,8 @@ import com.nanami.koishi.feature.tools.lan_transfer.LanTransferEngine
 import com.nanami.koishi.feature.tools.lan_transfer.LanTransferRoute
 import com.nanami.koishi.feature.tools.lan_transfer.LanTransferShareStore
 import com.nanami.koishi.feature.tools.lan_transfer.LanTransferViewModel
+import com.nanami.koishi.feature.tools.metal_detector.MetalDetectorRoute
+import com.nanami.koishi.feature.tools.metal_detector.MetalDetectorViewModel
 import com.nanami.koishi.feature.tools.mirage_tank.MirageTankRoute
 import com.nanami.koishi.feature.tools.mirage_tank.MirageTankViewModel
 import com.nanami.koishi.feature.tools.mini_apps.MiniAppsRoute
@@ -207,6 +209,7 @@ fun KoishiNavHost(
                             "noise_meter" -> navController.safeNavigate(NoiseMeterRoute)
                             "device_info" -> navController.safeNavigate(DeviceInfoRoute)
                             "screen_test" -> navController.safeNavigate(ScreenTestRoute)
+                            "metal_detector" -> navController.safeNavigate(MetalDetectorRoute)
                         }
                     }
                 )
@@ -484,6 +487,14 @@ fun KoishiNavHost(
                 val screenTestViewModel: ScreenTestViewModel = koinViewModel()
                 ScreenTestRoute(
                     viewModel = screenTestViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<MetalDetectorRoute> { backStackEntry ->
+                val metalDetectorViewModel: MetalDetectorViewModel = koinViewModel()
+                MetalDetectorRoute(
+                    viewModel = metalDetectorViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }

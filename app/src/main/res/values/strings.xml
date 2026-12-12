@@ -1908,4 +1908,38 @@
     <string name="screen_test_grid_style_dark">深色网格与对角线</string>
     <string name="screen_test_grid_style_light">浅色网格与对角线</string>
     <string name="screen_test_grid_style_edge_only">纯边缘 1px 标尺</string>
+
+    <!-- Metal Detector -->
+    <string name="tool_metal_detector_name">金属探测</string>
+    <string name="tool_metal_detector_desc">实时监测三轴磁场强度、波形变化并支持阈值告警</string>
+    <string name="metal_detector_unit_ut">μT</string>
+    <string name="metal_detector_status_normal">正常环境</string>
+    <string name="metal_detector_status_elevated">检测到磁场异常</string>
+    <string name="metal_detector_status_alert">强磁场告警</string>
+    <string name="metal_detector_status_paused">已暂停</string>
+    <string name="metal_detector_status_waiting">等待数据</string>
+    <string name="metal_detector_threshold_badge">阈值 ≥ %1$d μT</string>
+    <string name="metal_detector_threshold_line_label">告警 %1$d μT</string>
+    <string name="metal_detector_waveform_title">实时波形</string>
+    <string name="metal_detector_waveform_samples">%1$d / %2$d 点</string>
+    <string name="metal_detector_stat_min">最小值</string>
+    <string name="metal_detector_stat_avg">平均值</string>
+    <string name="metal_detector_stat_peak">峰值</string>
+    <string name="metal_detector_axes_title">三轴磁场分量</string>
+    <string name="metal_detector_axis_x">X 轴</string>
+    <string name="metal_detector_axis_y">Y 轴</string>
+    <string name="metal_detector_axis_z">Z 轴</string>
+    <string name="metal_detector_pause">暂停</string>
+    <string name="metal_detector_resume">继续</string>
+    <string name="metal_detector_reset_peak">重置峰值</string>
+    <string name="metal_detector_threshold_label">告警阈值</string>
+    <string name="metal_detector_vibration_title">超阈值震动提醒</string>
+    <string name="metal_detector_vibration_desc">磁场强度达到告警阈值时触发短震动</string>
+    <string name="metal_detector_error_no_sensor_title">无磁力计传感器</string>
+    <string name="metal_detector_error_no_sensor_desc">当前设备未检测到磁力计硬件，无法进行磁场探测</string>
+    <string name="metal_detector_error_register_title">传感器启动失败</string>
+    <string name="metal_detector_error_register_desc">无法注册磁力计监听，请检查系统状态后重试</string>
+    <string name="metal_detector_error_timeout_title">传感器响应超时</string>
+    <string name="metal_detector_error_timeout_desc">启动后 3 秒内未收到磁力计数据，请重试</string>
+    <string name="metal_detector_retry">重试</string>
 </resources>

@@ -1907,5 +1907,39 @@
     <string name="screen_test_grid_style_dark">Dark Grid &amp; Diagonals</string>
     <string name="screen_test_grid_style_light">Light Grid &amp; Diagonals</string>
     <string name="screen_test_grid_style_edge_only">1px Edge Ruler Only</string>
+
+    <!-- Metal Detector -->
+    <string name="tool_metal_detector_name">Metal Detector</string>
+    <string name="tool_metal_detector_desc">Monitor 3-axis magnetic flux density, live waveform, and threshold alerts</string>
+    <string name="metal_detector_unit_ut">μT</string>
+    <string name="metal_detector_status_normal">Normal</string>
+    <string name="metal_detector_status_elevated">Anomaly Detected</string>
+    <string name="metal_detector_status_alert">Strong Field Alert</string>
+    <string name="metal_detector_status_paused">Paused</string>
+    <string name="metal_detector_status_waiting">Waiting</string>
+    <string name="metal_detector_threshold_badge">Alert ≥ %1$d μT</string>
+    <string name="metal_detector_threshold_line_label">Alert %1$d μT</string>
+    <string name="metal_detector_waveform_title">Live Waveform</string>
+    <string name="metal_detector_waveform_samples">%1$d / %2$d pts</string>
+    <string name="metal_detector_stat_min">Minimum</string>
+    <string name="metal_detector_stat_avg">Average</string>
+    <string name="metal_detector_stat_peak">Peak</string>
+    <string name="metal_detector_axes_title">3-Axis Components</string>
+    <string name="metal_detector_axis_x">X-Axis</string>
+    <string name="metal_detector_axis_y">Y-Axis</string>
+    <string name="metal_detector_axis_z">Z-Axis</string>
+    <string name="metal_detector_pause">Pause</string>
+    <string name="metal_detector_resume">Resume</string>
+    <string name="metal_detector_reset_peak">Reset Peak</string>
+    <string name="metal_detector_threshold_label">Alert Threshold</string>
+    <string name="metal_detector_vibration_title">Alert Vibration</string>
+    <string name="metal_detector_vibration_desc">Vibrate briefly when magnetic field exceeds the threshold</string>
+    <string name="metal_detector_error_no_sensor_title">No Magnetometer</string>
+    <string name="metal_detector_error_no_sensor_desc">This device does not have a magnetometer sensor</string>
+    <string name="metal_detector_error_register_title">Sensor Start Failed</string>
+    <string name="metal_detector_error_register_desc">Could not register magnetometer listener</string>
+    <string name="metal_detector_error_timeout_title">Sensor Timeout</string>
+    <string name="metal_detector_error_timeout_desc">No magnetometer data received within 3 seconds</string>
+    <string name="metal_detector_retry">Retry</string>
 </resources>
 

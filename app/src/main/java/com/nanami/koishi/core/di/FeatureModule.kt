@@ -26,6 +26,7 @@ import com.nanami.koishi.feature.tools.lan_transfer.LanTransferEngine
 import com.nanami.koishi.feature.tools.lan_transfer.engine.settings.LanTransferSettingsRepository
 import com.nanami.koishi.feature.tools.meme_maker.data.MemeLocalStickerRepository
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetRepository
+import com.nanami.koishi.feature.tools.metal_detector.engine.MagneticFieldEngine
 import com.nanami.koishi.feature.tools.mini_apps.engine.MiniAppStore
 import com.nanami.koishi.feature.tools.noise_meter.engine.NoiseMeterEngine
 import com.nanami.koishi.feature.tools.spirit_level.engine.SpiritLevelEngine
@@ -73,6 +74,7 @@ val featureModule = module {
     single { NoiseMeterRepository(get()) }
     single { DeviceInfoCollector(get()) }
     single<ScreenDisplayInfoProvider> { AndroidScreenDisplayInfoProvider(get()) }
+    single { MagneticFieldEngine() }
 
     single { PostalSettingsRepository(get()) }
     single { PostalDatasetRepository(get()) }

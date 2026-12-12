@@ -180,3 +180,6 @@ data object DeviceInfoRoute
 
 @Serializable
 data object ScreenTestRoute
+
+@Serializable
+data object MetalDetectorRoute
