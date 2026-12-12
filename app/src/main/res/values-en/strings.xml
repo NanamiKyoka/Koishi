@@ -1941,5 +1941,56 @@
     <string name="metal_detector_error_timeout_title">Sensor Timeout</string>
     <string name="metal_detector_error_timeout_desc">No magnetometer data received within 3 seconds</string>
     <string name="metal_detector_retry">Retry</string>
+
+    <!-- App Manager -->
+    <string name="tool_app_manager_name">App Manager</string>
+    <string name="tool_app_manager_desc">Inspect installed apps, signature digests, permissions, and export APKs</string>
+    <string name="app_manager_refresh">Refresh</string>
+    <string name="app_manager_search_placeholder">Search app or package name</string>
+    <string name="app_manager_filter_user">User</string>
+    <string name="app_manager_filter_system">System</string>
+    <string name="app_manager_filter_all">All</string>
+    <string name="app_manager_sort_name">Name</string>
+    <string name="app_manager_sort_size">APK Size</string>
+    <string name="app_manager_sort_updated">Last Updated</string>
+    <string name="app_manager_sort_installed">First Installed</string>
+    <string name="app_manager_count_format">%1$d apps</string>
+    <string name="app_manager_badge_split">Split</string>
+    <string name="app_manager_badge_split_count">Split · %1$d</string>
+    <string name="app_manager_type_user">User App</string>
+    <string name="app_manager_type_system">System App</string>
+    <string name="app_manager_empty_title">No Matching Apps</string>
+    <string name="app_manager_empty_desc">Try another keyword or filter</string>
+    <string name="app_manager_action_launch">Launch</string>
+    <string name="app_manager_action_system_info">App Info</string>
+    <string name="app_manager_action_export_apk">Extract APK</string>
+    <string name="app_manager_action_export_split">Export Split ZIP</string>
+    <string name="app_manager_action_share_apk">Share</string>
+    <string name="app_manager_action_uninstall">Uninstall</string>
+    <string name="app_manager_detail_info_title">App Details</string>
+    <string name="app_manager_detail_package">Package</string>
+    <string name="app_manager_detail_version">Version</string>
+    <string name="app_manager_detail_sdk">SDK</string>
+    <string name="app_manager_detail_size">APK Size</string>
+    <string name="app_manager_detail_first_install">First Installed</string>
+    <string name="app_manager_detail_last_update">Last Updated</string>
+    <string name="app_manager_detail_source_dir">Install Path</string>
+    <string name="app_manager_detail_sha1">Signature SHA-1</string>
+    <string name="app_manager_detail_sha256">Signature SHA-256</string>
+    <string name="app_manager_permissions_title">Requested Permissions</string>
+    <string name="app_manager_permissions_empty">No permissions requested</string>
+    <string name="app_manager_loading_value">Loading…</string>
+    <string name="app_manager_unavailable">Unavailable</string>
+    <string name="app_manager_exporting">Exporting…</string>
+    <string name="app_manager_preparing_share">Preparing…</string>
+    <string name="app_manager_export_success">Exported to %1$s</string>
+    <string name="app_manager_export_failed">Export failed</string>
+    <string name="app_manager_share_failed">Unable to share package</string>
+    <string name="app_manager_share_chooser_title">Share Package</string>
+    <string name="app_manager_copied">Copied to clipboard</string>
+    <string name="app_manager_launch_failed">Unable to launch app</string>
+    <string name="app_manager_open_settings_failed">Unable to open system app info</string>
+    <string name="app_manager_uninstall_failed">Unable to start uninstall</string>
+    <string name="app_manager_storage_permission_denied">Storage permission is required to save to Downloads</string>
 </resources>
 

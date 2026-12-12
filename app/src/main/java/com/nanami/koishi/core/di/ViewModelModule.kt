@@ -3,6 +3,7 @@ package com.nanami.koishi.core.di
 import com.nanami.koishi.feature.home.HomeViewModel
 import com.nanami.koishi.feature.home.poetry.PoetryViewModel
 import com.nanami.koishi.feature.settings.SettingsViewModel
+import com.nanami.koishi.feature.tools.app_manager.AppManagerViewModel
 import com.nanami.koishi.feature.tools.bili_cover.BiliCoverViewModel
 import com.nanami.koishi.feature.tools.bmi_calculator.BmiCalculatorViewModel
 import com.nanami.koishi.feature.tools.color_picker.ColorPickerViewModel
@@ -63,6 +64,7 @@ val viewModelModule = module {
     viewModel { DeviceInfoViewModel(get(), get()) }
     viewModel { ScreenTestViewModel(get()) }
     viewModel { MetalDetectorViewModel(get(), get()) }
+    viewModel { AppManagerViewModel(get()) }
     viewModel { PostalCodeViewModel(get(), get(), get(), get()) }
     viewModel { QrToolViewModel(get()) }
     viewModel { TodayInHistoryViewModel(get(), get(), get()) }

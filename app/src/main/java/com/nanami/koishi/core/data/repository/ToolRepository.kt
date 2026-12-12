@@ -2,6 +2,7 @@ package com.nanami.koishi.core.data.repository
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.BrandingWatermark
+import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -290,6 +291,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_metal_detector_name,
                 descriptionRes = R.string.tool_metal_detector_desc,
                 icon = Icons.Rounded.Sensors,
+                category = ToolCategory.DEVICE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "app_manager",
+                nameRes = R.string.tool_app_manager_name,
+                descriptionRes = R.string.tool_app_manager_desc,
+                icon = Icons.Rounded.Android,
                 category = ToolCategory.DEVICE_APPS,
                 isFavorite = false,
                 hasDot = true

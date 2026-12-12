@@ -172,6 +172,7 @@ class RepositoryCrudTest {
             Triple("device_info", ToolCategory.DEVICE_APPS, true),
             Triple("screen_test", ToolCategory.DEVICE_APPS, true),
             Triple("metal_detector", ToolCategory.DEVICE_APPS, true),
+            Triple("app_manager", ToolCategory.DEVICE_APPS, true),
             Triple("today_in_history", ToolCategory.LIFE, true),
             Triple("decision_maker", ToolCategory.LIFE, true),
             Triple("ruler", ToolCategory.LIFE, true),

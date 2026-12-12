@@ -183,3 +183,6 @@ data object ScreenTestRoute
 
 @Serializable
 data object MetalDetectorRoute
+
+@Serializable
+data object AppManagerRoute

@@ -26,6 +26,8 @@ import com.nanami.koishi.feature.home.HomeRoute
 import com.nanami.koishi.feature.home.HomeViewModel
 import com.nanami.koishi.feature.home.poetry.PoetryViewModel
 import com.nanami.koishi.feature.settings.SettingsViewModel
+import com.nanami.koishi.feature.tools.app_manager.AppManagerRoute
+import com.nanami.koishi.feature.tools.app_manager.AppManagerViewModel
 import com.nanami.koishi.feature.tools.compass.CompassRoute
 import com.nanami.koishi.feature.tools.compass.CompassViewModel
 import com.nanami.koishi.feature.tools.spirit_level.SpiritLevelRoute
@@ -210,6 +212,7 @@ fun KoishiNavHost(
                             "device_info" -> navController.safeNavigate(DeviceInfoRoute)
                             "screen_test" -> navController.safeNavigate(ScreenTestRoute)
                             "metal_detector" -> navController.safeNavigate(MetalDetectorRoute)
+                            "app_manager" -> navController.safeNavigate(AppManagerRoute)
                         }
                     }
                 )
@@ -495,6 +498,14 @@ fun KoishiNavHost(
                 val metalDetectorViewModel: MetalDetectorViewModel = koinViewModel()
                 MetalDetectorRoute(
                     viewModel = metalDetectorViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<AppManagerRoute> { backStackEntry ->
+                val appManagerViewModel: AppManagerViewModel = koinViewModel()
+                AppManagerRoute(
+                    viewModel = appManagerViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }
