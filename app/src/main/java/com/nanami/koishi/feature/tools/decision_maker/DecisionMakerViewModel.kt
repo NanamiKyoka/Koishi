@@ -12,6 +12,7 @@ import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinTextSanitizer
 import com.nanami.koishi.feature.tools.decision_maker.dice.DiceFaceSanitizer
 import com.nanami.koishi.feature.tools.decision_maker.dice.DicePhysicsEngine
+import com.nanami.koishi.feature.tools.decision_maker.dice.DicePoint
 import com.nanami.koishi.feature.tools.decision_maker.dice.DiceRollRecord
 import com.nanami.koishi.feature.tools.decision_maker.dice.DiceTheme
 import com.nanami.koishi.feature.tools.decision_maker.dice.DiceType
@@ -145,6 +146,21 @@ class DecisionMakerViewModel(
             is DecisionMakerUiEvent.OnSelectDiceTheme -> selectDiceTheme(event.theme)
             is DecisionMakerUiEvent.OnDiceTapRoll -> launchDiceRoll(DICE_DEFAULT_POWER)
             is DecisionMakerUiEvent.OnDiceShakeRoll -> launchDiceRoll(DICE_SHAKE_POWER)
+            is DecisionMakerUiEvent.OnDiceFlingRoll -> launchDiceRoll(
+                chargePower = event.power,
+                throwVelocity = DicePoint(event.velocityX, event.velocityY)
+            )
+            is DecisionMakerUiEvent.OnToggleDiceLock -> toggleDiceLock(event.index)
+            is DecisionMakerUiEvent.OnUpdateDicePositions -> updateDicePositions(
+                positions = event.positions,
+                angles = event.angles
+            )
+            is DecisionMakerUiEvent.OnUpdateDiceStageMetrics -> updateDiceStageMetrics(
+                wallMarginX = event.wallMarginX,
+                wallMarginY = event.wallMarginY,
+                minSeparation = event.minSeparation,
+                aspectRatio = event.aspectRatio
+            )
             is DecisionMakerUiEvent.OnStartDiceCharge -> startDiceCharge()
             is DecisionMakerUiEvent.OnReleaseDiceCharge -> releaseDiceCharge()
             is DecisionMakerUiEvent.OnCancelDiceCharge -> cancelDiceCharge()
@@ -500,7 +516,10 @@ class DecisionMakerViewModel(
                 diceState = it.diceState.copy(
                     isCharging = false,
                     chargeProgress = 0f,
-                    currentPlan = null
+                    currentPlan = null,
+                    lockedIndices = emptySet(),
+                    dicePositions = emptyList(),
+                    diceAngles = emptyList()
                 )
             )
         }
@@ -720,12 +739,16 @@ class DecisionMakerViewModel(
     private fun selectDiceType(type: DiceType) {
         val state = _uiState.value
         if (state.isBusy || state.diceState.isCharging) return
+        val changed = state.diceState.type != type
         _uiState.update {
             it.copy(
-                phase = if (it.mode == DecisionMode.DICE) DecisionPhase.IDLE else it.phase,
+                phase = if (it.mode == DecisionMode.DICE && changed) DecisionPhase.IDLE else it.phase,
                 diceState = it.diceState.copy(
                     type = type,
-                    currentPlan = if (it.diceState.type != type) null else it.diceState.currentPlan
+                    currentPlan = if (changed) null else it.diceState.currentPlan,
+                    lockedIndices = if (changed) emptySet() else it.diceState.lockedIndices,
+                    dicePositions = if (changed) emptyList() else it.diceState.dicePositions,
+                    diceAngles = if (changed) emptyList() else it.diceState.diceAngles
                 )
             )
         }
@@ -736,12 +759,16 @@ class DecisionMakerViewModel(
         val state = _uiState.value
         if (state.isBusy || state.diceState.isCharging) return
         val clamped = DicePhysicsEngine.clampCount(count)
+        val changed = state.diceState.count != clamped
         _uiState.update {
             it.copy(
-                phase = if (it.mode == DecisionMode.DICE) DecisionPhase.IDLE else it.phase,
+                phase = if (it.mode == DecisionMode.DICE && changed) DecisionPhase.IDLE else it.phase,
                 diceState = it.diceState.copy(
                     count = clamped,
-                    currentPlan = if (it.diceState.count != clamped) null else it.diceState.currentPlan
+                    currentPlan = if (changed) null else it.diceState.currentPlan,
+                    lockedIndices = if (changed) emptySet() else it.diceState.lockedIndices,
+                    dicePositions = if (changed) emptyList() else it.diceState.dicePositions,
+                    diceAngles = if (changed) emptyList() else it.diceState.diceAngles
                 )
             )
         }
@@ -759,10 +786,9 @@ class DecisionMakerViewModel(
         diceChargeJob?.cancel()
         _uiState.update {
             it.copy(
-                phase = DecisionPhase.IDLE,
                 diceState = it.diceState.copy(
                     isCharging = true,
-                    chargeProgress = 0f
+                    chargeProgress = DICE_CHARGE_START_PROGRESS
                 )
             )
         }
@@ -771,14 +797,16 @@ class DecisionMakerViewModel(
             while (isActive) {
                 delay(DICE_CHARGE_TICK_MS)
                 elapsedMs += DICE_CHARGE_TICK_MS
-                val progress = (elapsedMs.toFloat() / DICE_CHARGE_FULL_MS).coerceIn(0f, 1f)
+                val progress = DICE_CHARGE_START_PROGRESS +
+                    (1f - DICE_CHARGE_START_PROGRESS) * (elapsedMs.toFloat() / DICE_CHARGE_FULL_MS)
+                val clamped = progress.coerceIn(0f, 1f)
                 _uiState.update { current ->
                     if (!current.diceState.isCharging) return@update current
                     current.copy(
-                        diceState = current.diceState.copy(chargeProgress = progress)
+                        diceState = current.diceState.copy(chargeProgress = clamped)
                     )
                 }
-                if (progress >= 1f) break
+                if (clamped >= 1f) break
             }
         }
     }
@@ -803,7 +831,83 @@ class DecisionMakerViewModel(
         }
     }
 
-    private fun launchDiceRoll(chargePower: Float) {
+    private fun toggleDiceLock(index: Int) {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.DICE || state.isBusy || state.diceState.isCharging) return
+        if (state.diceState.currentPlan == null) return
+        if (index !in 0 until state.diceState.count) return
+        _uiState.update { current ->
+            val currentLocks = current.diceState.lockedIndices
+            val nextLocks = if (index in currentLocks) {
+                currentLocks - index
+            } else {
+                currentLocks + index
+            }
+            current.copy(
+                diceState = current.diceState.copy(lockedIndices = nextLocks)
+            )
+        }
+    }
+
+    private fun updateDicePositions(positions: List<DicePoint>, angles: List<Float>) {
+        val state = _uiState.value
+        if (state.isBusy) return
+        if (positions.size != state.diceState.count || angles.size != state.diceState.count) return
+        _uiState.update { current ->
+            val existingPlan = current.diceState.currentPlan
+            val updatedPlan = if (existingPlan != null && existingPlan.dice.size == positions.size) {
+                existingPlan.copy(
+                    dice = existingPlan.dice.mapIndexed { idx, motion ->
+                        motion.copy(
+                            targetSlot = positions[idx],
+                            restingAngleDeg = angles[idx]
+                        )
+                    }
+                )
+            } else {
+                existingPlan
+            }
+            current.copy(
+                diceState = current.diceState.copy(
+                    currentPlan = updatedPlan,
+                    dicePositions = positions,
+                    diceAngles = angles
+                )
+            )
+        }
+    }
+
+    private fun updateDiceStageMetrics(
+        wallMarginX: Float,
+        wallMarginY: Float,
+        minSeparation: Float,
+        aspectRatio: Float
+    ) {
+        _uiState.update { current ->
+            val ds = current.diceState
+            if (
+                ds.stageWallMarginX == wallMarginX &&
+                ds.stageWallMarginY == wallMarginY &&
+                ds.stageMinSeparation == minSeparation &&
+                ds.stageAspectRatio == aspectRatio
+            ) {
+                return@update current
+            }
+            current.copy(
+                diceState = ds.copy(
+                    stageWallMarginX = wallMarginX,
+                    stageWallMarginY = wallMarginY,
+                    stageMinSeparation = minSeparation,
+                    stageAspectRatio = aspectRatio
+                )
+            )
+        }
+    }
+
+    private fun launchDiceRoll(
+        chargePower: Float,
+        throwVelocity: DicePoint? = null
+    ) {
         val state = _uiState.value
         if (state.mode != DecisionMode.DICE || state.isBusy) return
         diceChargeJob?.cancel()
@@ -814,11 +918,28 @@ class DecisionMakerViewModel(
         } else {
             emptyList()
         }
+        val existingPlan = diceState.currentPlan?.takeIf {
+            it.type == diceState.type && it.dice.size == diceState.count
+        }
+        val effectiveLocked = DicePhysicsEngine.resolveEffectiveLockedIndices(
+            count = diceState.count,
+            lockedIndices = diceState.lockedIndices,
+            hasExistingRoll = existingPlan != null
+        )
         val plan = DicePhysicsEngine.planRoll(
             type = diceState.type,
             count = diceState.count,
             chargePower = chargePower,
-            customFaces = resolvedFaces
+            customFaces = resolvedFaces,
+            existingDice = existingPlan?.dice,
+            lockedIndices = effectiveLocked,
+            initialPositions = diceState.dicePositions.takeIf { it.size == diceState.count },
+            initialAngles = diceState.diceAngles.takeIf { it.size == diceState.count },
+            throwVelocity = throwVelocity,
+            wallMarginX = diceState.stageWallMarginX,
+            wallMarginY = diceState.stageWallMarginY,
+            minSeparation = diceState.stageMinSeparation,
+            aspectRatio = diceState.stageAspectRatio
         )
         animationToken++
         _uiState.update {
@@ -829,6 +950,9 @@ class DecisionMakerViewModel(
                     isCharging = false,
                     chargeProgress = 0f,
                     currentPlan = plan,
+                    lockedIndices = effectiveLocked,
+                    dicePositions = plan.dice.map { die -> die.targetSlot },
+                    diceAngles = plan.dice.map { die -> die.restingAngleDeg },
                     rollToken = animationToken
                 )
             )
@@ -869,7 +993,8 @@ class DecisionMakerViewModel(
                 diceState = state.diceState.copy(
                     customFaces = normalized,
                     showCustomFacesDialog = false,
-                    currentPlan = if (resetPlan) null else state.diceState.currentPlan
+                    currentPlan = if (resetPlan) null else state.diceState.currentPlan,
+                    lockedIndices = if (resetPlan) emptySet() else state.diceState.lockedIndices
                 )
             )
         }
@@ -955,7 +1080,8 @@ class DecisionMakerViewModel(
         const val COIN_CHARGE_TICK_MS = 24L
         const val COIN_CHARGE_FULL_MS = 1150L
         const val DICE_CHARGE_TICK_MS = 24L
-        const val DICE_CHARGE_FULL_MS = 950L
+        const val DICE_CHARGE_FULL_MS = 1320L
+        const val DICE_CHARGE_START_PROGRESS = 0.06f
         const val DICE_DEFAULT_POWER = 0.50f
         const val DICE_SHAKE_POWER = 0.78f
     }

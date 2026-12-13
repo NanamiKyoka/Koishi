@@ -6,8 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
@@ -51,8 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nanami.klickui.components.controls.KlickButton
-import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.controls.KlickChip
 import com.nanami.klickui.components.controls.KlickIconButton
 import com.nanami.klickui.components.controls.KlickTextField
@@ -69,14 +64,13 @@ import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerUiEvent
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerUiState
+import com.nanami.koishi.feature.tools.decision_maker.components.DecisionHoldChargeButton
 import com.nanami.koishi.feature.tools.decision_maker.components.drawStageDotGrid
 import com.nanami.koishi.feature.tools.decision_maker.components.performClockTickHaptic
 import com.nanami.koishi.feature.tools.decision_maker.components.performConfirmHaptic
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 @Composable
 fun CoinPanel(
@@ -578,38 +572,6 @@ private fun CoinActionBar(
     onEvent: (DecisionMakerUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val buttonInteraction = remember { MutableInteractionSource() }
-    val longPressFired = remember { mutableStateOf(false) }
-    val isFlippingState = rememberUpdatedState(isFlipping)
-
-    LaunchedEffect(buttonInteraction) {
-        var holdJob: Job? = null
-        buttonInteraction.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> {
-                    longPressFired.value = false
-                    holdJob?.cancel()
-                    if (!isFlippingState.value) {
-                        holdJob = launch {
-                            delay(180L)
-                            longPressFired.value = true
-                            onEvent(DecisionMakerUiEvent.OnStartCoinCharge)
-                        }
-                    }
-                }
-
-                is PressInteraction.Release,
-                is PressInteraction.Cancel -> {
-                    holdJob?.cancel()
-                    holdJob = null
-                    if (longPressFired.value) {
-                        onEvent(DecisionMakerUiEvent.OnReleaseCoinCharge)
-                    }
-                }
-            }
-        }
-    }
-
     val buttonText = when {
         isCharging -> stringResource(
             R.string.decision_coin_action_release,
@@ -621,21 +583,16 @@ private fun CoinActionBar(
     }
 
     Box(modifier = modifier) {
-        KlickButton(
+        DecisionHoldChargeButton(
             text = buttonText,
-            variant = if (isCharging) KlickButtonVariant.Accent else KlickButtonVariant.Primary,
-            accent = if (isCharging) coinPowerTierAccent(chargeTier) else KlickAccent.Primary,
-            leadingIcon = Icons.Rounded.AutoAwesome,
+            isCharging = isCharging,
             loading = isFlipping,
             enabled = !isFlipping,
-            interactionSource = buttonInteraction,
-            onClick = {
-                if (longPressFired.value) {
-                    longPressFired.value = false
-                } else {
-                    onEvent(DecisionMakerUiEvent.OnCoinTapFlip)
-                }
-            },
+            chargeAccent = coinPowerTierAccent(chargeTier),
+            onTap = { onEvent(DecisionMakerUiEvent.OnCoinTapFlip) },
+            onStartCharge = { onEvent(DecisionMakerUiEvent.OnStartCoinCharge) },
+            onReleaseCharge = { onEvent(DecisionMakerUiEvent.OnReleaseCoinCharge) },
+            onCancelCharge = { onEvent(DecisionMakerUiEvent.OnCancelCoinCharge) },
             modifier = Modifier.fillMaxWidth()
         )
     }

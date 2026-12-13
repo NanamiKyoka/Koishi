@@ -65,6 +65,26 @@ data class DiceBounceKeyframe(
     val scale: Float
 )
 
+data class DiceBodyState(
+    val x: Float,
+    val y: Float,
+    val vx: Float = 0f,
+    val vy: Float = 0f,
+    val rotationDeg: Float = 0f,
+    val angularVelocityDeg: Float = 0f
+)
+
+data class DiceDragStepResult(
+    val bodies: List<DiceBodyState>,
+    val collidedIndices: Set<Int>
+)
+
+data class DiceIdleStepResult(
+    val bodies: List<DiceBodyState>,
+    val isSettled: Boolean,
+    val collidedIndices: Set<Int>
+)
+
 data class DiceDieMotion(
     val index: Int,
     val value: Int,
@@ -76,7 +96,10 @@ data class DiceDieMotion(
     val peakLiftFactor: Float,
     val bounceKeyframes: List<DiceBounceKeyframe>,
     val delayFraction: Float,
-    val durationMs: Int
+    val durationMs: Int,
+    val startAngleDeg: Float = 0f,
+    val locked: Boolean = false,
+    val trajectory: List<DicePoint> = emptyList()
 )
 
 data class DiceFrameState(

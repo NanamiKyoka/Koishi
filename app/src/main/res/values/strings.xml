@@ -770,7 +770,7 @@
     <string name="decision_help_p3">不放回与重抽：开启「不放回」后已抽选项不会重复，抽完可一键重置签池。</string>
     <string name="decision_help_p4">主题管理：支持增删主题、调整权重（1~10）、批量粘贴及 JSON 导入导出。</string>
     <string name="decision_help_p5">抛硬币：点击或摇一摇以标准力度抛起，长按蓄力可切换轻抛/标准/高抛三档力度，支持自定义正反面与材质风格。</string>
-    <string name="decision_help_p6">掷骰子：支持 D4~D20 多面体与自定义 6 面文字骰、1~6 颗投掷与 4 套主题；点击、长按摇蛊或摇一摇投掷，自动判定特殊牌型并保留最近 20 条记录。</string>
+    <string name="decision_help_p6">掷骰子：支持 D4~D20 多面体与自定义 6 面文字骰、1~6 颗投掷与 4 套主题；轻点、长按蓄力、空白处甩投或摇一摇投掷，可盘内拖动骰子碰撞并轻点锁定单颗点数，自动判定特殊牌型并保留最近 20 条记录。</string>
     <string name="decision_coin_capsule_hint">点击抛起 · 长按蓄力 · 摇一摇</string>
     <string name="decision_coin_capsule_charging">蓄力中 · %1$s</string>
     <string name="decision_coin_capsule_flipping">抛掷中…</string>
@@ -819,11 +819,10 @@
     <string name="decision_dice_theme_crimson">绯红</string>
     <string name="decision_dice_count_label">投掷数量</string>
     <string name="decision_dice_unit">颗</string>
-    <string name="decision_dice_capsule_hint">点击 · 长按摇蛊 · 摇一摇</string>
+    <string name="decision_dice_capsule_hint">轻点 · 甩投 · 拖动或点骰锁定</string>
     <string name="decision_dice_capsule_charging">摇蛊蓄力中 · 松手投掷</string>
     <string name="decision_dice_capsule_rolling">骰子滚动中…</string>
-    <string name="decision_dice_capsule_result_total">总点数 %1$d</string>
-    <string name="decision_dice_capsule_result_custom">已落定 · %1$d 颗</string>
+    <string name="decision_dice_capsule_locked">已锁定 %1$d 颗</string>
     <string name="decision_dice_charge_percent">蓄力 %1$d%%</string>
     <string name="decision_dice_combo_nat_20">大成功 (NAT 20)</string>
     <string name="decision_dice_combo_nat_1">大失败 (NAT 1)</string>

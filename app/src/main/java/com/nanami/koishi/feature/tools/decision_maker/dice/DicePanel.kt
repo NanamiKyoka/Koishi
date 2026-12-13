@@ -4,8 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,13 +32,13 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -79,12 +77,12 @@ import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerUiEvent
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerUiState
 import com.nanami.koishi.feature.tools.decision_maker.DiceUiState
+import com.nanami.koishi.feature.tools.decision_maker.components.DecisionHoldChargeButton
 import com.nanami.koishi.feature.tools.decision_maker.components.drawStageDotGrid
 import com.nanami.koishi.feature.tools.decision_maker.components.performClockTickHaptic
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionTopic
 import com.nanami.koishi.feature.tools.decision_maker.engine.playableOptions
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -176,10 +174,23 @@ fun DicePanel(
                     phase = state.phase,
                     rollPlan = diceState.currentPlan,
                     rollToken = diceState.rollToken,
+                    lockedIndices = diceState.lockedIndices,
+                    dicePositions = diceState.dicePositions,
+                    diceAngles = diceState.diceAngles,
                     isCharging = diceState.isCharging,
                     chargeProgress = diceState.chargeProgress,
                     hapticsEnabled = state.hapticsEnabled,
                     onTapRoll = { onEvent(DecisionMakerUiEvent.OnDiceTapRoll) },
+                    onFlingRoll = { vx, vy, power ->
+                        onEvent(DecisionMakerUiEvent.OnDiceFlingRoll(vx, vy, power))
+                    },
+                    onToggleLock = { onEvent(DecisionMakerUiEvent.OnToggleDiceLock(it)) },
+                    onUpdateDicePositions = { pos, ang ->
+                        onEvent(DecisionMakerUiEvent.OnUpdateDicePositions(pos, ang))
+                    },
+                    onStageMetricsChanged = { mx, my, sep, ar ->
+                        onEvent(DecisionMakerUiEvent.OnUpdateDiceStageMetrics(mx, my, sep, ar))
+                    },
                     onStartCharge = { onEvent(DecisionMakerUiEvent.OnStartDiceCharge) },
                     onReleaseCharge = { onEvent(DecisionMakerUiEvent.OnReleaseDiceCharge) },
                     onCancelCharge = { onEvent(DecisionMakerUiEvent.OnCancelDiceCharge) },
@@ -196,53 +207,52 @@ fun DicePanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val activePlan = diceState.currentPlan
-                    when {
-                        diceState.isCharging -> KlickStatusBadge(
-                            text = stringResource(R.string.decision_dice_capsule_charging),
-                            accent = KlickAccent.Yellow,
-                            showDot = true
-                        )
+                    val lockedCount = diceState.lockedIndices.count { it in 0 until diceState.count }
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        when {
+                            diceState.isCharging -> KlickStatusBadge(
+                                text = stringResource(R.string.decision_dice_capsule_charging),
+                                accent = KlickAccent.Yellow,
+                                showDot = true
+                            )
 
-                        state.phase == DecisionPhase.ROLLING -> KlickStatusBadge(
-                            text = stringResource(R.string.decision_dice_capsule_rolling),
-                            accent = KlickAccent.Yellow,
-                            showDot = true
-                        )
+                            state.phase == DecisionPhase.ROLLING -> KlickStatusBadge(
+                                text = stringResource(R.string.decision_dice_capsule_rolling),
+                                accent = KlickAccent.Yellow,
+                                showDot = true
+                            )
 
-                        state.hasResult && activePlan != null -> {
-                            val combo = activePlan.combo
-                            if (combo != null && activePlan.type.isNumeric) {
-                                KlickStatusBadge(
-                                    text = diceComboLabel(combo),
-                                    accent = diceComboAccent(combo),
-                                    showDot = true
-                                )
-                            } else if (activePlan.type.isNumeric) {
-                                KlickStatusBadge(
-                                    text = stringResource(
-                                        R.string.decision_dice_capsule_result_total,
-                                        activePlan.total
-                                    ),
-                                    accent = KlickAccent.Yellow,
-                                    showDot = true
-                                )
-                            } else {
-                                KlickStatusBadge(
-                                    text = stringResource(
-                                        R.string.decision_dice_capsule_result_custom,
-                                        activePlan.dice.size
-                                    ),
-                                    accent = KlickAccent.Mint,
-                                    showDot = true
-                                )
+                            state.hasResult && activePlan != null -> {
+                                val combo = activePlan.combo
+                                if (combo != null && activePlan.type.isNumeric) {
+                                    KlickStatusBadge(
+                                        text = diceComboLabel(combo),
+                                        accent = diceComboAccent(combo),
+                                        showDot = true
+                                    )
+                                }
+                                if (lockedCount > 0) {
+                                    KlickStatusBadge(
+                                        text = stringResource(
+                                            R.string.decision_dice_capsule_locked,
+                                            lockedCount
+                                        ),
+                                        accent = KlickAccent.Blue,
+                                        leadingIcon = Icons.Rounded.Lock
+                                    )
+                                }
                             }
-                        }
 
-                        else -> KlickStatusBadge(
-                            text = stringResource(R.string.decision_dice_capsule_hint),
-                            backgroundColor = colors.surfaceSubtle,
-                            leadingIcon = Icons.Rounded.Vibration
-                        )
+                            else -> KlickStatusBadge(
+                                text = stringResource(R.string.decision_dice_capsule_hint),
+                                backgroundColor = colors.surfaceSubtle,
+                                leadingIcon = Icons.Rounded.Vibration
+                            )
+                        }
                     }
 
                     Row(
@@ -537,10 +547,13 @@ private fun DiceResultSummaryBar(
                             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            settledPlan.dice.forEach { die ->
+                            settledPlan.dice.forEachIndexed { idx, die ->
+                                val isLocked = idx in diceState.lockedIndices
                                 KlickStatusBadge(
                                     text = die.value.toString(),
-                                    backgroundColor = colors.surfaceSubtle
+                                    accent = if (isLocked) KlickAccent.Blue else KlickAccent.Primary,
+                                    backgroundColor = if (isLocked) null else colors.surfaceSubtle,
+                                    leadingIcon = if (isLocked) Icons.Rounded.Lock else null
                                 )
                             }
                         }
@@ -579,10 +592,12 @@ private fun DiceResultSummaryBar(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            settledPlan.dice.forEach { die ->
+                            settledPlan.dice.forEachIndexed { idx, die ->
+                                val isLocked = idx in diceState.lockedIndices
                                 KlickStatusBadge(
                                     text = die.customLabel ?: die.value.toString(),
-                                    accent = KlickAccent.Mint
+                                    accent = if (isLocked) KlickAccent.Blue else KlickAccent.Mint,
+                                    leadingIcon = if (isLocked) Icons.Rounded.Lock else null
                                 )
                             }
                         }
@@ -623,38 +638,6 @@ private fun DiceActionBar(
     onEvent: (DecisionMakerUiEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val buttonInteraction = remember { MutableInteractionSource() }
-    val longPressFired = remember { mutableStateOf(false) }
-    val isRollingState = rememberUpdatedState(isRolling)
-
-    LaunchedEffect(buttonInteraction) {
-        var holdJob: Job? = null
-        buttonInteraction.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> {
-                    longPressFired.value = false
-                    holdJob?.cancel()
-                    if (!isRollingState.value) {
-                        holdJob = launch {
-                            delay(180L)
-                            longPressFired.value = true
-                            onEvent(DecisionMakerUiEvent.OnStartDiceCharge)
-                        }
-                    }
-                }
-
-                is PressInteraction.Release,
-                is PressInteraction.Cancel -> {
-                    holdJob?.cancel()
-                    holdJob = null
-                    if (longPressFired.value) {
-                        onEvent(DecisionMakerUiEvent.OnReleaseDiceCharge)
-                    }
-                }
-            }
-        }
-    }
-
     val buttonText = when {
         isCharging -> stringResource(R.string.decision_dice_action_release)
         isRolling -> stringResource(R.string.decision_dice_action_rolling)
@@ -663,21 +646,16 @@ private fun DiceActionBar(
     }
 
     Box(modifier = modifier) {
-        KlickButton(
+        DecisionHoldChargeButton(
             text = buttonText,
-            variant = if (isCharging) KlickButtonVariant.Accent else KlickButtonVariant.Primary,
-            accent = if (isCharging) KlickAccent.Yellow else KlickAccent.Primary,
-            leadingIcon = Icons.Rounded.AutoAwesome,
+            isCharging = isCharging,
             loading = isRolling,
             enabled = !isRolling,
-            interactionSource = buttonInteraction,
-            onClick = {
-                if (longPressFired.value) {
-                    longPressFired.value = false
-                } else {
-                    onEvent(DecisionMakerUiEvent.OnDiceTapRoll)
-                }
-            },
+            chargeAccent = KlickAccent.Yellow,
+            onTap = { onEvent(DecisionMakerUiEvent.OnDiceTapRoll) },
+            onStartCharge = { onEvent(DecisionMakerUiEvent.OnStartDiceCharge) },
+            onReleaseCharge = { onEvent(DecisionMakerUiEvent.OnReleaseDiceCharge) },
+            onCancelCharge = { onEvent(DecisionMakerUiEvent.OnCancelDiceCharge) },
             modifier = Modifier.fillMaxWidth()
         )
     }

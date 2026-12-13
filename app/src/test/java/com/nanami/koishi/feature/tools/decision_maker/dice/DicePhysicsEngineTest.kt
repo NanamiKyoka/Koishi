@@ -143,4 +143,211 @@ class DicePhysicsEngineTest {
         assertEquals(customPlan.dice.first().targetSlot.x, end.x, 0.001f)
         assertEquals(customPlan.dice.first().targetSlot.y, end.y, 0.001f)
     }
+
+    @Test
+    fun planRoll_respectsWallMarginBoundsAndReadableAnglesAcrossFlings() {
+        val random = Random(1234)
+        val wallMargin = 0.16f
+        val minSeparation = 0.24f
+        val flings = listOf(
+            null,
+            DicePoint(3.5f, 0.2f),
+            DicePoint(-3.5f, -2.5f),
+            DicePoint(0.1f, 4.0f),
+            DicePoint(-2.8f, 3.0f)
+        )
+
+        for (count in DicePhysicsEngine.MIN_DICE_COUNT..DicePhysicsEngine.MAX_DICE_COUNT) {
+            for (fling in flings) {
+                val plan = DicePhysicsEngine.planRoll(
+                    type = DiceType.D20,
+                    count = count,
+                    chargePower = 0.9f,
+                    throwVelocity = fling,
+                    wallMargin = wallMargin,
+                    minSeparation = minSeparation,
+                    nextIntBound = { bound -> random.nextInt(bound) },
+                    nextFloat = { random.nextFloat() }
+                )
+                assertEquals(count, plan.dice.size)
+                plan.dice.forEach { die ->
+                    assertTrue(
+                        "Die x=${die.targetSlot.x} out of [$wallMargin, ${1f - wallMargin}]",
+                        die.targetSlot.x in wallMargin..(1f - wallMargin)
+                    )
+                    assertTrue(
+                        "Die y=${die.targetSlot.y} out of [$wallMargin, ${1f - wallMargin}]",
+                        die.targetSlot.y in wallMargin..(1f - wallMargin)
+                    )
+                    assertTrue(
+                        "Resting angle ${die.restingAngleDeg} outside readable range",
+                        die.restingAngleDeg in -DicePhysicsEngine.MAX_READABLE_ANGLE_DEG..DicePhysicsEngine.MAX_READABLE_ANGLE_DEG
+                    )
+                    val settled = DicePhysicsEngine.sampleMotion(die, DiceType.D20, 1f)
+                    val normalized = DicePhysicsEngine.normalizeSignedAngle(settled.rotationDeg)
+                    assertTrue(
+                        "Settled screen angle $normalized outside readable range",
+                        normalized in -DicePhysicsEngine.MAX_READABLE_ANGLE_DEG..DicePhysicsEngine.MAX_READABLE_ANGLE_DEG
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun planRoll_multiDiceCollisionPreventsOverlapEvenFromClusteredStart() {
+        val random = Random(77)
+        val wallMargin = 0.14f
+        val minSeparation = 0.24f
+
+        for (count in 2..DicePhysicsEngine.MAX_DICE_COUNT) {
+            val clusteredStart = List(count) { DicePoint(0.50f, 0.50f) }
+            repeat(15) {
+                val plan = DicePhysicsEngine.planRoll(
+                    type = DiceType.D10,
+                    count = count,
+                    chargePower = 0.75f,
+                    initialPositions = clusteredStart,
+                    throwVelocity = DicePoint(2.2f, -1.8f),
+                    wallMargin = wallMargin,
+                    minSeparation = minSeparation,
+                    nextIntBound = { bound -> random.nextInt(bound) },
+                    nextFloat = { random.nextFloat() }
+                )
+                for (i in plan.dice.indices) {
+                    for (j in i + 1 until plan.dice.size) {
+                        val dist = plan.dice[i].targetSlot.distanceTo(plan.dice[j].targetSlot)
+                        assertTrue(
+                            "Overlap for count=$count: dist=$dist < $minSeparation",
+                            dist >= minSeparation - 0.001f
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun dragStep_and_stepIdleBodies_pushCollidedDiceWithinBounds() {
+        val wallMargin = 0.14f
+        val minSeparation = 0.24f
+        val initial = listOf(
+            DiceBodyState(x = 0.30f, y = 0.50f),
+            DiceBodyState(x = 0.56f, y = 0.50f)
+        )
+
+        val hit = DicePhysicsEngine.hitTest(
+            point = DicePoint(0.32f, 0.51f),
+            positions = initial.map { DicePoint(it.x, it.y) },
+            hitRadius = 0.12f
+        )
+        assertEquals(0, hit)
+        assertNull(
+            DicePhysicsEngine.hitTest(
+                point = DicePoint(0.90f, 0.90f),
+                positions = initial.map { DicePoint(it.x, it.y) },
+                hitRadius = 0.12f
+            )
+        )
+
+        val dragResult = DicePhysicsEngine.dragStep(
+            bodies = initial,
+            draggedIndex = 0,
+            targetPosition = DicePoint(0.50f, 0.50f),
+            wallMargin = wallMargin,
+            minSeparation = minSeparation
+        )
+        assertTrue(1 in dragResult.collidedIndices)
+        assertTrue(dragResult.bodies[1].x > initial[1].x)
+        val separatedDist = DicePoint(dragResult.bodies[0].x, dragResult.bodies[0].y)
+            .distanceTo(DicePoint(dragResult.bodies[1].x, dragResult.bodies[1].y))
+        assertTrue(separatedDist >= minSeparation - 0.001f)
+
+        var current = dragResult.bodies
+        repeat(60) {
+            val step = DicePhysicsEngine.stepIdleBodies(
+                bodies = current,
+                wallMargin = wallMargin,
+                minSeparation = minSeparation
+            )
+            current = step.bodies
+        }
+        current.forEach { body ->
+            assertTrue(body.x in wallMargin..(1f - wallMargin))
+            assertTrue(body.y in wallMargin..(1f - wallMargin))
+        }
+    }
+
+    @Test
+    fun planRoll_withLockedDice_preservesLockedValuesAndPositions() {
+        val initialRandom = Random(11)
+        val firstPlan = DicePhysicsEngine.planRoll(
+            type = DiceType.D12,
+            count = 4,
+            chargePower = 0.5f,
+            nextIntBound = { bound -> initialRandom.nextInt(bound) },
+            nextFloat = { initialRandom.nextFloat() }
+        )
+
+        val locked = setOf(0, 2)
+        val rerollRandom = Random(999)
+        val secondPlan = DicePhysicsEngine.planRoll(
+            type = DiceType.D12,
+            count = 4,
+            chargePower = 0.8f,
+            existingDice = firstPlan.dice,
+            lockedIndices = locked,
+            throwVelocity = DicePoint(2.5f, -2.0f),
+            nextIntBound = { bound -> rerollRandom.nextInt(bound) },
+            nextFloat = { rerollRandom.nextFloat() }
+        )
+
+        assertTrue(secondPlan.dice[0].locked)
+        assertTrue(secondPlan.dice[2].locked)
+        assertFalse(secondPlan.dice[1].locked)
+        assertFalse(secondPlan.dice[3].locked)
+
+        assertEquals(firstPlan.dice[0].value, secondPlan.dice[0].value)
+        assertEquals(firstPlan.dice[0].targetSlot, secondPlan.dice[0].targetSlot)
+        assertEquals(firstPlan.dice[2].value, secondPlan.dice[2].value)
+        assertEquals(firstPlan.dice[2].targetSlot, secondPlan.dice[2].targetSlot)
+        assertEquals(secondPlan.dice.sumOf { it.value }, secondPlan.total)
+
+        val lockedSample = DicePhysicsEngine.sampleMotion(secondPlan.dice[0], DiceType.D12, 0.25f)
+        assertTrue(lockedSample.settled)
+        assertEquals(firstPlan.dice[0].value, lockedSample.displayValue)
+
+        for (i in secondPlan.dice.indices) {
+            for (j in i + 1 until secondPlan.dice.size) {
+                val dist = secondPlan.dice[i].targetSlot.distanceTo(secondPlan.dice[j].targetSlot)
+                assertTrue(dist >= DicePhysicsEngine.DEFAULT_MIN_SEPARATION - 0.001f)
+            }
+        }
+    }
+
+    @Test
+    fun planRoll_whenAllDiceLocked_autoUnlocksAllAndRerolls() {
+        val random = Random(2026)
+        val firstPlan = DicePhysicsEngine.planRoll(
+            type = DiceType.D6,
+            count = 3,
+            chargePower = 0.5f,
+            nextIntBound = { bound -> random.nextInt(bound) },
+            nextFloat = { random.nextFloat() }
+        )
+
+        val allLocked = setOf(0, 1, 2)
+        val rerollPlan = DicePhysicsEngine.planRoll(
+            type = DiceType.D6,
+            count = 3,
+            chargePower = 0.7f,
+            existingDice = firstPlan.dice,
+            lockedIndices = allLocked,
+            nextIntBound = { bound -> random.nextInt(bound) },
+            nextFloat = { random.nextFloat() }
+        )
+
+        assertTrue(rerollPlan.dice.none { it.locked })
+        assertTrue(rerollPlan.dice.all { it.trajectory.size >= 2 })
+    }
 }

@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -37,7 +38,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -300,9 +300,10 @@ fun CoinStageCanvas(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     if (phaseState.value == DecisionPhase.FLIPPING) return@awaitEachGesture
+                    down.consume()
 
                     var didCharge = false
-                    var cancelled = false
+                    var completedNormally = false
                     val chargeTriggerJob: Job = scope.launch {
                         delay(LONG_PRESS_CHARGE_DELAY_MS)
                         if (phaseState.value != DecisionPhase.FLIPPING) {
@@ -312,27 +313,24 @@ fun CoinStageCanvas(
                     }
 
                     try {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val active = event.changes.filter { it.pressed }
-                            if (active.isEmpty()) {
-                                val upChange = event.changes.firstOrNull { it.id == down.id }
-                                cancelled = upChange != null && !upChange.changedToUpIgnoreConsumed() && upChange.isConsumed
-                                break
+                        val up = waitForUpOrCancellation()
+                        completedNormally = true
+                        chargeTriggerJob.cancel()
+                        if (up != null) {
+                            up.consume()
+                            if (didCharge) {
+                                onReleaseChargeState.value()
+                            } else if (phaseState.value != DecisionPhase.FLIPPING) {
+                                onTapState.value()
                             }
+                        } else if (didCharge) {
+                            onCancelChargeState.value()
                         }
                     } finally {
                         chargeTriggerJob.cancel()
-                    }
-
-                    if (didCharge) {
-                        if (cancelled) {
+                        if (!completedNormally && didCharge) {
                             onCancelChargeState.value()
-                        } else {
-                            onReleaseChargeState.value()
                         }
-                    } else if (!cancelled && phaseState.value != DecisionPhase.FLIPPING) {
-                        onTapState.value()
                     }
                 }
             },

@@ -8,6 +8,7 @@ import com.nanami.koishi.feature.tools.decision_maker.coin.CoinSessionStats
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinSide
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
 import com.nanami.koishi.feature.tools.decision_maker.dice.DicePhysicsEngine
+import com.nanami.koishi.feature.tools.decision_maker.dice.DicePoint
 import com.nanami.koishi.feature.tools.decision_maker.dice.DiceRollPlan
 import com.nanami.koishi.feature.tools.decision_maker.dice.DiceSessionStats
 import com.nanami.koishi.feature.tools.decision_maker.dice.DiceTheme
@@ -43,6 +44,13 @@ data class DiceUiState(
     val isCharging: Boolean = false,
     val chargeProgress: Float = 0f,
     val currentPlan: DiceRollPlan? = null,
+    val lockedIndices: Set<Int> = emptySet(),
+    val dicePositions: List<DicePoint> = emptyList(),
+    val diceAngles: List<Float> = emptyList(),
+    val stageWallMarginX: Float = DicePhysicsEngine.DEFAULT_WALL_MARGIN,
+    val stageWallMarginY: Float = DicePhysicsEngine.DEFAULT_WALL_MARGIN,
+    val stageMinSeparation: Float = DicePhysicsEngine.DEFAULT_MIN_SEPARATION,
+    val stageAspectRatio: Float = 1f,
     val rollToken: Long = 0L,
     val stats: DiceSessionStats = DiceSessionStats(),
     val showHistorySheet: Boolean = false,
@@ -157,6 +165,22 @@ sealed interface DecisionMakerUiEvent {
     data class OnSelectDiceTheme(val theme: DiceTheme) : DecisionMakerUiEvent
     data object OnDiceTapRoll : DecisionMakerUiEvent
     data object OnDiceShakeRoll : DecisionMakerUiEvent
+    data class OnDiceFlingRoll(
+        val velocityX: Float,
+        val velocityY: Float,
+        val power: Float
+    ) : DecisionMakerUiEvent
+    data class OnToggleDiceLock(val index: Int) : DecisionMakerUiEvent
+    data class OnUpdateDicePositions(
+        val positions: List<DicePoint>,
+        val angles: List<Float>
+    ) : DecisionMakerUiEvent
+    data class OnUpdateDiceStageMetrics(
+        val wallMarginX: Float,
+        val wallMarginY: Float,
+        val minSeparation: Float,
+        val aspectRatio: Float
+    ) : DecisionMakerUiEvent
     data object OnStartDiceCharge : DecisionMakerUiEvent
     data object OnReleaseDiceCharge : DecisionMakerUiEvent
     data object OnCancelDiceCharge : DecisionMakerUiEvent
