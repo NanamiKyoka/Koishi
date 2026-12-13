@@ -2,7 +2,22 @@ package com.nanami.koishi.feature.tools.decision_maker.components
 
 import androidx.compose.ui.geometry.Offset
 import com.nanami.koishi.feature.tools.decision_maker.engine.FortuneDrawPool
+import kotlin.math.abs
+import kotlin.math.sign
 import kotlin.random.Random
+
+internal const val FLING_DRAW_SPEED_DP_PER_SEC = 680f
+internal const val MIN_FLING_DISTANCE_DP = 14f
+
+internal data class TubeDragBounds(
+    val minX: Float,
+    val maxX: Float,
+    val minY: Float,
+    val maxY: Float
+) {
+    fun clampX(value: Float): Float = value.coerceIn(minX, maxX)
+    fun clampY(value: Float): Float = value.coerceIn(minY, maxY)
+}
 
 internal data class StickSlotSpec(
     val index: Int,
@@ -114,6 +129,57 @@ internal fun buildFlatTubeGeometry(
         stickTipHeight = dp(13f),
         maxLiftPx = dp(baseMaxLiftDp)
     )
+}
+
+internal fun resolveTubeDragBounds(
+    geometry: FlatTubeGeometry,
+    stageWidthPx: Float,
+    stageHeightPx: Float,
+    density: Float,
+    shadowOffsetPx: Float
+): TubeDragBounds {
+    val horizontalPad = 14f * density
+    val topSafePad = 40f * density
+    val bottomSafePad = 14f * density
+    val maxPeekPx = 33f * density * geometry.scale
+
+    val minX = -(geometry.rimLeft - horizontalPad).coerceAtLeast(0f)
+    val maxX = (stageWidthPx - horizontalPad - (geometry.rimLeft + geometry.rimWidth + shadowOffsetPx))
+        .coerceAtLeast(0f)
+    val minY = -(geometry.rimTop - maxPeekPx - topSafePad).coerceAtLeast(0f)
+    val maxY = (stageHeightPx - bottomSafePad - (geometry.footBottom + shadowOffsetPx))
+        .coerceAtLeast(0f)
+
+    return TubeDragBounds(
+        minX = minX,
+        maxX = maxX,
+        minY = minY,
+        maxY = maxY
+    )
+}
+
+internal fun resolveDragTiltDegrees(
+    velocityXdpPerSec: Float,
+    velocityYdpPerSec: Float,
+    offsetXdp: Float,
+    maxTiltDegrees: Float = 18f
+): Float {
+    val raw = velocityXdpPerSec * 0.015f + velocityYdpPerSec * 0.0035f + offsetXdp * 0.05f
+    return raw.coerceIn(-maxTiltDegrees, maxTiltDegrees)
+}
+
+internal fun shouldFlingDraw(
+    speedDpPerSec: Float,
+    dragDistanceDp: Float
+): Boolean = speedDpPerSec >= FLING_DRAW_SPEED_DP_PER_SEC && dragDistanceDp >= MIN_FLING_DISTANCE_DP
+
+internal fun resolveFlingEjectAngleDeg(
+    baseEjectAngleDeg: Float,
+    flingVxDpPerSec: Float
+): Float {
+    if (abs(flingVxDpPerSec) < 220f) return baseEjectAngleDeg
+    val mag = (abs(flingVxDpPerSec) / 110f).coerceIn(8.5f, 16f)
+    return mag * flingVxDpPerSec.sign
 }
 
 internal fun buildStickSlots(count: Int = FortuneDrawPool.STICK_SLOT_COUNT): List<StickSlotSpec> {

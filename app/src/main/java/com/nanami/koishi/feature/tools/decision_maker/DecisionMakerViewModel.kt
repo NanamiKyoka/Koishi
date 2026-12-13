@@ -45,6 +45,7 @@ class DecisionMakerViewModel(
 
     private var energyJob: Job? = null
     private var autoShakeJob: Job? = null
+    private var holdChargeJob: Job? = null
     private var coinChargeJob: Job? = null
     private var diceChargeJob: Job? = null
     private var animationToken = 0L
@@ -94,7 +95,10 @@ class DecisionMakerViewModel(
             is DecisionMakerUiEvent.OnSpinFinished -> settle(DecisionPhase.RESULT)
             is DecisionMakerUiEvent.OnShakeProgress -> accumulateEnergy(event.delta)
             is DecisionMakerUiEvent.OnShakeImpulse -> accumulateEnergy(SHAKE_IMPULSE_ENERGY)
+            is DecisionMakerUiEvent.OnStartHoldCharge -> startHoldCharge()
             is DecisionMakerUiEvent.OnReleaseCharge -> releaseCharge()
+            is DecisionMakerUiEvent.OnCancelCharge -> cancelCharge()
+            is DecisionMakerUiEvent.OnFlingDraw -> flingDraw()
             is DecisionMakerUiEvent.OnStartAutoDraw -> startAutoDraw()
             is DecisionMakerUiEvent.OnDrawFinished -> settle(DecisionPhase.RESULT)
             is DecisionMakerUiEvent.OnToggleNoReplacement -> toggleNoReplacement(event.enabled)
@@ -188,7 +192,8 @@ class DecisionMakerViewModel(
                 result = null,
                 resultStickNumber = null,
                 drawnOptionIds = nextDrawn,
-                isAutoShaking = false
+                isAutoShaking = false,
+                isHoldCharging = false
             )
         }
     }
@@ -213,7 +218,8 @@ class DecisionMakerViewModel(
                     result = null,
                     resultStickNumber = null,
                     drawnOptionIds = emptySet(),
-                    isAutoShaking = false
+                    isAutoShaking = false,
+                    isHoldCharging = false
                 )
             }
         }
@@ -260,13 +266,86 @@ class DecisionMakerViewModel(
         startEnergyTicker()
     }
 
+    private fun startHoldCharge() {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.FORTUNE_STICK || state.isBusy) return
+        if (!state.canPlay) {
+            message(R.string.decision_need_two_options)
+            return
+        }
+        if (state.isPoolExhausted) {
+            notifyPoolExhausted()
+            return
+        }
+
+        stopAllShakeJobs()
+        _uiState.update {
+            it.copy(
+                phase = DecisionPhase.SHAKING,
+                shakeEnergy = HOLD_CHARGE_START_ENERGY,
+                result = null,
+                resultStickNumber = null,
+                isAutoShaking = false,
+                isHoldCharging = true
+            )
+        }
+
+        holdChargeJob = viewModelScope.launch {
+            var elapsedMs = 0L
+            while (isActive) {
+                delay(HOLD_CHARGE_TICK_MS)
+                elapsedMs += HOLD_CHARGE_TICK_MS
+                val progress = HOLD_CHARGE_START_ENERGY +
+                    (1f - HOLD_CHARGE_START_ENERGY) * (elapsedMs.toFloat() / HOLD_CHARGE_FULL_MS)
+                _uiState.update { current ->
+                    if (!current.isHoldCharging || current.phase != DecisionPhase.SHAKING) {
+                        return@update current
+                    }
+                    current.copy(shakeEnergy = progress.coerceIn(0f, 1f))
+                }
+                if (progress >= 1f) break
+            }
+        }
+    }
+
     private fun releaseCharge() {
         val state = _uiState.value
         if (state.mode != DecisionMode.FORTUNE_STICK) return
         if (state.phase != DecisionPhase.SHAKING || state.isAutoShaking) return
-        if (state.shakeEnergy >= MIN_RELEASE_DRAW_ENERGY) {
-            launchDraw(DecisionPhase.DRAWING)
+        launchDraw(DecisionPhase.DRAWING)
+    }
+
+    private fun cancelCharge() {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.FORTUNE_STICK) return
+        holdChargeJob?.cancel()
+        holdChargeJob = null
+        stopEnergyTicker()
+        _uiState.update {
+            if (it.phase == DecisionPhase.SHAKING && !it.isAutoShaking) {
+                it.copy(
+                    phase = DecisionPhase.IDLE,
+                    shakeEnergy = 0f,
+                    isHoldCharging = false
+                )
+            } else {
+                it.copy(isHoldCharging = false)
+            }
         }
+    }
+
+    private fun flingDraw() {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.FORTUNE_STICK || state.isBusy) return
+        if (!state.canPlay) {
+            message(R.string.decision_need_two_options)
+            return
+        }
+        if (state.isPoolExhausted) {
+            notifyPoolExhausted()
+            return
+        }
+        launchDraw(DecisionPhase.DRAWING)
     }
 
     private fun startAutoDraw() {
@@ -351,6 +430,7 @@ class DecisionMakerViewModel(
                 drawnSlotIndex = slotIndex,
                 drawnOptionIds = nextDrawnIds,
                 isAutoShaking = false,
+                isHoldCharging = false,
                 shakeEnergy = if (isStickDraw) 1f else it.shakeEnergy,
                 animationToken = animationToken
             )
@@ -362,7 +442,7 @@ class DecisionMakerViewModel(
         _uiState.update { state ->
             if ((state.phase == DecisionPhase.SPINNING || state.phase == DecisionPhase.DRAWING) && state.result != null) {
                 settledFromStick = state.phase == DecisionPhase.DRAWING
-                state.copy(phase = target, shakeEnergy = 0f, isAutoShaking = false)
+                state.copy(phase = target, shakeEnergy = 0f, isAutoShaking = false, isHoldCharging = false)
             } else {
                 state
             }
@@ -387,7 +467,8 @@ class DecisionMakerViewModel(
                 result = null,
                 resultStickNumber = null,
                 drawnOptionIds = emptySet(),
-                isAutoShaking = false
+                isAutoShaking = false,
+                isHoldCharging = false
             )
         }
         message(R.string.decision_pool_reset)
@@ -408,6 +489,7 @@ class DecisionMakerViewModel(
                 result = null,
                 resultStickNumber = null,
                 isAutoShaking = false,
+                isHoldCharging = false,
                 animationToken = 0L,
                 coinState = it.coinState.copy(
                     isCharging = false,
@@ -440,7 +522,8 @@ class DecisionMakerViewModel(
                         options = saved.playableOptions,
                         drawnOptionIds = it.drawnOptionIds
                     ),
-                    isAutoShaking = false
+                    isAutoShaking = false,
+                    isHoldCharging = false
                 )
             }
         }
@@ -828,7 +911,8 @@ class DecisionMakerViewModel(
                 _uiState.update {
                     it.copy(
                         shakeEnergy = decayed,
-                        phase = if (decayed <= 0f) DecisionPhase.IDLE else DecisionPhase.SHAKING
+                        phase = if (decayed <= 0f) DecisionPhase.IDLE else DecisionPhase.SHAKING,
+                        isHoldCharging = if (decayed <= 0f) false else it.isHoldCharging
                     )
                 }
                 if (decayed <= 0f) break
@@ -845,6 +929,8 @@ class DecisionMakerViewModel(
         stopEnergyTicker()
         autoShakeJob?.cancel()
         autoShakeJob = null
+        holdChargeJob?.cancel()
+        holdChargeJob = null
         coinChargeJob?.cancel()
         coinChargeJob = null
         diceChargeJob?.cancel()
@@ -858,7 +944,9 @@ class DecisionMakerViewModel(
 
     private companion object {
         const val SHAKE_IMPULSE_ENERGY = 0.13f
-        const val MIN_RELEASE_DRAW_ENERGY = 0.15f
+        const val HOLD_CHARGE_START_ENERGY = 0.06f
+        const val HOLD_CHARGE_TICK_MS = 24L
+        const val HOLD_CHARGE_FULL_MS = 900L
         const val AUTO_SHAKE_DURATION_MS = 850L
         const val AUTO_SHAKE_STEPS = 17
         const val AUTO_SHAKE_START_ENERGY = 0.08f

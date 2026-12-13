@@ -95,6 +95,10 @@ class DecisionMakerContractTest {
 
         val autoShaking = shaking.copy(isAutoShaking = true)
         assertTrue(autoShaking.isBusy)
+
+        val holdCharging = shaking.copy(isHoldCharging = true)
+        assertFalse(holdCharging.isBusy)
+        assertFalse(holdCharging.hasResult)
     }
 
     @Test

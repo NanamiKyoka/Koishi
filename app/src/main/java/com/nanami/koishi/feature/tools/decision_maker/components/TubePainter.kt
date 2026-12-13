@@ -151,10 +151,15 @@ internal fun DrawScope.drawBambooSticks(
     wobbleDeg: Float,
     energy: Float,
     stickNumberLayout: TextLayoutResult?,
-    strokeWidthPx: Float
+    strokeWidthPx: Float,
+    ejectAngleOverrideDeg: Float? = null,
+    dragRattleIntensity: Float = 0f,
+    rattlePhaseDeg: Float = 0f
 ) {
     val densityScale = geometry.scale
     val clipBottom = geometry.rimTop + geometry.rimHeight * 0.55f
+    val effectiveRattle = maxOf(energy, dragRattleIntensity)
+    val activePhaseDeg = wobbleDeg + rattlePhaseDeg
 
     clipRect(
         left = -size.width,
@@ -173,16 +178,17 @@ internal fun DrawScope.drawBambooSticks(
             val peekPx = slot.basePeekDp.dp.toPx() * densityScale
             val baseTopY = geometry.rimTop - peekPx
 
-            val jitterX = sin((wobbleDeg + slot.index * 53f) * PI.toFloat() / 180f) *
-                energy * 2.8.dp.toPx() * densityScale
-            val hopY = cos((wobbleDeg * 1.35f + slot.index * 37f) * PI.toFloat() / 180f) *
-                energy * 2.2.dp.toPx() * densityScale
+            val stickPhaseX = (activePhaseDeg * 1.45f + slot.index * 67f) * PI.toFloat() / 180f
+            val stickPhaseY = (activePhaseDeg * 1.85f + slot.index * 43f) * PI.toFloat() / 180f
+            val jitterX = sin(stickPhaseX) * effectiveRattle * 3.1.dp.toPx() * densityScale
+            val hopY = cos(stickPhaseY) * effectiveRattle * 2.5.dp.toPx() * densityScale
 
+            val targetEjectAngle = ejectAngleOverrideDeg ?: slot.ejectAngleDeg
             val angleDeg = if (slot.index == targetSlotIndex) {
-                slot.baseAngleDeg + (slot.ejectAngleDeg - slot.baseAngleDeg) * liftProgress.coerceIn(0f, 1f) +
-                    sin((wobbleDeg + slot.index * 53f) * PI.toFloat() / 180f) * energy * 1.4f
+                slot.baseAngleDeg + (targetEjectAngle - slot.baseAngleDeg) * liftProgress.coerceIn(0f, 1f) +
+                    sin(stickPhaseX) * effectiveRattle * 1.6f
             } else {
-                slot.baseAngleDeg + sin((wobbleDeg + slot.index * 53f) * PI.toFloat() / 180f) * energy * 2.4f
+                slot.baseAngleDeg + sin(stickPhaseX) * effectiveRattle * 2.8f
             }
 
             val liftDistance = if (isTarget) geometry.maxLiftPx * liftProgress else 0f

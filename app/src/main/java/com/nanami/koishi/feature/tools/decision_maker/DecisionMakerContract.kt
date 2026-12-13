@@ -61,6 +61,7 @@ data class DecisionMakerUiState(
     val noReplacement: Boolean = false,
     val drawnOptionIds: Set<String> = emptySet(),
     val isAutoShaking: Boolean = false,
+    val isHoldCharging: Boolean = false,
     val animationToken: Long = 0L,
     val hapticsEnabled: Boolean = true,
     val showTopicManager: Boolean = false,
@@ -116,7 +117,10 @@ sealed interface DecisionMakerUiEvent {
     data object OnSpinFinished : DecisionMakerUiEvent
     data class OnShakeProgress(val delta: Float) : DecisionMakerUiEvent
     data object OnShakeImpulse : DecisionMakerUiEvent
+    data object OnStartHoldCharge : DecisionMakerUiEvent
     data object OnReleaseCharge : DecisionMakerUiEvent
+    data object OnCancelCharge : DecisionMakerUiEvent
+    data object OnFlingDraw : DecisionMakerUiEvent
     data object OnStartAutoDraw : DecisionMakerUiEvent
     data object OnDrawFinished : DecisionMakerUiEvent
     data class OnToggleNoReplacement(val enabled: Boolean) : DecisionMakerUiEvent

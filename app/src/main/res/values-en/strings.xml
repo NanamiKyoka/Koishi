@@ -725,13 +725,14 @@
     <string name="decision_draw_stick">Draw a stick</string>
     <string name="decision_draw_again">Draw again</string>
     <string name="decision_stick_drawing_action">Drawing…</string>
+    <string name="decision_stick_action_release">Release to draw</string>
     <string name="decision_no_replacement">No repeat</string>
     <string name="decision_reset_pool">Reset pool</string>
-    <string name="decision_stick_capsule_hint">Shake or hold</string>
+    <string name="decision_stick_capsule_hint">Drag &amp; fling · Hold · Shake</string>
     <string name="decision_stick_capsule_charging">Charging · release</string>
     <string name="decision_stick_capsule_no_repeat">No repeat · %1$d/%2$d</string>
     <string name="decision_stick_capsule_exhausted">Empty · 0/%1$d</string>
-    <string name="decision_stick_result_pending">Shake, hold tube, or tap Draw</string>
+    <string name="decision_stick_result_pending">Shake, drag &amp; fling tube, or tap/hold Draw</string>
     <string name="decision_stick_result_exhausted">All options drawn, reset to continue</string>
     <string name="decision_pool_exhausted">All options drawn — reset pool</string>
     <string name="decision_pool_reset">Pool reset</string>
@@ -764,7 +765,7 @@
     <string name="decision_editor_save">Save</string>
     <string name="decision_help_title">How it works</string>
     <string name="decision_help_p1">Wheel: Slices scale by weight. Tap the center to spin and highlight the result.</string>
-    <string name="decision_help_p2">Sticks: Shake your phone, hold or drag the tube and release, or tap Draw a stick.</string>
+    <string name="decision_help_p2">Sticks: Shake your phone, drag and fling the tube, hold tube or Draw to charge and release, or tap to draw.</string>
     <string name="decision_help_p3">No repeat: Enable No repeat to draw without duplicates, and reset the pool anytime.</string>
     <string name="decision_help_p4">Topics: Create, edit, adjust weights (1–10), bulk paste, and import/export JSON.</string>
     <string name="decision_help_p5">Coin: Tap or shake to flip, or hold to charge between Light, Medium, and Sky high tiers. Customize faces and coin finishes anytime.</string>

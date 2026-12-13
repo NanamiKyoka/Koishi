@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -52,56 +53,61 @@ fun DecisionResultPlate(
     val resolvedPending = pendingText ?: stringResource(R.string.decision_result_pending)
 
     KlickSurface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 90.dp),
         shape = KlickTheme.shapes.large,
         backgroundColor = plateBackground,
         contentColor = plateContentColor,
         borderColor = colors.borderColorFor(plateBackground),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
+            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm, Alignment.CenterVertically)
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.align(Alignment.Center),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    KlickIcon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = plateContentColor.copy(alpha = 0.85f),
-                        modifier = Modifier.size(15.dp)
-                    )
-                    KlickText(
-                        text = stringResource(R.string.decision_result_title),
-                        style = KlickTextStyle.LabelMedium,
-                        color = plateContentColor.copy(alpha = 0.85f)
-                    )
-                    if (settled && !badgeText.isNullOrBlank()) {
-                        KlickStatusBadge(
-                            text = badgeText,
-                            backgroundColor = colors.surface
-                        )
-                    }
-                }
-
-                if (onCopy != null) {
-                    KlickShadowSafeAnimatedVisibility(
-                        visible = settled && option != null,
-                        modifier = Modifier.align(Alignment.CenterEnd)
+            if (settled) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.align(Alignment.Center),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        KlickIconButton(
-                            icon = KlickIcons.ContentCopy,
-                            contentDescription = stringResource(R.string.decision_copy_result),
-                            size = 32.dp,
-                            iconSize = 16.dp,
-                            backgroundColor = colors.surface,
-                            onClick = { option?.text?.let(onCopy) }
+                        KlickIcon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = plateContentColor.copy(alpha = 0.85f),
+                            modifier = Modifier.size(15.dp)
                         )
+                        KlickText(
+                            text = stringResource(R.string.decision_result_title),
+                            style = KlickTextStyle.LabelMedium,
+                            color = plateContentColor.copy(alpha = 0.85f)
+                        )
+                        if (!badgeText.isNullOrBlank()) {
+                            KlickStatusBadge(
+                                text = badgeText,
+                                backgroundColor = colors.surface
+                            )
+                        }
+                    }
+
+                    if (onCopy != null) {
+                        KlickShadowSafeAnimatedVisibility(
+                            visible = option != null,
+                            modifier = Modifier.align(Alignment.CenterEnd)
+                        ) {
+                            KlickIconButton(
+                                icon = KlickIcons.ContentCopy,
+                                contentDescription = stringResource(R.string.decision_copy_result),
+                                size = 32.dp,
+                                iconSize = 16.dp,
+                                backgroundColor = colors.surface,
+                                onClick = { option?.text?.let(onCopy) }
+                            )
+                        }
                     }
                 }
             }

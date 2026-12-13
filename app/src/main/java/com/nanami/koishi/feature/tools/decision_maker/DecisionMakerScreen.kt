@@ -7,7 +7,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +47,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +63,7 @@ import com.nanami.klickui.components.controls.KlickChip
 import com.nanami.klickui.components.controls.KlickIconButton
 import com.nanami.klickui.components.controls.KlickSegmentedControl
 import com.nanami.klickui.components.display.KlickEmptyState
+import com.nanami.klickui.components.display.KlickLoadingIndicator
 import com.nanami.klickui.components.display.KlickProgressBar
 import com.nanami.klickui.components.display.KlickStatusBadge
 import com.nanami.klickui.components.foundation.KlickIcon
@@ -87,9 +98,12 @@ import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionTopic
 import com.nanami.koishi.feature.tools.decision_maker.engine.ShakeDetector
 import com.nanami.koishi.feature.tools.decision_maker.engine.playableOptions
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 private const val WHEEL_SPIN_DURATION_MS = 3400
+private const val STICK_HOLD_CHARGE_DELAY_MS = 180L
 private const val EXPORT_FILE_NAME = "koishi_decisions.json"
 private val RESULT_PLATE_MIN_HEIGHT = 118.dp
 
@@ -164,7 +178,7 @@ fun DecisionMakerScreen(
 
     ShakeSensorEffect(
         enabled = !state.isBusy && (
-            (state.mode == DecisionMode.FORTUNE_STICK && state.canPlay) ||
+            (state.mode == DecisionMode.FORTUNE_STICK && state.canPlay && !state.isHoldCharging) ||
                 (state.mode == DecisionMode.COIN && !state.coinState.isCharging) ||
                 (state.mode == DecisionMode.DICE && !state.diceState.isCharging)
             )
@@ -519,13 +533,18 @@ private fun FortuneStickStage(
                     phase = state.phase,
                     energy = state.shakeEnergy,
                     isAutoShaking = state.isAutoShaking,
+                    isHoldCharging = state.isHoldCharging,
                     drawnSlotIndex = state.drawnSlotIndex,
                     stickNumber = state.resultStickNumber,
                     animationToken = state.animationToken,
                     isPoolExhausted = state.isPoolExhausted,
                     hapticsEnabled = state.hapticsEnabled,
                     onShakeProgress = { onEvent(DecisionMakerUiEvent.OnShakeProgress(it)) },
+                    onStartHoldCharge = { onEvent(DecisionMakerUiEvent.OnStartHoldCharge) },
                     onReleaseCharge = { onEvent(DecisionMakerUiEvent.OnReleaseCharge) },
+                    onCancelCharge = { onEvent(DecisionMakerUiEvent.OnCancelCharge) },
+                    onTapDraw = { onEvent(DecisionMakerUiEvent.OnStartAutoDraw) },
+                    onFlingDraw = { onEvent(DecisionMakerUiEvent.OnFlingDraw) },
                     onExhaustedAttempt = { onEvent(DecisionMakerUiEvent.OnExhaustedAttempt) },
                     onDrawFinished = { onEvent(DecisionMakerUiEvent.OnDrawFinished) },
                     modifier = Modifier.fillMaxSize()
@@ -545,17 +564,17 @@ private fun FortuneStickStage(
                             accent = KlickAccent.Coral,
                             showDot = true
                         )
+                        state.phase == DecisionPhase.SHAKING && !state.isAutoShaking -> KlickStatusBadge(
+                            text = stringResource(R.string.decision_stick_capsule_charging),
+                            accent = KlickAccent.Yellow,
+                            showDot = true
+                        )
                         state.noReplacement -> KlickStatusBadge(
                             text = stringResource(
                                 R.string.decision_stick_capsule_no_repeat,
                                 remainingCount,
                                 playableCount
                             ),
-                            accent = KlickAccent.Yellow,
-                            showDot = true
-                        )
-                        state.phase == DecisionPhase.SHAKING && !state.isAutoShaking -> KlickStatusBadge(
-                            text = stringResource(R.string.decision_stick_capsule_charging),
                             accent = KlickAccent.Yellow,
                             showDot = true
                         )
@@ -574,7 +593,7 @@ private fun FortuneStickStage(
                             contentDescription = stringResource(R.string.decision_reset_pool),
                             size = 32.dp,
                             iconSize = 16.dp,
-                            enabled = !state.isBusy,
+                            enabled = !state.isBusy && !state.isHoldCharging,
                             backgroundColor = colors.surfaceSubtle,
                             onClick = { onEvent(DecisionMakerUiEvent.OnResetDrawPool) }
                         )
@@ -582,11 +601,13 @@ private fun FortuneStickStage(
                 }
 
                 KlickShadowSafeAnimatedVisibility(
-                    visible = state.phase == DecisionPhase.SHAKING,
+                    visible = state.phase == DecisionPhase.SHAKING && state.shakeEnergy > 0f,
+                    enter = fadeIn(tween(140)),
+                    exit = fadeOut(tween(120)),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 10.dp)
+                        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
                 ) {
                     ShakeEnergyOverlay(
                         energy = state.shakeEnergy,
@@ -637,27 +658,31 @@ private fun FortuneStickStage(
 private fun ShakeEnergyOverlay(energy: Float, modifier: Modifier = Modifier) {
     val colors = KlickTheme.colors
     val progress by animateFloatAsState(
-        targetValue = energy,
+        targetValue = energy.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 80),
         label = "shakeEnergy"
     )
+    val safeProgress = progress.coerceIn(0f, 1f)
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         KlickProgressBar(
-            progress = progress.coerceIn(0f, 1f),
+            progress = safeProgress,
             accent = KlickAccent.Yellow,
-            height = 10.dp,
+            height = 12.dp,
             modifier = Modifier.weight(1f)
         )
         KlickText(
             text = stringResource(
                 R.string.decision_shake_energy_value,
-                (progress.coerceIn(0f, 1f) * 100).toInt()
+                (safeProgress * 100).roundToInt()
             ),
             style = KlickTextStyle.LabelSmall,
+            fontFeatureSettings = "tnum",
+            maxLines = 1,
+            softWrap = false,
             color = colors.onSurface
         )
     }
@@ -679,7 +704,7 @@ private fun StickActionBar(
             selected = state.noReplacement,
             selectedAccent = KlickAccent.Yellow,
             leadingIcon = if (state.noReplacement) KlickIcons.Check else null,
-            enabled = !state.isBusy,
+            enabled = !state.isBusy && !state.isHoldCharging,
             onClick = { onEvent(DecisionMakerUiEvent.OnToggleNoReplacement(!state.noReplacement)) }
         )
 
@@ -693,21 +718,144 @@ private fun StickActionBar(
                 modifier = Modifier.weight(1f)
             )
         } else {
-            val actionText = when {
-                state.isAutoShaking || state.phase == DecisionPhase.DRAWING -> {
-                    stringResource(R.string.decision_stick_drawing_action)
-                }
-                state.hasResult -> stringResource(R.string.decision_draw_again)
-                else -> stringResource(R.string.decision_draw_stick)
-            }
-            KlickButton(
-                text = actionText,
-                variant = KlickButtonVariant.Primary,
-                leadingIcon = Icons.Rounded.AutoAwesome,
-                loading = state.isAutoShaking || state.phase == DecisionPhase.DRAWING,
-                enabled = state.canPlay && !state.isBusy,
-                onClick = { onEvent(DecisionMakerUiEvent.OnStartAutoDraw) },
+            StickDrawChargeButton(
+                state = state,
+                onEvent = onEvent,
                 modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StickDrawChargeButton(
+    state: DecisionMakerUiState,
+    onEvent: (DecisionMakerUiEvent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = KlickTheme.colors
+    val spacing = KlickTheme.spacing
+    val elevation = KlickTheme.elevation
+    val scope = rememberCoroutineScope()
+    var isPressed by remember { mutableStateOf(false) }
+
+    val loading = state.isAutoShaking || state.phase == DecisionPhase.DRAWING
+    val enabled = state.canPlay && !loading
+    val interactive = enabled
+    val isCharging = state.phase == DecisionPhase.SHAKING && !state.isAutoShaking
+
+    val canPlayState = rememberUpdatedState(state.canPlay)
+    val isBusyState = rememberUpdatedState(state.isBusy)
+    val isExhaustedState = rememberUpdatedState(state.isPoolExhausted)
+    val onEventState = rememberUpdatedState(onEvent)
+
+    val containerColor = when {
+        !enabled -> colors.disabledContainer
+        isCharging -> colors.accents.yellow
+        else -> colors.primary
+    }
+    val contentColor = if (!enabled) {
+        colors.onSurfaceDisabled
+    } else {
+        colors.contentColorFor(containerColor)
+    }
+    val borderColor = if (!enabled) {
+        colors.outlineDisabled
+    } else {
+        colors.borderColorFor(containerColor)
+    }
+
+    val actionText = when {
+        isCharging -> stringResource(R.string.decision_stick_action_release)
+        loading -> stringResource(R.string.decision_stick_drawing_action)
+        state.hasResult -> stringResource(R.string.decision_draw_again)
+        else -> stringResource(R.string.decision_draw_stick)
+    }
+
+    KlickSurface(
+        modifier = modifier
+            .semantics { role = Role.Button }
+            .pointerInput(state.currentTopic?.id) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (!canPlayState.value || isBusyState.value || isExhaustedState.value) {
+                        return@awaitEachGesture
+                    }
+                    down.consume()
+                    isPressed = true
+                    var enteredCharge = false
+                    var completedNormally = false
+                    val chargeJob = scope.launch {
+                        delay(STICK_HOLD_CHARGE_DELAY_MS)
+                        if (canPlayState.value && !isBusyState.value && !isExhaustedState.value) {
+                            enteredCharge = true
+                            onEventState.value(DecisionMakerUiEvent.OnStartHoldCharge)
+                        }
+                    }
+
+                    try {
+                        val up = waitForUpOrCancellation()
+                        completedNormally = true
+                        chargeJob.cancel()
+                        if (up != null) {
+                            up.consume()
+                            if (enteredCharge) {
+                                onEventState.value(DecisionMakerUiEvent.OnReleaseCharge)
+                            } else if (canPlayState.value && !isBusyState.value && !isExhaustedState.value) {
+                                onEventState.value(DecisionMakerUiEvent.OnStartAutoDraw)
+                            }
+                        } else if (enteredCharge) {
+                            onEventState.value(DecisionMakerUiEvent.OnCancelCharge)
+                        }
+                    } finally {
+                        chargeJob.cancel()
+                        isPressed = false
+                        if (!completedNormally && enteredCharge) {
+                            onEventState.value(DecisionMakerUiEvent.OnCancelCharge)
+                        }
+                    }
+                }
+            },
+        shape = KlickTheme.shapes.medium,
+        backgroundColor = containerColor,
+        contentColor = contentColor,
+        borderColor = borderColor,
+        borderWidth = elevation.borderWidth,
+        shadowEnabled = interactive,
+        pressTranslation = elevation.pressTranslation,
+        pressed = (isPressed && interactive) || (loading && state.canPlay),
+        enabled = interactive,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (loading) {
+                KlickLoadingIndicator(
+                    size = 16.dp,
+                    strokeWidth = 2.dp,
+                    color = contentColor,
+                    trackColor = containerColor,
+                    borderColor = borderColor
+                )
+                Spacer(modifier = Modifier.width(spacing.gutterSm))
+            } else {
+                KlickIcon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(spacing.gutterSm))
+            }
+            KlickText(
+                text = actionText,
+                style = KlickTextStyle.LabelLarge,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

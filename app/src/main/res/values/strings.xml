@@ -726,13 +726,14 @@
     <string name="decision_draw_stick">求一签</string>
     <string name="decision_draw_again">再抽一签</string>
     <string name="decision_stick_drawing_action">抽签中…</string>
+    <string name="decision_stick_action_release">松手出签</string>
     <string name="decision_no_replacement">不放回</string>
     <string name="decision_reset_pool">重置签池</string>
-    <string name="decision_stick_capsule_hint">摇一摇 / 长按蓄力</string>
+    <string name="decision_stick_capsule_hint">拖动甩动 · 长按 · 摇一摇</string>
     <string name="decision_stick_capsule_charging">蓄力中 · 松手出签</string>
     <string name="decision_stick_capsule_no_repeat">不放回 · 剩 %1$d/%2$d</string>
     <string name="decision_stick_capsule_exhausted">已抽完 · 0/%1$d</string>
-    <string name="decision_stick_result_pending">摇晃手机、长按签筒或点击求一签</string>
+    <string name="decision_stick_result_pending">摇晃、拖动甩出签筒，或点击/长按求一签</string>
     <string name="decision_stick_result_exhausted">当前签池已全部抽完，重置后可继续</string>
     <string name="decision_pool_exhausted">已全部抽完，可重置签池</string>
     <string name="decision_pool_reset">已重置签池</string>
@@ -765,7 +766,7 @@
     <string name="decision_editor_save">保存</string>
     <string name="decision_help_title">使用说明</string>
     <string name="decision_help_p1">大转盘：扇区按权重分配宽度，点击中心开始旋转，停下后高亮指针所指选项。</string>
-    <string name="decision_help_p2">抽签：摇晃手机、长按或拖动签筒蓄力（松手即出签），也可点击「求一签」自动摇筒。</string>
+    <string name="decision_help_p2">抽签：摇晃手机、自由拖动并甩动签筒，或长按签筒/「求一签」蓄力（松手即出签），轻点可直接抽签。</string>
     <string name="decision_help_p3">不放回与重抽：开启「不放回」后已抽选项不会重复，抽完可一键重置签池。</string>
     <string name="decision_help_p4">主题管理：支持增删主题、调整权重（1~10）、批量粘贴及 JSON 导入导出。</string>
     <string name="decision_help_p5">抛硬币：点击或摇一摇以标准力度抛起，长按蓄力可切换轻抛/标准/高抛三档力度，支持自定义正反面与材质风格。</string>
