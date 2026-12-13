@@ -829,6 +829,9 @@ fun DiceStageCanvas(
                 val (motion, frame, baseQuat) = renderEntries[idx]
                 val isLocked = activePlan != null &&
                     ((isRolling && motion?.locked == true) || (!isRolling && idx in lockedIndices))
+                val isStationary = (motion?.isStationary == true) ||
+                    (motion?.locked == true) ||
+                    isLocked
                 val applyChargeMotion = isCharging && !isLocked
 
                 val gatherFactor = if (applyChargeMotion) 0.14f + 0.12f * chargeProgress else 0f
@@ -858,8 +861,10 @@ fun DiceStageCanvas(
                     baseQuat
                 }
 
-                val centerX = gx * stageW + stageShakeX + trembleX
-                val groundY = topInsetPx + gy * stageH + stageShakeY + trembleY
+                val shakeX = if (isStationary) 0f else stageShakeX
+                val shakeY = if (isStationary) 0f else stageShakeY
+                val centerX = gx * stageW + shakeX + trembleX
+                val groundY = topInsetPx + gy * stageH + shakeY + trembleY
                 val liftY = -frame.liftHeightFactor * liftMaxPx
                 val dieCenter = Offset(centerX, groundY + liftY)
 
@@ -880,8 +885,8 @@ fun DiceStageCanvas(
 
                 val highlightAlpha = when {
                     phase == DecisionPhase.RESULT && activePlan?.combo != null ->
-                        0.28f + landingGlow.value * 0.45f
-                    phase == DecisionPhase.RESULT ->
+                        if (isStationary) 0.28f else 0.28f + landingGlow.value * 0.45f
+                    phase == DecisionPhase.RESULT && !isStationary ->
                         landingGlow.value * 0.55f
                     else -> 0f
                 }

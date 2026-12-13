@@ -198,6 +198,7 @@ internal class Dice3DRenderer {
                 if (face.role == DiceFaceRole.PRIMARY && bounds.width() > 4f && bounds.height() > 4f) {
                     val lit = blendArgb(shadedColor, android.graphics.Color.WHITE, 0.08f)
                     val dim = blendArgb(shadedColor, shadowTintArgb, 0.10f)
+                    fillPaint.color = android.graphics.Color.WHITE
                     fillPaint.shader = LinearGradient(
                         bounds.left,
                         bounds.top,
