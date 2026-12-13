@@ -85,5 +85,27 @@ class DecisionMakerContractTest {
         val shaking = spinning.copy(phase = DecisionPhase.SHAKING, result = null)
         assertFalse(shaking.isBusy)
         assertFalse(shaking.hasResult)
+
+        val autoShaking = shaking.copy(isAutoShaking = true)
+        assertTrue(autoShaking.isBusy)
+    }
+
+    @Test
+    fun noReplacement_tracksRemainingCountAndExhaustion() {
+        val initial = DecisionMakerUiState(
+            currentTopic = topic,
+            mode = DecisionMode.FORTUNE_STICK,
+            noReplacement = true,
+            drawnOptionIds = setOf("a")
+        )
+        assertEquals(1, initial.remainingOptionCount)
+        assertFalse(initial.isPoolExhausted)
+
+        val exhausted = initial.copy(drawnOptionIds = setOf("a", "b"))
+        assertEquals(0, exhausted.remainingOptionCount)
+        assertTrue(exhausted.isPoolExhausted)
+
+        val wheelMode = exhausted.copy(mode = DecisionMode.WHEEL)
+        assertFalse(wheelMode.isPoolExhausted)
     }
 }

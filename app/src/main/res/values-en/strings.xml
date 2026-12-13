@@ -718,6 +718,23 @@
     <string name="decision_hint_shaking">Keep shaking…</string>
     <string name="decision_hint_drawing">Stick drawn</string>
     <string name="decision_hint_stick_done">Shake again to redraw</string>
+    <string name="decision_tube_seal">签</string>
+    <string name="decision_stick_number">No.%1$d</string>
+    <string name="decision_draw_stick">Draw a stick</string>
+    <string name="decision_draw_again">Draw again</string>
+    <string name="decision_stick_drawing_action">Drawing…</string>
+    <string name="decision_no_replacement">No repeat</string>
+    <string name="decision_reset_pool">Reset pool</string>
+    <string name="decision_stick_capsule_hint">Shake or hold</string>
+    <string name="decision_stick_capsule_charging">Charging · release</string>
+    <string name="decision_stick_capsule_no_repeat">No repeat · %1$d/%2$d</string>
+    <string name="decision_stick_capsule_exhausted">Empty · 0/%1$d</string>
+    <string name="decision_stick_result_pending">Shake, hold tube, or tap Draw</string>
+    <string name="decision_stick_result_exhausted">All options drawn, reset to continue</string>
+    <string name="decision_pool_exhausted">All options drawn — reset pool</string>
+    <string name="decision_pool_reset">Pool reset</string>
+    <string name="decision_copy_result">Copy result</string>
+    <string name="decision_result_copied">Result copied</string>
     <string name="decision_result_title">It is decided</string>
     <string name="decision_result_pending">Not decided yet</string>
     <string name="decision_empty_title">This topic has no options</string>
@@ -745,8 +762,8 @@
     <string name="decision_editor_save">Save</string>
     <string name="decision_help_title">How it works</string>
     <string name="decision_help_p1">Wheel: Slices scale by weight. Tap the center to spin and highlight the result.</string>
-    <string name="decision_help_p2">Sticks: Shake your phone or drag on the tube to charge and draw a stick.</string>
-    <string name="decision_help_p3">Redraw: Tap the wheel center again or keep shaking the tube.</string>
+    <string name="decision_help_p2">Sticks: Shake your phone, hold or drag the tube and release, or tap Draw a stick.</string>
+    <string name="decision_help_p3">No repeat: Enable No repeat to draw without duplicates, and reset the pool anytime.</string>
     <string name="decision_help_p4">Topics: Create, edit, adjust weights (1–10), bulk paste, and import/export JSON.</string>
 
     <!-- Decision Maker Presets -->

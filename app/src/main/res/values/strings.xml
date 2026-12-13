@@ -719,6 +719,23 @@
     <string name="decision_hint_shaking">继续摇晃…</string>
     <string name="decision_hint_drawing">已抽出</string>
     <string name="decision_hint_stick_done">继续摇晃可重抽</string>
+    <string name="decision_tube_seal">签</string>
+    <string name="decision_stick_number">No.%1$d</string>
+    <string name="decision_draw_stick">求一签</string>
+    <string name="decision_draw_again">再抽一签</string>
+    <string name="decision_stick_drawing_action">抽签中…</string>
+    <string name="decision_no_replacement">不放回</string>
+    <string name="decision_reset_pool">重置签池</string>
+    <string name="decision_stick_capsule_hint">摇一摇 / 长按蓄力</string>
+    <string name="decision_stick_capsule_charging">蓄力中 · 松手出签</string>
+    <string name="decision_stick_capsule_no_repeat">不放回 · 剩 %1$d/%2$d</string>
+    <string name="decision_stick_capsule_exhausted">已抽完 · 0/%1$d</string>
+    <string name="decision_stick_result_pending">摇晃手机、长按签筒或点击求一签</string>
+    <string name="decision_stick_result_exhausted">当前签池已全部抽完，重置后可继续</string>
+    <string name="decision_pool_exhausted">已全部抽完，可重置签池</string>
+    <string name="decision_pool_reset">已重置签池</string>
+    <string name="decision_copy_result">复制结果</string>
+    <string name="decision_result_copied">已复制结果</string>
     <string name="decision_result_title">决定好了</string>
     <string name="decision_result_pending">暂未决定</string>
     <string name="decision_empty_title">这个主题还没有选项</string>
@@ -746,8 +763,8 @@
     <string name="decision_editor_save">保存</string>
     <string name="decision_help_title">使用说明</string>
     <string name="decision_help_p1">大转盘：扇区按权重分配宽度，点击中心开始旋转，停下后高亮指针所指选项。</string>
-    <string name="decision_help_p2">抽签：摇动手机或拖动签筒蓄力，蓄满后抽出竹签并显示结果。</string>
-    <string name="decision_help_p3">重抽：转盘模式再次点击中心，抽签模式继续摇晃即可。</string>
+    <string name="decision_help_p2">抽签：摇晃手机、长按或拖动签筒蓄力（松手即出签），也可点击「求一签」自动摇筒。</string>
+    <string name="decision_help_p3">不放回与重抽：开启「不放回」后已抽选项不会重复，抽完可一键重置签池。</string>
     <string name="decision_help_p4">主题管理：支持增删主题、调整权重（1~10）、批量粘贴及 JSON 导入导出。</string>
 
     <!-- Decision Maker Presets -->

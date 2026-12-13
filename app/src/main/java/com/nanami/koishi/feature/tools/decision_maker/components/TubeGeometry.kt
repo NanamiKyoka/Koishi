@@ -1,93 +1,136 @@
 package com.nanami.koishi.feature.tools.decision_maker.components
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
+import com.nanami.koishi.feature.tools.decision_maker.engine.FortuneDrawPool
+import kotlin.random.Random
 
-internal enum class TubeFacet { LEFT, FRONT, RIGHT }
-
-internal const val TUBE_SIDE_FACET_RATIO = 0.25f
-
-/**
- * 六棱柱签筒的正面投影几何：顶盖为带平前缘的六边形，筒身由左 / 正 / 右三个立面围成
- */
-internal data class HexTubeGeometry(
-    val centerX: Float,
-    val width: Float,
-    val rimCenterY: Float,
-    val capHalfHeight: Float,
-    val bodyHeight: Float,
-    val plinthHeight: Float,
-    val plinthScale: Float,
-    val slitWidth: Float,
-    val slitHeight: Float
-) {
-    val leftX: Float = centerX - width / 2f
-    val rightX: Float = centerX + width / 2f
-    val frontLeftX: Float = leftX + width * TUBE_SIDE_FACET_RATIO
-    val frontRightX: Float = rightX - width * TUBE_SIDE_FACET_RATIO
-
-    val capBackY: Float = rimCenterY - capHalfHeight
-    val capFrontY: Float = rimCenterY + capHalfHeight
-    val bodyBottomY: Float = capFrontY + bodyHeight
-    val plinthBottomY: Float = bodyBottomY + plinthHeight
-
-    val slitLeftX: Float = centerX - slitWidth / 2f
-    val slitRightX: Float = centerX + slitWidth / 2f
-    val slitTopY: Float = rimCenterY - slitHeight / 2f
-    val slitBottomY: Float = rimCenterY + slitHeight / 2f
-
-    val slitSize: Size = Size(slitWidth, slitHeight)
-    val slitTopLeft: Offset = Offset(slitLeftX, slitTopY)
-
-    fun scaledX(x: Float, scale: Float): Float = centerX + (x - centerX) * scale
-}
-
-internal data class FacetEdge(
-    val leftX: Float,
-    val leftY: Float,
-    val rightX: Float,
-    val rightY: Float
+internal data class StickSlotSpec(
+    val index: Int,
+    val offsetXRatio: Float,
+    val basePeekDp: Float,
+    val baseAngleDeg: Float,
+    val ejectAngleDeg: Float
 )
 
-internal fun HexTubeGeometry.facetEdge(facet: TubeFacet): FacetEdge = when (facet) {
-    TubeFacet.LEFT -> FacetEdge(leftX, rimCenterY, frontLeftX, capFrontY)
-    TubeFacet.FRONT -> FacetEdge(frontLeftX, capFrontY, frontRightX, capFrontY)
-    TubeFacet.RIGHT -> FacetEdge(frontRightX, capFrontY, rightX, rimCenterY)
+internal data class FlatTubeGeometry(
+    val centerX: Float,
+    val scale: Float,
+    val rimLeft: Float,
+    val rimTop: Float,
+    val rimWidth: Float,
+    val rimHeight: Float,
+    val bodyLeft: Float,
+    val bodyTop: Float,
+    val bodyWidth: Float,
+    val bodyHeight: Float,
+    val footLeft: Float,
+    val footTop: Float,
+    val footWidth: Float,
+    val footHeight: Float,
+    val mouthLeft: Float,
+    val mouthTop: Float,
+    val mouthWidth: Float,
+    val mouthHeight: Float,
+    val plaqueCenter: Offset,
+    val plaqueSize: Float,
+    val stickWidth: Float,
+    val stickLength: Float,
+    val stickTipHeight: Float,
+    val maxLiftPx: Float
+) {
+    val rimBottom: Float get() = rimTop + rimHeight
+    val bodyBottom: Float get() = bodyTop + bodyHeight
+    val footBottom: Float get() = footTop + footHeight
+    val stickAnchorY: Float get() = rimTop + rimHeight * 0.42f
 }
 
-/**
- * 立面沿垂直方向 [from, to] 区间的四边形，[bottomScale] 用于生成外扩的棱台底座
- */
-internal fun HexTubeGeometry.facetQuad(
-    facet: TubeFacet,
-    from: Float,
-    to: Float,
-    bottomScale: Float = 1f,
-    edgeOverlap: Float = 0f
-): Path {
-    val edge = facetEdge(facet)
-    val inset = edgeOverlap / 2f
-    val topLeftX = edge.leftX - inset
-    val topRightX = edge.rightX + inset
-    val bottomLeftX = scaledX(edge.leftX, bottomScale) - inset
-    val bottomRightX = scaledX(edge.rightX, bottomScale) + inset
+internal fun buildFlatTubeGeometry(
+    stageWidthPx: Float,
+    stageHeightPx: Float,
+    density: Float
+): FlatTubeGeometry {
+    val safeWidth = stageWidthPx.coerceAtLeast(1f)
+    val safeHeight = stageHeightPx.coerceAtLeast(1f)
 
-    return Path().apply {
-        moveTo(topLeftX, edge.leftY + from)
-        lineTo(topRightX, edge.rightY + from)
-        lineTo(bottomRightX, edge.rightY + to)
-        lineTo(bottomLeftX, edge.leftY + to)
-        close()
+    val topClearanceDp = 44f
+    val bottomClearanceDp = 38f
+    val baseMaxLiftDp = 76f
+    val basePeekDp = 34f
+    val baseTubeHeightDp = 166f
+    val baseTotalHeightDp = topClearanceDp + baseMaxLiftDp + basePeekDp + baseTubeHeightDp + bottomClearanceDp
+    val baseTotalWidthDp = 210f
+
+    val scaleH = safeHeight / (baseTotalHeightDp * density)
+    val scaleW = safeWidth / (baseTotalWidthDp * density)
+    val scale = minOf(scaleH, scaleW).coerceIn(0.55f, 1.18f)
+
+    fun dp(value: Float): Float = value * density * scale
+
+    val rimWidth = dp(142f)
+    val rimHeight = dp(22f)
+    val bodyWidth = dp(126f)
+    val bodyHeight = dp(126f)
+    val footWidth = dp(138f)
+    val footHeight = dp(16f)
+    val mouthWidth = dp(112f)
+    val mouthHeight = dp(14f)
+
+    val centerX = safeWidth * 0.5f
+    val bottomPad = (bottomClearanceDp * density * scale).coerceAtLeast(18f * density)
+    val footBottom = safeHeight - bottomPad
+    val footTop = footBottom - footHeight
+    val bodyBottom = footTop + dp(2f)
+    val bodyTop = bodyBottom - bodyHeight
+    val rimBottom = bodyTop + dp(3f)
+    val rimTop = rimBottom - rimHeight
+    val mouthTop = rimTop - dp(6.5f)
+
+    val plaqueCenter = Offset(centerX, bodyTop + bodyHeight * 0.46f)
+    val plaqueSize = dp(42f)
+
+    return FlatTubeGeometry(
+        centerX = centerX,
+        scale = scale,
+        rimLeft = centerX - rimWidth * 0.5f,
+        rimTop = rimTop,
+        rimWidth = rimWidth,
+        rimHeight = rimHeight,
+        bodyLeft = centerX - bodyWidth * 0.5f,
+        bodyTop = bodyTop,
+        bodyWidth = bodyWidth,
+        bodyHeight = bodyHeight,
+        footLeft = centerX - footWidth * 0.5f,
+        footTop = footTop,
+        footWidth = footWidth,
+        footHeight = footHeight,
+        mouthLeft = centerX - mouthWidth * 0.5f,
+        mouthTop = mouthTop,
+        mouthWidth = mouthWidth,
+        mouthHeight = mouthHeight,
+        plaqueCenter = plaqueCenter,
+        plaqueSize = plaqueSize,
+        stickWidth = dp(13f),
+        stickLength = dp(128f),
+        stickTipHeight = dp(13f),
+        maxLiftPx = dp(baseMaxLiftDp)
+    )
+}
+
+internal fun buildStickSlots(count: Int = FortuneDrawPool.STICK_SLOT_COUNT): List<StickSlotSpec> {
+    val random = Random(count * 7919)
+    val half = count / 2f
+    return List(count) { index ->
+        val norm = if (count <= 1) 0f else (index / (count - 1).toFloat()) * 2f - 1f
+        val jitter = (random.nextFloat() - 0.5f) * 0.04f
+        val fanAngle = norm * 6.8f + (random.nextFloat() - 0.5f) * 1.4f
+        val ejectMag = 8.6f + random.nextFloat() * 3.1f
+        val ejectAngle = if (index < half) -ejectMag else ejectMag
+        StickSlotSpec(
+            index = index,
+            offsetXRatio = (norm * 0.36f + jitter).coerceIn(-0.4f, 0.4f),
+            basePeekDp = 22f + random.nextInt(0, 12),
+            baseAngleDeg = fanAngle,
+            ejectAngleDeg = ejectAngle
+        )
     }
-}
-
-internal fun HexTubeGeometry.capPath(): Path = Path().apply {
-    moveTo(leftX, rimCenterY)
-    lineTo(frontLeftX, capBackY)
-    lineTo(frontRightX, capBackY)
-    lineTo(rightX, rimCenterY)
-    lineTo(frontRightX, capFrontY)
-    lineTo(frontLeftX, capFrontY)
-    close()
 }

@@ -12,6 +12,7 @@ import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionMode
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionRepository
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionTopic
+import com.nanami.koishi.feature.tools.decision_maker.engine.FortuneDrawPool
 import com.nanami.koishi.feature.tools.decision_maker.engine.TopicImportResult
 import com.nanami.koishi.feature.tools.decision_maker.engine.WeightedPicker
 import com.nanami.koishi.feature.tools.decision_maker.engine.playableOptions
@@ -34,13 +35,26 @@ class DecisionMakerViewModel(
     val uiState: StateFlow<DecisionMakerUiState> = _uiState.asStateFlow()
 
     private var energyJob: Job? = null
+    private var autoShakeJob: Job? = null
     private var animationToken = 0L
 
     init {
         viewModelScope.launch {
             var lastTopics: List<DecisionTopic>? = null
             repository.state.collect { store ->
-                _uiState.update { it.copy(mode = store.mode, hapticsEnabled = store.hapticsEnabled) }
+                _uiState.update { state ->
+                    val clearedDrawn = if (state.noReplacement && !store.noReplacement) {
+                        emptySet()
+                    } else {
+                        state.drawnOptionIds
+                    }
+                    state.copy(
+                        mode = store.mode,
+                        hapticsEnabled = store.hapticsEnabled,
+                        noReplacement = store.noReplacement,
+                        drawnOptionIds = clearedDrawn
+                    )
+                }
                 val topics = repository.effectiveTopics(store)
                 if (topics != lastTopics) {
                     lastTopics = topics
@@ -57,7 +71,12 @@ class DecisionMakerViewModel(
             is DecisionMakerUiEvent.OnSpinFinished -> settle(DecisionPhase.RESULT)
             is DecisionMakerUiEvent.OnShakeProgress -> accumulateEnergy(event.delta)
             is DecisionMakerUiEvent.OnShakeImpulse -> accumulateEnergy(SHAKE_IMPULSE_ENERGY)
+            is DecisionMakerUiEvent.OnReleaseCharge -> releaseCharge()
+            is DecisionMakerUiEvent.OnStartAutoDraw -> startAutoDraw()
             is DecisionMakerUiEvent.OnDrawFinished -> settle(DecisionPhase.RESULT)
+            is DecisionMakerUiEvent.OnToggleNoReplacement -> toggleNoReplacement(event.enabled)
+            is DecisionMakerUiEvent.OnResetDrawPool -> resetDrawPool()
+            is DecisionMakerUiEvent.OnExhaustedAttempt -> notifyPoolExhausted()
             is DecisionMakerUiEvent.OnResetRound -> resetRound()
             is DecisionMakerUiEvent.OnSelectTopic -> selectTopic(event.topicId)
             is DecisionMakerUiEvent.OnShowTopicManager -> {
@@ -83,21 +102,33 @@ class DecisionMakerViewModel(
     }
 
     private fun applyTopics(selectedTopicId: String, topics: List<DecisionTopic>) {
-        val targetId = _uiState.value.currentTopic?.id ?: selectedTopicId
+        val previousTopicId = _uiState.value.currentTopic?.id
+        val targetId = previousTopicId ?: selectedTopicId
         val current = topics.firstOrNull { it.id == targetId } ?: topics.firstOrNull()
         if (current != null && current.id != selectedTopicId) {
             viewModelScope.launch { repository.selectTopic(current.id) }
         }
+        stopAllShakeJobs()
         _uiState.update { state ->
+            val nextDrawn = if (current?.id != previousTopicId) {
+                emptySet()
+            } else {
+                FortuneDrawPool.pruneDrawnIds(
+                    options = current?.playableOptions.orEmpty(),
+                    drawnOptionIds = state.drawnOptionIds
+                )
+            }
             state.copy(
                 topics = topics,
                 currentTopic = current,
                 phase = DecisionPhase.IDLE,
                 shakeEnergy = 0f,
-                result = null
+                result = null,
+                resultStickNumber = null,
+                drawnOptionIds = nextDrawn,
+                isAutoShaking = false
             )
         }
-        stopEnergyTicker()
     }
 
     private fun selectMode(mode: DecisionMode) {
@@ -110,14 +141,17 @@ class DecisionMakerViewModel(
         viewModelScope.launch {
             val topic = repository.findTopic(topicId) ?: return@launch
             repository.selectTopic(topicId)
-            stopEnergyTicker()
+            stopAllShakeJobs()
             _uiState.update {
                 it.copy(
                     currentTopic = topic,
                     showTopicManager = false,
                     phase = DecisionPhase.IDLE,
                     shakeEnergy = 0f,
-                    result = null
+                    result = null,
+                    resultStickNumber = null,
+                    drawnOptionIds = emptySet(),
+                    isAutoShaking = false
                 )
             }
         }
@@ -136,13 +170,22 @@ class DecisionMakerViewModel(
     private fun accumulateEnergy(delta: Float) {
         val state = _uiState.value
         if (state.mode != DecisionMode.FORTUNE_STICK) return
-        if (state.phase == DecisionPhase.SPINNING || state.phase == DecisionPhase.DRAWING) return
+        if (state.isBusy) return
         if (!state.canPlay) return
+        if (state.isPoolExhausted) {
+            notifyPoolExhausted()
+            return
+        }
 
         if (state.phase == DecisionPhase.RESULT) {
             stopEnergyTicker()
             _uiState.update {
-                it.copy(phase = DecisionPhase.IDLE, shakeEnergy = 0f, result = null)
+                it.copy(
+                    phase = DecisionPhase.IDLE,
+                    shakeEnergy = 0f,
+                    result = null,
+                    resultStickNumber = null
+                )
             }
         }
 
@@ -155,44 +198,154 @@ class DecisionMakerViewModel(
         startEnergyTicker()
     }
 
-    private fun launchDraw(phase: DecisionPhase) {
+    private fun releaseCharge() {
         val state = _uiState.value
-        val topic = state.currentTopic ?: return
-        val picked = WeightedPicker.pick(topic.playableOptions)
-        if (picked == null) {
+        if (state.mode != DecisionMode.FORTUNE_STICK) return
+        if (state.phase != DecisionPhase.SHAKING || state.isAutoShaking) return
+        if (state.shakeEnergy >= MIN_RELEASE_DRAW_ENERGY) {
+            launchDraw(DecisionPhase.DRAWING)
+        }
+    }
+
+    private fun startAutoDraw() {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.FORTUNE_STICK || state.isBusy) return
+        if (!state.canPlay) {
             message(R.string.decision_need_two_options)
             return
         }
+        if (state.isPoolExhausted) {
+            notifyPoolExhausted()
+            return
+        }
 
-        stopEnergyTicker()
+        stopAllShakeJobs()
+        _uiState.update {
+            it.copy(
+                phase = DecisionPhase.SHAKING,
+                shakeEnergy = AUTO_SHAKE_START_ENERGY,
+                result = null,
+                resultStickNumber = null,
+                isAutoShaking = true
+            )
+        }
+
+        autoShakeJob = viewModelScope.launch {
+            val stepDelay = AUTO_SHAKE_DURATION_MS / AUTO_SHAKE_STEPS
+            for (step in 1..AUTO_SHAKE_STEPS) {
+                delay(stepDelay)
+                val progress = AUTO_SHAKE_START_ENERGY +
+                    (1f - AUTO_SHAKE_START_ENERGY) * (step.toFloat() / AUTO_SHAKE_STEPS)
+                _uiState.update { it.copy(shakeEnergy = progress.coerceAtMost(1f)) }
+            }
+            _uiState.update { it.copy(isAutoShaking = false) }
+            launchDraw(DecisionPhase.DRAWING)
+        }
+    }
+
+    private fun launchDraw(phase: DecisionPhase) {
+        val state = _uiState.value
+        val topic = state.currentTopic ?: return
+        val playable = topic.playableOptions
+        val excludedIds = if (phase == DecisionPhase.DRAWING && state.noReplacement) {
+            state.drawnOptionIds
+        } else {
+            emptySet()
+        }
+        val picked = WeightedPicker.pick(playable, excludedIds = excludedIds)
+        if (picked == null) {
+            if (phase == DecisionPhase.DRAWING && state.noReplacement && state.canPlay) {
+                notifyPoolExhausted()
+            } else {
+                message(R.string.decision_need_two_options)
+            }
+            return
+        }
+
+        stopAllShakeJobs()
         animationToken++
+        val isStickDraw = phase == DecisionPhase.DRAWING
+        val stickNumber = if (isStickDraw) {
+            FortuneDrawPool.stickNumber(playable, picked.id)
+        } else {
+            null
+        }
+        val slotIndex = if (isStickDraw) {
+            FortuneDrawPool.nextSlotIndex(previousSlot = state.drawnSlotIndex)
+        } else {
+            state.drawnSlotIndex
+        }
+        val nextDrawnIds = if (isStickDraw) {
+            FortuneDrawPool.recordDrawn(state.drawnOptionIds, picked.id, state.noReplacement)
+        } else {
+            state.drawnOptionIds
+        }
+
         _uiState.update {
             it.copy(
                 phase = phase,
                 result = picked,
-                shakeEnergy = if (phase == DecisionPhase.DRAWING) 1f else it.shakeEnergy,
+                resultStickNumber = stickNumber,
+                drawnSlotIndex = slotIndex,
+                drawnOptionIds = nextDrawnIds,
+                isAutoShaking = false,
+                shakeEnergy = if (isStickDraw) 1f else it.shakeEnergy,
                 animationToken = animationToken
             )
         }
     }
 
     private fun settle(target: DecisionPhase) {
+        var settledFromStick = false
         _uiState.update { state ->
-            if (state.isBusy && state.result != null) {
-                state.copy(phase = target, shakeEnergy = 0f)
+            if ((state.phase == DecisionPhase.SPINNING || state.phase == DecisionPhase.DRAWING) && state.result != null) {
+                settledFromStick = state.phase == DecisionPhase.DRAWING
+                state.copy(phase = target, shakeEnergy = 0f, isAutoShaking = false)
             } else {
                 state
             }
         }
+        if (settledFromStick && _uiState.value.isPoolExhausted) {
+            message(R.string.decision_pool_exhausted)
+        }
     }
 
-    private fun resetRound() {
-        stopEnergyTicker()
+    private fun toggleNoReplacement(enabled: Boolean) {
+        if (_uiState.value.isBusy) return
+        _uiState.update { it.copy(noReplacement = enabled, drawnOptionIds = emptySet()) }
+        viewModelScope.launch { repository.setNoReplacement(enabled) }
+    }
+
+    private fun resetDrawPool() {
+        stopAllShakeJobs()
         _uiState.update {
             it.copy(
                 phase = DecisionPhase.IDLE,
                 shakeEnergy = 0f,
                 result = null,
+                resultStickNumber = null,
+                drawnOptionIds = emptySet(),
+                isAutoShaking = false
+            )
+        }
+        message(R.string.decision_pool_reset)
+    }
+
+    private fun notifyPoolExhausted() {
+        if (_uiState.value.userMessageRes == null) {
+            message(R.string.decision_pool_exhausted)
+        }
+    }
+
+    private fun resetRound() {
+        stopAllShakeJobs()
+        _uiState.update {
+            it.copy(
+                phase = DecisionPhase.IDLE,
+                shakeEnergy = 0f,
+                result = null,
+                resultStickNumber = null,
+                isAutoShaking = false,
                 animationToken = 0L
             )
         }
@@ -201,12 +354,20 @@ class DecisionMakerViewModel(
     private fun saveTopic(topic: DecisionTopic) {
         viewModelScope.launch {
             val saved = repository.saveTopic(topic)
+            stopAllShakeJobs()
             _uiState.update {
                 it.copy(
                     currentTopic = saved,
                     showOptionEditor = false,
                     phase = DecisionPhase.IDLE,
-                    result = null
+                    shakeEnergy = 0f,
+                    result = null,
+                    resultStickNumber = null,
+                    drawnOptionIds = FortuneDrawPool.pruneDrawnIds(
+                        options = saved.playableOptions,
+                        drawnOptionIds = it.drawnOptionIds
+                    ),
+                    isAutoShaking = false
                 )
             }
         }
@@ -302,14 +463,24 @@ class DecisionMakerViewModel(
         energyJob = null
     }
 
-    override fun onCleared() {
+    private fun stopAllShakeJobs() {
         stopEnergyTicker()
+        autoShakeJob?.cancel()
+        autoShakeJob = null
+    }
+
+    override fun onCleared() {
+        stopAllShakeJobs()
         super.onCleared()
     }
 
     private companion object {
-        const val SHAKE_IMPULSE_ENERGY = 0.085f
-        const val ENERGY_DECAY_STEP = 0.006f
+        const val SHAKE_IMPULSE_ENERGY = 0.13f
+        const val MIN_RELEASE_DRAW_ENERGY = 0.15f
+        const val AUTO_SHAKE_DURATION_MS = 850L
+        const val AUTO_SHAKE_STEPS = 17
+        const val AUTO_SHAKE_START_ENERGY = 0.08f
+        const val ENERGY_DECAY_STEP = 0.008f
         const val ENERGY_TICK_MS = 120L
     }
 }

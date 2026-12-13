@@ -10,7 +10,8 @@ data class DecisionMakerStore(
     val hiddenBuiltInIds: Set<String> = emptySet(),
     val selectedTopicId: String = BuiltInPresets.defaultTopicId,
     val mode: DecisionMode = DecisionMode.WHEEL,
-    val hapticsEnabled: Boolean = true
+    val hapticsEnabled: Boolean = true,
+    val noReplacement: Boolean = false
 )
 
 class DecisionStorageRepository(
@@ -30,6 +31,9 @@ class DecisionStorageRepository(
 
     suspend fun setHapticsEnabled(enabled: Boolean): DecisionMakerStore =
         updateData { it.copy(hapticsEnabled = enabled) }
+
+    suspend fun setNoReplacement(enabled: Boolean): DecisionMakerStore =
+        updateData { it.copy(noReplacement = enabled) }
 
     companion object {
         const val TOOL_ID = "decision_maker"

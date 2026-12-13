@@ -6,6 +6,8 @@ import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionMode
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionOption
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionTopic
+import com.nanami.koishi.feature.tools.decision_maker.engine.FortuneDrawPool
+import com.nanami.koishi.feature.tools.decision_maker.engine.playableOptions
 
 data class DecisionMakerUiState(
     val topics: List<DecisionTopic> = emptyList(),
@@ -14,6 +16,11 @@ data class DecisionMakerUiState(
     val phase: DecisionPhase = DecisionPhase.IDLE,
     val shakeEnergy: Float = 0f,
     val result: DecisionOption? = null,
+    val resultStickNumber: Int? = null,
+    val drawnSlotIndex: Int = 0,
+    val noReplacement: Boolean = false,
+    val drawnOptionIds: Set<String> = emptySet(),
+    val isAutoShaking: Boolean = false,
     val animationToken: Long = 0L,
     val hapticsEnabled: Boolean = true,
     val showTopicManager: Boolean = false,
@@ -25,11 +32,26 @@ data class DecisionMakerUiState(
     val playableOptionCount: Int
         get() = currentTopic?.options?.count { it.text.isNotBlank() } ?: 0
 
+    val remainingOptionCount: Int
+        get() = FortuneDrawPool.availableOptions(
+            options = currentTopic?.playableOptions.orEmpty(),
+            drawnOptionIds = drawnOptionIds,
+            noReplacement = noReplacement
+        ).size
+
+    val isPoolExhausted: Boolean
+        get() = mode == DecisionMode.FORTUNE_STICK &&
+            FortuneDrawPool.isExhausted(
+                options = currentTopic?.playableOptions.orEmpty(),
+                drawnOptionIds = drawnOptionIds,
+                noReplacement = noReplacement
+            )
+
     val canPlay: Boolean
         get() = playableOptionCount >= MIN_PLAYABLE_OPTIONS
 
     val isBusy: Boolean
-        get() = phase == DecisionPhase.SPINNING || phase == DecisionPhase.DRAWING
+        get() = phase == DecisionPhase.SPINNING || phase == DecisionPhase.DRAWING || isAutoShaking
 
     val hasResult: Boolean
         get() = phase == DecisionPhase.RESULT && result != null
@@ -45,7 +67,12 @@ sealed interface DecisionMakerUiEvent {
     data object OnSpinFinished : DecisionMakerUiEvent
     data class OnShakeProgress(val delta: Float) : DecisionMakerUiEvent
     data object OnShakeImpulse : DecisionMakerUiEvent
+    data object OnReleaseCharge : DecisionMakerUiEvent
+    data object OnStartAutoDraw : DecisionMakerUiEvent
     data object OnDrawFinished : DecisionMakerUiEvent
+    data class OnToggleNoReplacement(val enabled: Boolean) : DecisionMakerUiEvent
+    data object OnResetDrawPool : DecisionMakerUiEvent
+    data object OnExhaustedAttempt : DecisionMakerUiEvent
     data object OnResetRound : DecisionMakerUiEvent
     data class OnSelectTopic(val topicId: String) : DecisionMakerUiEvent
     data class OnShowTopicManager(val show: Boolean) : DecisionMakerUiEvent

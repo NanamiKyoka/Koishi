@@ -72,6 +72,8 @@ class DecisionRepository(
 
     suspend fun setHapticsEnabled(enabled: Boolean) = storage.setHapticsEnabled(enabled)
 
+    suspend fun setNoReplacement(enabled: Boolean) = storage.setNoReplacement(enabled)
+
     suspend fun exportJson(): String = DecisionArchiveCodec.encode(topics.first())
 
     suspend fun importJson(raw: String): TopicImportResult {

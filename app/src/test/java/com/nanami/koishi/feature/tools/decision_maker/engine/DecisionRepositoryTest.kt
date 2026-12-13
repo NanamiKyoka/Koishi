@@ -96,15 +96,17 @@ class DecisionRepositoryTest {
     }
 
     @Test
-    fun `selection mode and haptics are persisted`() = runTest {
+    fun `selection mode haptics and noReplacement are persisted`() = runTest {
         repository.selectTopic("topic_1")
         repository.setMode(DecisionMode.FORTUNE_STICK)
         repository.setHapticsEnabled(false)
+        repository.setNoReplacement(true)
 
         val stored = storage.currentData()
         assertEquals("topic_1", stored.selectedTopicId)
         assertEquals(DecisionMode.FORTUNE_STICK, stored.mode)
         assertFalse(stored.hapticsEnabled)
+        assertTrue(stored.noReplacement)
     }
 
     @Test

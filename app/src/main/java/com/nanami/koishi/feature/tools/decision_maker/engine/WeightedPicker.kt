@@ -9,9 +9,14 @@ object WeightedPicker {
 
     fun pick(
         options: List<DecisionOption>,
-        random: Random = Random.Default
+        random: Random = Random.Default,
+        excludedIds: Set<String> = emptySet()
     ): DecisionOption? {
-        val pool = options.filter { it.text.isNotBlank() }
+        val pool = FortuneDrawPool.availableOptions(
+            options = options,
+            drawnOptionIds = excludedIds,
+            noReplacement = excludedIds.isNotEmpty()
+        )
         if (pool.isEmpty()) return null
 
         val totalWeight = pool.sumOf { DecisionWeight.clamp(it.weight) }
