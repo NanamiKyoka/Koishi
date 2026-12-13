@@ -181,14 +181,20 @@ fun DecisionMakerScreen(
             (state.mode == DecisionMode.FORTUNE_STICK && state.canPlay && !state.isHoldCharging) ||
                 (state.mode == DecisionMode.COIN && !state.coinState.isCharging) ||
                 (state.mode == DecisionMode.DICE && !state.diceState.isCharging)
-            )
-    ) {
-        when (state.mode) {
-            DecisionMode.COIN -> onEvent(DecisionMakerUiEvent.OnCoinShakeFlip)
-            DecisionMode.DICE -> onEvent(DecisionMakerUiEvent.OnDiceShakeRoll)
-            else -> onEvent(DecisionMakerUiEvent.OnShakeImpulse)
+            ),
+        onShake = {
+            when (state.mode) {
+                DecisionMode.COIN -> onEvent(DecisionMakerUiEvent.OnCoinShakeFlip)
+                DecisionMode.DICE -> Unit
+                else -> onEvent(DecisionMakerUiEvent.OnShakeImpulse)
+            }
+        },
+        onShakeImpulse = { dirX, dirY, power ->
+            if (state.mode == DecisionMode.DICE) {
+                onEvent(DecisionMakerUiEvent.OnDiceShakeRoll(dirX, dirY, power))
+            }
         }
-    }
+    )
 
     val currentTopic = state.currentTopic
     var cachedTopic by remember { mutableStateOf<DecisionTopic?>(null) }
@@ -403,12 +409,20 @@ fun DecisionMakerScreen(
 }
 
 @Composable
-private fun ShakeSensorEffect(enabled: Boolean, onShake: () -> Unit) {
+private fun ShakeSensorEffect(
+    enabled: Boolean,
+    onShake: () -> Unit,
+    onShakeImpulse: (dirX: Float, dirY: Float, power: Float) -> Unit
+) {
     val context = LocalContext.current
     val currentOnShake by rememberUpdatedState(onShake)
+    val currentOnImpulse by rememberUpdatedState(onShakeImpulse)
 
     LifecycleResumeEffect(enabled) {
-        val detector = ShakeDetector(onShakeTick = { currentOnShake() })
+        val detector = ShakeDetector(
+            onShakeTick = { currentOnShake() },
+            onShakeImpulse = { dirX, dirY, power -> currentOnImpulse(dirX, dirY, power) }
+        )
         if (enabled) detector.start(context)
         onPauseOrDispose { detector.stop() }
     }

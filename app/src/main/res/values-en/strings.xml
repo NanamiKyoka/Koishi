@@ -769,7 +769,7 @@
     <string name="decision_help_p3">No repeat: Enable No repeat to draw without duplicates, and reset the pool anytime.</string>
     <string name="decision_help_p4">Topics: Create, edit, adjust weights (1–10), bulk paste, and import/export JSON.</string>
     <string name="decision_help_p5">Coin: Tap or shake to flip, or hold to charge between Light, Medium, and Sky high tiers. Customize faces and coin finishes anytime.</string>
-    <string name="decision_help_p6">Dice: Roll 1–6 polyhedral dice (D4–D20) or custom 6-face dice across 4 themes. Tap, hold to charge, fling on the tray, or shake to roll; drag dice to bump others, tap a die to lock it, with combo detection and 20-roll history.</string>
+    <string name="decision_help_p6">Dice: Roll 1–6 polyhedral dice (D4–D20) or custom 6-face dice across 4 themes. Tap, hold to charge, fling on the tray, shake with direction, or slide a die into others to roll them; tap a die to lock it, with combo detection and 20-roll history.</string>
     <string name="decision_coin_capsule_hint">Tap to flip · Hold to charge · Shake</string>
     <string name="decision_coin_capsule_charging">Charging · %1$s</string>
     <string name="decision_coin_capsule_flipping">Flipping…</string>
@@ -818,7 +818,7 @@
     <string name="decision_dice_theme_crimson">Crimson</string>
     <string name="decision_dice_count_label">Dice count</string>
     <string name="decision_dice_unit">dice</string>
-    <string name="decision_dice_capsule_hint">Tap · Fling · Drag or tap die to lock</string>
+    <string name="decision_dice_capsule_hint">Tap · Fling · Bump to roll · Tap die to lock</string>
     <string name="decision_dice_capsule_charging">Shaking cup · Release</string>
     <string name="decision_dice_capsule_rolling">Rolling…</string>
     <string name="decision_dice_capsule_locked">Locked %1$d</string>

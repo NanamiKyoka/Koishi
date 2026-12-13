@@ -184,6 +184,9 @@ fun DicePanel(
                     onFlingRoll = { vx, vy, power ->
                         onEvent(DecisionMakerUiEvent.OnDiceFlingRoll(vx, vy, power))
                     },
+                    onSubsetRoll = { indices, vx, vy, power ->
+                        onEvent(DecisionMakerUiEvent.OnDiceSubsetRoll(indices, vx, vy, power))
+                    },
                     onToggleLock = { onEvent(DecisionMakerUiEvent.OnToggleDiceLock(it)) },
                     onUpdateDicePositions = { pos, ang ->
                         onEvent(DecisionMakerUiEvent.OnUpdateDicePositions(pos, ang))

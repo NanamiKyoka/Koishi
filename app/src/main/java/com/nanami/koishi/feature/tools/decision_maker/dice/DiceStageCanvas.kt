@@ -28,32 +28,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.feature.tools.decision_maker.components.performClockTickHaptic
 import com.nanami.koishi.feature.tools.decision_maker.components.performConfirmHaptic
@@ -69,11 +54,11 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val LONG_PRESS_CHARGE_DELAY_MS = 180L
 private const val FLING_SPEED_THRESHOLD_DP = 420f
+private const val DIE_SLIDE_FLING_THRESHOLD_DP = 220f
 private const val COLLISION_HAPTIC_COOLDOWN_MS = 65L
 
 @Immutable
@@ -168,6 +153,7 @@ fun DiceStageCanvas(
     hapticsEnabled: Boolean,
     onTapRoll: () -> Unit,
     onFlingRoll: (vx: Float, vy: Float, power: Float) -> Unit,
+    onSubsetRoll: (rollingIndices: Set<Int>, vx: Float, vy: Float, power: Float) -> Unit,
     onToggleLock: (Int) -> Unit,
     onUpdateDicePositions: (List<DicePoint>, List<Float>) -> Unit,
     onStageMetricsChanged: (wallMarginX: Float, wallMarginY: Float, minSeparation: Float, aspectRatio: Float) -> Unit,
@@ -182,8 +168,7 @@ fun DiceStageCanvas(
     val density = LocalDensity.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
-    val textMeasurer = rememberTextMeasurer()
-    val baseTypography = KlickTheme.typography
+    val renderer = remember { Dice3DRenderer() }
 
     val rollProgress = remember { Animatable(1f) }
     val impactShake = remember { Animatable(0f) }
@@ -205,14 +190,19 @@ fun DiceStageCanvas(
     val boardBodies = remember { mutableStateListOf<DiceBodyState>() }
     var draggedDieIndex by remember { mutableStateOf<Int?>(null) }
     var isIdlePhysicsActive by remember { mutableStateOf(false) }
+    var pendingFlickSourceIndex by remember { mutableStateOf<Int?>(null) }
+    var pendingFlickPower by remember { mutableStateOf(0.6f) }
+    val slideChainIndices = remember { mutableSetOf<Int>() }
 
     val phaseState = rememberUpdatedState(phase)
     val hapticsState = rememberUpdatedState(hapticsEnabled)
+    val lockedIndicesState = rememberUpdatedState(lockedIndices)
     val hasPlanState = rememberUpdatedState(
         rollPlan != null && rollPlan.type == type && rollPlan.dice.size == safeCount
     )
     val onTapState = rememberUpdatedState(onTapRoll)
     val onFlingRollState = rememberUpdatedState(onFlingRoll)
+    val onSubsetRollState = rememberUpdatedState(onSubsetRoll)
     val onToggleLockState = rememberUpdatedState(onToggleLock)
     val onUpdateDicePositionsState = rememberUpdatedState(onUpdateDicePositions)
     val onStartChargeState = rememberUpdatedState(onStartCharge)
@@ -260,6 +250,8 @@ fun DiceStageCanvas(
         if (rollToken == 0L || phase != DecisionPhase.ROLLING || rollPlan == null) return@LaunchedEffect
 
         isIdlePhysicsActive = false
+        pendingFlickSourceIndex = null
+        slideChainIndices.clear()
         draggedDieIndex = null
         rollProgress.snapTo(0f)
         landingRipple.snapTo(0f)
@@ -410,14 +402,36 @@ fun DiceStageCanvas(
                     }
                 }
                 if (result.collidedIndices.isNotEmpty()) {
+                    if (draggedDieIndex != null) {
+                        slideChainIndices.addAll(result.collidedIndices)
+                    }
                     val now = System.currentTimeMillis()
                     if (now - lastCollisionHapticMs >= COLLISION_HAPTIC_COOLDOWN_MS) {
                         lastCollisionHapticMs = now
                         view.performClockTickHaptic(hapticsState.value)
                     }
+                    val flickSrc = pendingFlickSourceIndex
+                    if (flickSrc != null && draggedDieIndex == null && flickSrc in result.collidedIndices) {
+                        val subset = (result.collidedIndices + flickSrc) - lockedIndicesState.value
+                        if (subset.isNotEmpty()) {
+                            val srcBody = result.bodies.getOrNull(flickSrc)
+                            val vx = srcBody?.vx ?: 0f
+                            val vy = srcBody?.vy ?: 0f
+                            val power = pendingFlickPower
+                            pendingFlickSourceIndex = null
+                            isIdlePhysicsActive = false
+                            onUpdateDicePositionsState.value(
+                                boardBodies.map { DicePoint(it.x, it.y) },
+                                boardBodies.map { it.rotationDeg }
+                            )
+                            onSubsetRollState.value(subset, vx, vy, power)
+                            break
+                        }
+                    }
                 }
                 if (result.isSettled && draggedDieIndex == null) {
                     isIdlePhysicsActive = false
+                    pendingFlickSourceIndex = null
                     onUpdateDicePositionsState.value(
                         boardBodies.map { DicePoint(it.x, it.y) },
                         boardBodies.map { it.rotationDeg }
@@ -437,6 +451,7 @@ fun DiceStageCanvas(
                         val down = awaitFirstDown(requireUnconsumed = false)
                         if (phaseState.value == DecisionPhase.ROLLING) return@awaitEachGesture
 
+                        pendingFlickSourceIndex = null
                         val currentBodies = if (boardBodies.size == safeCount) {
                             boardBodies.toList()
                         } else {
@@ -460,10 +475,16 @@ fun DiceStageCanvas(
 
                         if (hitIndex != null) {
                             down.consume()
+                            velocityTracker.resetTracking()
+                            velocityTracker.addPosition(down.uptimeMillis, down.position)
+                            slideChainIndices.clear()
                             var hasDragged = false
                             var lastCollisionHapticMs = 0L
+                            var lastDeltaX = 0f
+                            var lastDeltaY = 0f
                             val grabOffsetX = currentBodies[hitIndex].x - downNorm.x
                             val grabOffsetY = currentBodies[hitIndex].y - downNorm.y
+                            var prevPointerPos = down.position
                             var cancelled = false
 
                             try {
@@ -478,6 +499,7 @@ fun DiceStageCanvas(
                                     }
                                     val primary = event.changes.firstOrNull { it.id == down.id }
                                         ?: active.first()
+                                    velocityTracker.addPosition(primary.uptimeMillis, primary.position)
                                     val distPx = (primary.position - down.position).getDistance()
                                     if (!hasDragged && distPx > touchSlopPx) {
                                         hasDragged = true
@@ -485,6 +507,13 @@ fun DiceStageCanvas(
                                     }
                                     if (hasDragged) {
                                         primary.consume()
+                                        val dxPx = primary.position.x - prevPointerPos.x
+                                        val dyPx = primary.position.y - prevPointerPos.y
+                                        if (hypot(dxPx, dyPx) > 0.5f) {
+                                            lastDeltaX = dxPx
+                                            lastDeltaY = dyPx
+                                        }
+                                        prevPointerPos = primary.position
                                         val pointerNormX = primary.position.x / stageWState.value
                                         val pointerNormY =
                                             (primary.position.y - topInsetPx) / stageHState.value
@@ -506,6 +535,8 @@ fun DiceStageCanvas(
                                             }
                                         }
                                         if (dragResult.collidedIndices.isNotEmpty()) {
+                                            slideChainIndices.add(hitIndex)
+                                            slideChainIndices.addAll(dragResult.collidedIndices)
                                             isIdlePhysicsActive = true
                                             val now = System.currentTimeMillis()
                                             if (now - lastCollisionHapticMs >= COLLISION_HAPTIC_COOLDOWN_MS) {
@@ -521,7 +552,54 @@ fun DiceStageCanvas(
 
                             if (!cancelled) {
                                 if (hasDragged) {
-                                    if (!isIdlePhysicsActive) {
+                                    val velPx = velocityTracker.calculateVelocity()
+                                    val speedDp = hypot(velPx.x, velPx.y) / density.density
+                                    val collidedGroup = slideChainIndices.toSet()
+                                    if (collidedGroup.size >= 2) {
+                                        val subset = collidedGroup - lockedIndicesState.value
+                                        val (vxNorm, vyNorm) = if (speedDp >= 120f) {
+                                            (velPx.x / stageWState.value).coerceIn(-4.5f, 4.5f) to
+                                                (velPx.y / stageHState.value).coerceIn(-4.5f, 4.5f)
+                                        } else {
+                                            val others = collidedGroup - hitIndex
+                                            val draggedBody = boardBodies[hitIndex]
+                                            val avgX = others.map { boardBodies[it].x }.average().toFloat()
+                                            val avgY = others.map { boardBodies[it].y }.average().toFloat()
+                                            val dirX = (avgX - draggedBody.x).takeIf {
+                                                hypot(avgX - draggedBody.x, avgY - draggedBody.y) > 0.01f
+                                            } ?: lastDeltaX
+                                            val dirY = (avgY - draggedBody.y).takeIf {
+                                                hypot(avgX - draggedBody.x, avgY - draggedBody.y) > 0.01f
+                                            } ?: lastDeltaY
+                                            val dLen = hypot(dirX, dirY).coerceAtLeast(1e-4f)
+                                            ((dirX / dLen) * 1.9f) to ((dirY / dLen) * 1.9f)
+                                        }
+                                        val power = ((speedDp - 140f) / 1600f).coerceIn(0.44f, 0.95f)
+                                        slideChainIndices.clear()
+                                        if (subset.isNotEmpty()) {
+                                            isIdlePhysicsActive = false
+                                            onUpdateDicePositionsState.value(
+                                                boardBodies.map { DicePoint(it.x, it.y) },
+                                                boardBodies.map { it.rotationDeg }
+                                            )
+                                            onSubsetRollState.value(subset, vxNorm, vyNorm, power)
+                                        } else if (!isIdlePhysicsActive) {
+                                            onUpdateDicePositionsState.value(
+                                                boardBodies.map { DicePoint(it.x, it.y) },
+                                                boardBodies.map { it.rotationDeg }
+                                            )
+                                        }
+                                    } else if (speedDp >= DIE_SLIDE_FLING_THRESHOLD_DP) {
+                                        val vxNorm = (velPx.x / stageWState.value).coerceIn(-4.2f, 4.2f)
+                                        val vyNorm = (velPx.y / stageHState.value).coerceIn(-4.2f, 4.2f)
+                                        val cur = boardBodies[hitIndex]
+                                        boardBodies[hitIndex] = cur.copy(vx = vxNorm, vy = vyNorm)
+                                        pendingFlickSourceIndex = hitIndex
+                                        pendingFlickPower =
+                                            ((speedDp - DIE_SLIDE_FLING_THRESHOLD_DP) / 1600f)
+                                                .coerceIn(0.42f, 0.95f)
+                                        isIdlePhysicsActive = true
+                                    } else if (!isIdlePhysicsActive) {
                                         onUpdateDicePositionsState.value(
                                             boardBodies.map { DicePoint(it.x, it.y) },
                                             boardBodies.map { it.rotationDeg }
@@ -535,6 +613,8 @@ fun DiceStageCanvas(
                                         onTapState.value()
                                     }
                                 }
+                            } else {
+                                slideChainIndices.clear()
                             }
                         } else {
                             down.consume()
@@ -630,10 +710,11 @@ fun DiceStageCanvas(
             val showPlan = activePlan != null &&
                 (phase == DecisionPhase.ROLLING || phase == DecisionPhase.RESULT)
 
-            val frames: List<Triple<DiceDieMotion?, DiceFrameState, String?>> = if (rollingPlan != null) {
+            val renderEntries = if (rollingPlan != null) {
                 val elapsedMs = rollProgress.value * rollingPlan.maxDurationMs
+                val mesh = Dice3DMeshCatalog.meshFor(rollingPlan.type)
                 rollingPlan.dice.map { motion ->
-                    val dieProgress = if (motion.locked) {
+                    val dieProgress = if (motion.isStationary || motion.locked) {
                         1f
                     } else {
                         (elapsedMs / motion.durationMs.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
@@ -643,14 +724,33 @@ fun DiceStageCanvas(
                         type = rollingPlan.type,
                         globalProgress = dieProgress
                     )
-                    val label = if (rollingPlan.type.isCustom) {
-                        customFaces.getOrNull(sampled.displayValue - 1)?.takeIf { it.isNotBlank() }
-                            ?: motion.customLabel
-                            ?: sampled.displayValue.toString()
+                    val quat = if (motion.isStationary || motion.locked) {
+                        mesh.restingOrientation(
+                            sampled.displayValue,
+                            DicePhysicsEngine.clampReadableAngle(motion.restingAngleDeg)
+                        )
                     } else {
-                        null
+                        val local = if (motion.delayFraction <= 0f) {
+                            dieProgress
+                        } else {
+                            ((dieProgress - motion.delayFraction) / (1f - motion.delayFraction))
+                                .coerceIn(0f, 1f)
+                        }
+                        val startQuat = mesh.restingOrientation(
+                            motion.startValue,
+                            DicePhysicsEngine.clampReadableAngle(motion.startAngleDeg)
+                        )
+                        mesh.sampleRollOrientation(
+                            startOrientation = startQuat,
+                            targetValue = motion.value,
+                            targetTwistDeg = motion.restingAngleDeg,
+                            spinAxis = motion.spinAxis,
+                            wholeTurns = motion.wholeTurns,
+                            spinDirection = motion.spinDirection,
+                            progress = local
+                        )
                     }
-                    Triple(motion, sampled, label)
+                    Triple(motion, sampled, quat)
                 }
             } else {
                 val liveBodies = if (boardBodies.size == safeCount) {
@@ -664,6 +764,7 @@ fun DiceStageCanvas(
                         )
                     }
                 }
+                val mesh = Dice3DMeshCatalog.meshFor(type)
                 List(safeCount) { index ->
                     val body = liveBodies[index]
                     val planDie = activePlan?.dice?.getOrNull(index)
@@ -671,13 +772,6 @@ fun DiceStageCanvas(
                         type.isCustom -> (index % DiceFaceSanitizer.CUSTOM_FACE_COUNT) + 1
                         safeCount == 1 -> type.sides
                         else -> (index % type.sides) + 1
-                    }
-                    val customLabel = if (type.isCustom) {
-                        customFaces.getOrNull(displayValue - 1)?.takeIf { it.isNotBlank() }
-                            ?: planDie?.customLabel
-                            ?: displayValue.toString()
-                    } else {
-                        null
                     }
                     val frame = DiceFrameState(
                         x = body.x,
@@ -688,7 +782,11 @@ fun DiceStageCanvas(
                         displayValue = displayValue,
                         settled = true
                     )
-                    Triple(planDie, frame, customLabel)
+                    val quat = mesh.restingOrientation(
+                        displayValue,
+                        DicePhysicsEngine.clampReadableAngle(body.rotationDeg)
+                    )
+                    Triple(planDie, frame, quat)
                 }
             }
 
@@ -705,9 +803,11 @@ fun DiceStageCanvas(
             val ripple = landingRipple.value
             if (ripple > 0.001f && showPlan) {
                 val fade = (1f - ripple).coerceIn(0f, 1f)
-                frames.forEachIndexed { idx, (motion, frame, _) ->
-                    val isLocked = (motion?.locked == true) || (idx in lockedIndices)
-                    if (!isLocked) {
+                renderEntries.forEachIndexed { idx, (motion, frame, _) ->
+                    val isStationary = (motion?.isStationary == true) ||
+                        (motion?.locked == true) ||
+                        (idx in lockedIndices)
+                    if (!isStationary) {
                         val cx = frame.x * stageW
                         val cy = topInsetPx + frame.y * stageH
                         drawCircle(
@@ -720,7 +820,13 @@ fun DiceStageCanvas(
                 }
             }
 
-            frames.forEachIndexed { idx, (motion, frame, customLabel) ->
+            val drawOrder = renderEntries.indices.sortedBy { idx ->
+                val lift = renderEntries[idx].second.liftHeightFactor
+                lift + if (draggedDieIndex == idx) 2f else 0f
+            }
+
+            drawOrder.forEach { idx ->
+                val (motion, frame, baseQuat) = renderEntries[idx]
                 val isLocked = activePlan != null &&
                     ((isRolling && motion?.locked == true) || (!isRolling && idx in lockedIndices))
                 val applyChargeMotion = isCharging && !isLocked
@@ -739,10 +845,17 @@ fun DiceStageCanvas(
                 } else {
                     0f
                 }
-                val trembleRot = if (applyChargeMotion) {
-                    sin(tremblePhase * 0.9f + idx) * (3f + chargeProgress * 10f)
+
+                val orientation = if (applyChargeMotion) {
+                    val wobbleAxis = DiceVec3(
+                        x = cos(tremblePhase * 0.8f + idx * 1.1f),
+                        y = sin(tremblePhase * 0.9f + idx * 0.7f),
+                        z = 0.35f
+                    ).normalized()
+                    val wobbleAngle = 0.14f + chargeProgress * 0.24f
+                    (DiceQuat.fromAxisAngle(wobbleAxis, wobbleAngle) * baseQuat).normalized()
                 } else {
-                    0f
+                    baseQuat
                 }
 
                 val centerX = gx * stageW + stageShakeX + trembleX
@@ -773,224 +886,39 @@ fun DiceStageCanvas(
                     else -> 0f
                 }
 
-                drawDie(
-                    type = type,
-                    center = dieCenter,
-                    sizePx = dieSizePx * frame.scale,
-                    rotationDeg = frame.rotationDeg + trembleRot,
-                    value = frame.displayValue,
-                    customLabel = customLabel,
-                    settled = frame.settled && !applyChargeMotion,
-                    isLocked = isLocked,
-                    lockBadgeFill = lockBadgeFill,
-                    lockBadgeInk = lockBadgeInk,
-                    palette = palette,
-                    strokeWidthPx = strokePx,
-                    shadowOffsetPx = shadowOffsetPx * (1f - frame.liftHeightFactor * 0.4f).coerceAtLeast(0.4f),
-                    highlightAlpha = highlightAlpha,
-                    highlightColor = comboAccentColor,
-                    textMeasurer = textMeasurer,
-                    baseTextStyle = baseTypography.titleMedium
-                )
-            }
-        }
-    }
-}
+                val scaledSizePx = dieSizePx * frame.scale
+                with(renderer) {
+                    drawDie3D(
+                        type = type,
+                        center = dieCenter,
+                        sizePx = scaledSizePx,
+                        orientation = orientation,
+                        customFaces = customFaces,
+                        palette = palette,
+                        strokeWidthPx = strokePx,
+                        shadowOffsetPx = shadowOffsetPx * (1f - frame.liftHeightFactor * 0.4f).coerceAtLeast(0.4f),
+                        isLocked = isLocked,
+                        lockColor = lockBadgeFill,
+                        highlightAlpha = highlightAlpha,
+                        highlightColor = comboAccentColor
+                    )
+                }
 
-private fun DrawScope.drawDie(
-    type: DiceType,
-    center: Offset,
-    sizePx: Float,
-    rotationDeg: Float,
-    value: Int,
-    customLabel: String?,
-    settled: Boolean,
-    isLocked: Boolean,
-    lockBadgeFill: Color,
-    lockBadgeInk: Color,
-    palette: DicePalette,
-    strokeWidthPx: Float,
-    shadowOffsetPx: Float,
-    highlightAlpha: Float,
-    highlightColor: Color,
-    textMeasurer: TextMeasurer,
-    baseTextStyle: TextStyle
-) {
-    val radius = sizePx * 0.5f
-    val textCounterRotation = if (settled) {
-        val norm = DicePhysicsEngine.normalizeSignedAngle(rotationDeg)
-        DicePhysicsEngine.clampReadableAngle(norm) - norm
-    } else {
-        0f
-    }
-
-    withTransform({
-        rotate(degrees = rotationDeg, pivot = center)
-    }) {
-        if (type == DiceType.D6 || type == DiceType.CUSTOM) {
-            val topLeft = Offset(center.x - radius, center.y - radius)
-            val boxSize = Size(sizePx, sizePx)
-            val corner = CornerRadius(sizePx * 0.18f, sizePx * 0.18f)
-
-            if (highlightAlpha > 0.01f) {
-                val pad = 4.dp.toPx()
-                drawRoundRect(
-                    color = highlightColor.copy(alpha = highlightAlpha),
-                    topLeft = Offset(topLeft.x - pad, topLeft.y - pad),
-                    size = Size(boxSize.width + pad * 2f, boxSize.height + pad * 2f),
-                    cornerRadius = CornerRadius(corner.x + pad, corner.y + pad)
-                )
-            }
-
-            if (isLocked) {
-                val lockPad = 3.2.dp.toPx()
-                drawRoundRect(
-                    color = lockBadgeFill,
-                    topLeft = Offset(topLeft.x - lockPad, topLeft.y - lockPad),
-                    size = Size(boxSize.width + lockPad * 2f, boxSize.height + lockPad * 2f),
-                    cornerRadius = CornerRadius(corner.x + lockPad, corner.y + lockPad),
-                    style = Stroke(width = 2.6.dp.toPx())
-                )
-            }
-
-            drawRoundRect(
-                color = palette.shadow,
-                topLeft = Offset(topLeft.x + shadowOffsetPx, topLeft.y + shadowOffsetPx),
-                size = boxSize,
-                cornerRadius = corner
-            )
-            drawRoundRect(
-                color = palette.face,
-                topLeft = topLeft,
-                size = boxSize,
-                cornerRadius = corner
-            )
-
-            val bevelInset = sizePx * 0.09f
-            drawRoundRect(
-                color = palette.faceBevel.copy(alpha = if (type == DiceType.CUSTOM) 0.55f else 0.35f),
-                topLeft = Offset(topLeft.x + bevelInset, topLeft.y + bevelInset),
-                size = Size(boxSize.width - bevelInset * 2f, boxSize.height - bevelInset * 2f),
-                cornerRadius = CornerRadius(corner.x * 0.72f, corner.y * 0.72f),
-                style = Stroke(width = (strokeWidthPx * 0.55f).coerceAtLeast(1f))
-            )
-
-            drawRoundRect(
-                color = if (isLocked) lockBadgeFill else palette.stroke,
-                topLeft = topLeft,
-                size = boxSize,
-                cornerRadius = corner,
-                style = Stroke(width = strokeWidthPx)
-            )
-
-            if (type == DiceType.D6) {
-                drawD6Pips(
-                    center = center,
-                    sizePx = sizePx,
-                    value = value.coerceIn(1, 6),
-                    palette = palette
-                )
-            } else {
-                withTransform({
-                    if (textCounterRotation != 0f) {
-                        rotate(degrees = textCounterRotation, pivot = center)
-                    }
-                }) {
-                    drawDieText(
-                        label = customLabel ?: value.toString(),
-                        center = center,
-                        maxWidthPx = sizePx * 0.80f,
-                        color = palette.ink,
-                        textMeasurer = textMeasurer,
-                        baseTextStyle = baseTextStyle,
-                        isCustomLabel = true,
-                        showSixNineUnderline = false
+                if (isLocked) {
+                    val radius = scaledSizePx * 0.5f
+                    drawLockBadge(
+                        center = Offset(
+                            x = dieCenter.x + radius * 0.72f,
+                            y = dieCenter.y - radius * 0.72f
+                        ),
+                        badgeRadius = (scaledSizePx * 0.16f).coerceIn(8.dp.toPx(), 11.5.dp.toPx()),
+                        fillColor = lockBadgeFill,
+                        borderColor = palette.stroke,
+                        iconColor = lockBadgeInk
                     )
                 }
             }
-        } else {
-            val outerPath = buildPolyhedronPath(type, center, radius)
-            val shadowPath = Path().apply {
-                addPath(outerPath)
-                translate(Offset(shadowOffsetPx, shadowOffsetPx))
-            }
-
-            if (highlightAlpha > 0.01f) {
-                val glowPath = buildPolyhedronPath(type, center, radius + 4.dp.toPx())
-                drawPath(
-                    path = glowPath,
-                    color = highlightColor.copy(alpha = highlightAlpha)
-                )
-            }
-
-            if (isLocked) {
-                val lockPath = buildPolyhedronPath(type, center, radius + 3.2.dp.toPx())
-                drawPath(
-                    path = lockPath,
-                    color = lockBadgeFill,
-                    style = Stroke(
-                        width = 2.6.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round
-                    )
-                )
-            }
-
-            drawPath(path = shadowPath, color = palette.shadow)
-            drawPath(path = outerPath, color = palette.face)
-            drawPolyhedronFacets(
-                type = type,
-                center = center,
-                radius = radius,
-                facetColor = palette.facetLine,
-                strokeWidth = (strokeWidthPx * 0.55f).coerceAtLeast(1f)
-            )
-            drawPath(
-                path = outerPath,
-                color = if (isLocked) lockBadgeFill else palette.stroke,
-                style = Stroke(
-                    width = strokeWidthPx,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
-            )
-
-            val textCenter = if (type == DiceType.D4) {
-                Offset(center.x, center.y + radius * 0.16f)
-            } else {
-                center
-            }
-            val labelText = value.toString()
-            withTransform({
-                if (textCounterRotation != 0f) {
-                    rotate(degrees = textCounterRotation, pivot = textCenter)
-                }
-            }) {
-                drawDieText(
-                    label = labelText,
-                    center = textCenter,
-                    maxWidthPx = sizePx * 0.66f,
-                    color = palette.ink,
-                    textMeasurer = textMeasurer,
-                    baseTextStyle = baseTextStyle,
-                    isCustomLabel = false,
-                    showSixNineUnderline = labelText == "6" || labelText == "9"
-                )
-            }
         }
-    }
-
-    if (isLocked) {
-        drawLockBadge(
-            center = Offset(
-                x = center.x + radius * 0.72f,
-                y = center.y - radius * 0.72f
-            ),
-            badgeRadius = (sizePx * 0.16f).coerceIn(8.dp.toPx(), 11.5.dp.toPx()),
-            fillColor = lockBadgeFill,
-            borderColor = palette.stroke,
-            iconColor = lockBadgeInk
-        )
     }
 }
 
@@ -1038,270 +966,9 @@ private fun DrawScope.drawLockBadge(
         useCenter = false,
         topLeft = Offset(center.x - shackleW * 0.5f, bodyTop - shackleH * 0.58f),
         size = Size(shackleW, shackleH),
-        style = Stroke(width = (badgeRadius * 0.22f).coerceAtLeast(1.3.dp.toPx()), cap = StrokeCap.Round)
-    )
-}
-
-private fun DrawScope.drawD6Pips(
-    center: Offset,
-    sizePx: Float,
-    value: Int,
-    palette: DicePalette
-) {
-    val step = sizePx * 0.25f
-    val pipRadius = sizePx * 0.088f
-
-    if (value == 1) {
-        val oneRadius = pipRadius * 1.48f
-        drawCircle(
-            color = palette.pipOneHalo,
-            radius = oneRadius + 2.dp.toPx(),
-            center = center
-        )
-        drawCircle(
-            color = palette.pipOneFill,
-            radius = oneRadius,
-            center = center
-        )
-        drawCircle(
-            color = palette.stroke,
-            radius = oneRadius,
-            center = center,
-            style = Stroke(width = 1.2.dp.toPx())
-        )
-        return
-    }
-
-    val tl = Offset(center.x - step, center.y - step)
-    val tr = Offset(center.x + step, center.y - step)
-    val ml = Offset(center.x - step, center.y)
-    val mr = Offset(center.x + step, center.y)
-    val bl = Offset(center.x - step, center.y + step)
-    val br = Offset(center.x + step, center.y + step)
-
-    val positions = when (value) {
-        2 -> listOf(tr, bl)
-        3 -> listOf(tl, center, br)
-        4 -> listOf(tl, tr, bl, br)
-        5 -> listOf(tl, tr, center, bl, br)
-        else -> listOf(tl, tr, ml, mr, bl, br)
-    }
-
-    positions.forEach { pos ->
-        drawCircle(
-            color = palette.pip,
-            radius = pipRadius,
-            center = pos
-        )
-    }
-}
-
-private fun buildPolyhedronPath(
-    type: DiceType,
-    center: Offset,
-    radius: Float
-): Path {
-    val points: List<Offset> = when (type) {
-        DiceType.D4 -> regularPolygonPoints(center, radius * 1.08f, sides = 3, startAngleDeg = -90f)
-        DiceType.D8 -> listOf(
-            Offset(center.x, center.y - radius * 1.06f),
-            Offset(center.x + radius * 0.88f, center.y),
-            Offset(center.x, center.y + radius * 1.06f),
-            Offset(center.x - radius * 0.88f, center.y)
-        )
-        DiceType.D10 -> listOf(
-            Offset(center.x, center.y - radius * 1.06f),
-            Offset(center.x + radius * 0.92f, center.y - radius * 0.16f),
-            Offset(center.x + radius * 0.60f, center.y + radius * 0.56f),
-            Offset(center.x, center.y + radius * 1.02f),
-            Offset(center.x - radius * 0.60f, center.y + radius * 0.56f),
-            Offset(center.x - radius * 0.92f, center.y - radius * 0.16f)
-        )
-        DiceType.D12 -> regularPolygonPoints(center, radius * 1.02f, sides = 5, startAngleDeg = -90f)
-        DiceType.D20 -> regularPolygonPoints(center, radius * 1.04f, sides = 6, startAngleDeg = -90f)
-        else -> emptyList()
-    }
-
-    return Path().apply {
-        if (points.isNotEmpty()) {
-            moveTo(points.first().x, points.first().y)
-            for (i in 1 until points.size) {
-                lineTo(points[i].x, points[i].y)
-            }
-            close()
-        } else {
-            addRoundRect(
-                RoundRect(
-                    rect = Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius),
-                    cornerRadius = CornerRadius(radius * 0.36f, radius * 0.36f)
-                )
-            )
-        }
-    }
-}
-
-private fun DrawScope.drawPolyhedronFacets(
-    type: DiceType,
-    center: Offset,
-    radius: Float,
-    facetColor: Color,
-    strokeWidth: Float
-) {
-    when (type) {
-        DiceType.D4 -> {
-            val outer = regularPolygonPoints(center, radius * 1.08f, sides = 3, startAngleDeg = -90f)
-            val inner = regularPolygonPoints(center, radius * 0.42f, sides = 3, startAngleDeg = 90f)
-            for (i in 0 until 3) {
-                drawLine(facetColor, outer[i], inner[(i + 1) % 3], strokeWidth)
-            }
-        }
-
-        DiceType.D8 -> {
-            val top = Offset(center.x, center.y - radius * 1.06f)
-            val right = Offset(center.x + radius * 0.88f, center.y)
-            val bottom = Offset(center.x, center.y + radius * 1.06f)
-            val left = Offset(center.x - radius * 0.88f, center.y)
-            val innerLeft = Offset(center.x - radius * 0.42f, center.y)
-            val innerRight = Offset(center.x + radius * 0.42f, center.y)
-            drawLine(facetColor, left, innerLeft, strokeWidth)
-            drawLine(facetColor, right, innerRight, strokeWidth)
-            drawLine(facetColor, top, innerLeft, strokeWidth)
-            drawLine(facetColor, top, innerRight, strokeWidth)
-            drawLine(facetColor, bottom, innerLeft, strokeWidth)
-            drawLine(facetColor, bottom, innerRight, strokeWidth)
-        }
-
-        DiceType.D10 -> {
-            val top = Offset(center.x, center.y - radius * 1.06f)
-            val rUpper = Offset(center.x + radius * 0.92f, center.y - radius * 0.16f)
-            val rLower = Offset(center.x + radius * 0.60f, center.y + radius * 0.56f)
-            val bottom = Offset(center.x, center.y + radius * 1.02f)
-            val lLower = Offset(center.x - radius * 0.60f, center.y + radius * 0.56f)
-            val lUpper = Offset(center.x - radius * 0.92f, center.y - radius * 0.16f)
-            val kTop = Offset(center.x, center.y - radius * 0.52f)
-            val kLeft = Offset(center.x - radius * 0.48f, center.y + radius * 0.18f)
-            val kRight = Offset(center.x + radius * 0.48f, center.y + radius * 0.18f)
-            drawLine(facetColor, top, kTop, strokeWidth)
-            drawLine(facetColor, lUpper, kLeft, strokeWidth)
-            drawLine(facetColor, rUpper, kRight, strokeWidth)
-            drawLine(facetColor, lLower, kLeft, strokeWidth)
-            drawLine(facetColor, rLower, kRight, strokeWidth)
-            drawLine(facetColor, kLeft, kRight, strokeWidth)
-            drawLine(facetColor, kTop, kLeft, strokeWidth)
-            drawLine(facetColor, kTop, kRight, strokeWidth)
-            drawLine(facetColor, bottom, kLeft, strokeWidth)
-            drawLine(facetColor, bottom, kRight, strokeWidth)
-        }
-
-        DiceType.D12 -> {
-            val outer = regularPolygonPoints(center, radius * 1.02f, sides = 5, startAngleDeg = -90f)
-            val inner = regularPolygonPoints(center, radius * 0.56f, sides = 5, startAngleDeg = -90f)
-            val path = Path().apply {
-                moveTo(inner.first().x, inner.first().y)
-                for (i in 1 until inner.size) lineTo(inner[i].x, inner[i].y)
-                close()
-            }
-            drawPath(path = path, color = facetColor, style = Stroke(width = strokeWidth))
-            for (i in 0 until 5) {
-                drawLine(facetColor, outer[i], inner[i], strokeWidth)
-            }
-        }
-
-        DiceType.D20 -> {
-            val outer = regularPolygonPoints(center, radius * 1.04f, sides = 6, startAngleDeg = -90f)
-            val inner = regularPolygonPoints(center, radius * 0.54f, sides = 3, startAngleDeg = -90f)
-            val tri = Path().apply {
-                moveTo(inner[0].x, inner[0].y)
-                lineTo(inner[1].x, inner[1].y)
-                lineTo(inner[2].x, inner[2].y)
-                close()
-            }
-            drawPath(path = tri, color = facetColor, style = Stroke(width = strokeWidth))
-            drawLine(facetColor, outer[0], inner[0], strokeWidth)
-            drawLine(facetColor, outer[1], inner[0], strokeWidth)
-            drawLine(facetColor, outer[1], inner[1], strokeWidth)
-            drawLine(facetColor, outer[2], inner[1], strokeWidth)
-            drawLine(facetColor, outer[3], inner[1], strokeWidth)
-            drawLine(facetColor, outer[3], inner[2], strokeWidth)
-            drawLine(facetColor, outer[4], inner[2], strokeWidth)
-            drawLine(facetColor, outer[5], inner[2], strokeWidth)
-            drawLine(facetColor, outer[5], inner[0], strokeWidth)
-        }
-
-        else -> Unit
-    }
-}
-
-private fun regularPolygonPoints(
-    center: Offset,
-    radius: Float,
-    sides: Int,
-    startAngleDeg: Float
-): List<Offset> = List(sides) { idx ->
-    val rad = (startAngleDeg + idx * (360f / sides)) * (PI.toFloat() / 180f)
-    Offset(
-        x = center.x + cos(rad) * radius,
-        y = center.y + sin(rad) * radius
-    )
-}
-
-private fun DrawScope.drawDieText(
-    label: String,
-    center: Offset,
-    maxWidthPx: Float,
-    color: Color,
-    textMeasurer: TextMeasurer,
-    baseTextStyle: TextStyle,
-    isCustomLabel: Boolean,
-    showSixNineUnderline: Boolean
-) {
-    if (label.isBlank()) return
-    val baseSp = if (isCustomLabel) {
-        when {
-            label.length <= 2 -> (maxWidthPx / density) * 0.24f
-            label.length <= 4 -> (maxWidthPx / density) * 0.20f
-            else -> (maxWidthPx / density) * 0.16f
-        }.coerceIn(9.5f, 15.5f)
-    } else {
-        (maxWidthPx / density) * (if (label.length >= 2) 0.34f else 0.40f)
-    }.coerceIn(9.5f, 24f)
-
-    val style = baseTextStyle.copy(
-        color = color,
-        fontSize = baseSp.sp,
-        lineHeight = (baseSp * 1.15f).sp,
-        fontWeight = FontWeight.ExtraBold,
-        fontFamily = if (isCustomLabel) baseTextStyle.fontFamily else FontFamily.Monospace,
-        fontFeatureSettings = if (isCustomLabel) null else "tnum",
-        textAlign = TextAlign.Center
-    )
-    val measured = textMeasurer.measure(
-        text = label,
-        style = style,
-        maxLines = if (isCustomLabel) 2 else 1,
-        overflow = TextOverflow.Ellipsis,
-        constraints = Constraints(maxWidth = maxWidthPx.roundToInt().coerceAtLeast(16))
-    )
-    val topLeft = Offset(
-        x = center.x - measured.size.width * 0.5f,
-        y = center.y - measured.size.height * 0.5f
-    )
-    drawText(
-        textLayoutResult = measured,
-        topLeft = topLeft
-    )
-
-    if (showSixNineUnderline) {
-        val barWidth = measured.size.width * 0.68f
-        val barThickness = (baseSp * density * 0.11f).coerceIn(1.5.dp.toPx(), 2.5.dp.toPx())
-        val barY = (topLeft.y + measured.lastBaseline + barThickness * 1.25f)
-            .coerceAtMost(center.y + measured.size.height * 0.5f + barThickness * 0.5f)
-        drawLine(
-            color = color,
-            start = Offset(center.x - barWidth * 0.5f, barY),
-            end = Offset(center.x + barWidth * 0.5f, barY),
-            strokeWidth = barThickness,
+        style = Stroke(
+            width = (badgeRadius * 0.22f).coerceAtLeast(1.3.dp.toPx()),
             cap = StrokeCap.Round
         )
-    }
+    )
 }

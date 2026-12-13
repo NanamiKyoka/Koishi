@@ -350,4 +350,59 @@ class DicePhysicsEngineTest {
         assertTrue(rerollPlan.dice.none { it.locked })
         assertTrue(rerollPlan.dice.all { it.trajectory.size >= 2 })
     }
+
+    @Test
+    fun planRoll_withRollingSubset_onlyRollsCollidedIndicesAndPreservesRest() {
+        val random = Random(314)
+        val initialPlan = DicePhysicsEngine.planRoll(
+            type = DiceType.D8,
+            count = 4,
+            chargePower = 0.6f,
+            nextIntBound = { bound -> random.nextInt(bound) },
+            nextFloat = { random.nextFloat() }
+        )
+
+        val subsetPlan = DicePhysicsEngine.planRoll(
+            type = DiceType.D8,
+            count = 4,
+            chargePower = 0.7f,
+            existingDice = initialPlan.dice,
+            lockedIndices = setOf(3),
+            rollingIndices = setOf(0, 2, 3),
+            throwVelocity = DicePoint(1.8f, -1.2f),
+            nextIntBound = { bound -> random.nextInt(bound) },
+            nextFloat = { random.nextFloat() }
+        )
+
+        assertFalse(subsetPlan.dice[0].isStationary)
+        assertTrue(subsetPlan.dice[1].isStationary)
+        assertFalse(subsetPlan.dice[1].locked)
+        assertFalse(subsetPlan.dice[2].isStationary)
+        assertTrue(subsetPlan.dice[3].isStationary)
+        assertTrue(subsetPlan.dice[3].locked)
+
+        assertEquals(initialPlan.dice[1].value, subsetPlan.dice[1].value)
+        assertEquals(initialPlan.dice[1].targetSlot, subsetPlan.dice[1].targetSlot)
+        assertEquals(initialPlan.dice[3].value, subsetPlan.dice[3].value)
+        assertEquals(initialPlan.dice[3].targetSlot, subsetPlan.dice[3].targetSlot)
+        assertEquals(subsetPlan.dice.sumOf { it.value }, subsetPlan.total)
+    }
+
+    @Test
+    fun meshCatalog_restingOrientation_alignsTargetFaceNormalToCamera() {
+        DiceType.entries.forEach { type ->
+            val mesh = Dice3DMeshCatalog.meshFor(type)
+            for (value in 1..type.sides) {
+                val face = mesh.primaryFace(value)
+                assertEquals(value, face.value)
+                val q = mesh.restingOrientation(value, twistDeg = 0f)
+                val n = q.rotate(face.normal)
+                val u = q.rotate(face.uAxis)
+                val v = q.rotate(face.vAxis)
+                assertEquals("Failed normal Z for $type value=$value", 1f, n.z, 0.01f)
+                assertEquals("Failed uAxis X for $type value=$value", 1f, u.x, 0.01f)
+                assertEquals("Failed vAxis Y for $type value=$value", 1f, v.y, 0.01f)
+            }
+        }
+    }
 }

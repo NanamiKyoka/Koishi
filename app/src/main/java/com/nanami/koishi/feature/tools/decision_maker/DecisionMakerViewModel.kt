@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.hypot
 
 class DecisionMakerViewModel(
     application: Application,
@@ -145,10 +146,19 @@ class DecisionMakerViewModel(
             is DecisionMakerUiEvent.OnSelectDiceCount -> selectDiceCount(event.count)
             is DecisionMakerUiEvent.OnSelectDiceTheme -> selectDiceTheme(event.theme)
             is DecisionMakerUiEvent.OnDiceTapRoll -> launchDiceRoll(DICE_DEFAULT_POWER)
-            is DecisionMakerUiEvent.OnDiceShakeRoll -> launchDiceRoll(DICE_SHAKE_POWER)
+            is DecisionMakerUiEvent.OnDiceShakeRoll -> launchDiceShakeRoll(
+                dirX = event.dirX,
+                dirY = event.dirY,
+                power = event.power
+            )
             is DecisionMakerUiEvent.OnDiceFlingRoll -> launchDiceRoll(
                 chargePower = event.power,
                 throwVelocity = DicePoint(event.velocityX, event.velocityY)
+            )
+            is DecisionMakerUiEvent.OnDiceSubsetRoll -> launchDiceRoll(
+                chargePower = event.power,
+                throwVelocity = DicePoint(event.velocityX, event.velocityY),
+                rollingIndices = event.rollingIndices
             )
             is DecisionMakerUiEvent.OnToggleDiceLock -> toggleDiceLock(event.index)
             is DecisionMakerUiEvent.OnUpdateDicePositions -> updateDicePositions(
@@ -904,9 +914,22 @@ class DecisionMakerViewModel(
         }
     }
 
+    private fun launchDiceShakeRoll(dirX: Float, dirY: Float, power: Float) {
+        val mag = hypot(dirX, dirY)
+        val clampedPower = power.coerceIn(0.45f, 1f)
+        val throwVel = if (mag > 0.05f) {
+            val speed = 1.85f + clampedPower * 1.45f
+            DicePoint((dirX / mag) * speed, (dirY / mag) * speed)
+        } else {
+            null
+        }
+        launchDiceRoll(chargePower = clampedPower, throwVelocity = throwVel)
+    }
+
     private fun launchDiceRoll(
         chargePower: Float,
-        throwVelocity: DicePoint? = null
+        throwVelocity: DicePoint? = null,
+        rollingIndices: Set<Int>? = null
     ) {
         val state = _uiState.value
         if (state.mode != DecisionMode.DICE || state.isBusy) return
@@ -921,11 +944,19 @@ class DecisionMakerViewModel(
         val existingPlan = diceState.currentPlan?.takeIf {
             it.type == diceState.type && it.dice.size == diceState.count
         }
-        val effectiveLocked = DicePhysicsEngine.resolveEffectiveLockedIndices(
-            count = diceState.count,
-            lockedIndices = diceState.lockedIndices,
-            hasExistingRoll = existingPlan != null
-        )
+        val effectiveLocked = if (rollingIndices != null) {
+            if (existingPlan != null) {
+                diceState.lockedIndices.filter { it in 0 until diceState.count }.toSet()
+            } else {
+                emptySet()
+            }
+        } else {
+            DicePhysicsEngine.resolveEffectiveLockedIndices(
+                count = diceState.count,
+                lockedIndices = diceState.lockedIndices,
+                hasExistingRoll = existingPlan != null
+            )
+        }
         val plan = DicePhysicsEngine.planRoll(
             type = diceState.type,
             count = diceState.count,
@@ -933,6 +964,7 @@ class DecisionMakerViewModel(
             customFaces = resolvedFaces,
             existingDice = existingPlan?.dice,
             lockedIndices = effectiveLocked,
+            rollingIndices = rollingIndices,
             initialPositions = diceState.dicePositions.takeIf { it.size == diceState.count },
             initialAngles = diceState.diceAngles.takeIf { it.size == diceState.count },
             throwVelocity = throwVelocity,

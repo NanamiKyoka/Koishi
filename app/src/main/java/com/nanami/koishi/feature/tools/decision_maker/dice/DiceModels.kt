@@ -88,6 +88,7 @@ data class DiceIdleStepResult(
 data class DiceDieMotion(
     val index: Int,
     val value: Int,
+    val startValue: Int = value,
     val customLabel: String? = null,
     val startPosition: DicePoint,
     val targetSlot: DicePoint,
@@ -99,6 +100,10 @@ data class DiceDieMotion(
     val durationMs: Int,
     val startAngleDeg: Float = 0f,
     val locked: Boolean = false,
+    val isStationary: Boolean = locked,
+    val spinAxis: DiceVec3 = DiceVec3(0.4f, 0.9f, 0.2f),
+    val wholeTurns: Int = 2,
+    val spinDirection: Float = 1f,
     val trajectory: List<DicePoint> = emptyList()
 )
 

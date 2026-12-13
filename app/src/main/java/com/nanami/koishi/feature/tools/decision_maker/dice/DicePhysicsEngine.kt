@@ -306,6 +306,7 @@ object DicePhysicsEngine {
         customFaces: List<String> = emptyList(),
         existingDice: List<DiceDieMotion>? = null,
         lockedIndices: Set<Int> = emptySet(),
+        rollingIndices: Set<Int>? = null,
         initialPositions: List<DicePoint>? = null,
         initialAngles: List<Float>? = null,
         throwVelocity: DicePoint? = null,
@@ -323,11 +324,38 @@ object DicePhysicsEngine {
         val safeMarginY = wallMarginY.coerceIn(0.06f, 0.42f)
         val safeAspect = aspectRatio.coerceIn(0.4f, 2.5f)
         val validExisting = existingDice?.takeIf { it.size == safeCount }
-        val effectiveLocked = resolveEffectiveLockedIndices(safeCount, lockedIndices, validExisting != null)
+        val effectiveLocked: Set<Int>
+        val stationaryIndices: Set<Int>
+        if (rollingIndices != null) {
+            effectiveLocked = if (validExisting != null) {
+                lockedIndices.filter { it in 0 until safeCount }.toSet()
+            } else {
+                emptySet()
+            }
+            val activeRolling = rollingIndices
+                .filter { it in 0 until safeCount && it !in effectiveLocked }
+                .toSet()
+            stationaryIndices = if (activeRolling.isEmpty()) {
+                effectiveLocked
+            } else {
+                (0 until safeCount).toSet() - activeRolling
+            }
+        } else {
+            effectiveLocked = resolveEffectiveLockedIndices(safeCount, lockedIndices, validExisting != null)
+            stationaryIndices = effectiveLocked
+        }
 
         val values = List(safeCount) { index ->
-            if (validExisting != null && index in effectiveLocked) {
-                validExisting[index].value.coerceIn(1, type.sides)
+            if (index in stationaryIndices) {
+                if (validExisting != null) {
+                    validExisting[index].value.coerceIn(1, type.sides)
+                } else {
+                    when {
+                        type.isCustom -> (index % DiceFaceSanitizer.CUSTOM_FACE_COUNT) + 1
+                        safeCount == 1 -> type.sides
+                        else -> (index % type.sides) + 1
+                    }
+                }
             } else {
                 rollSingleValue(type, nextIntBound)
             }
@@ -366,9 +394,10 @@ object DicePhysicsEngine {
         } ?: 0f
         val flingBaseSpeed = rawFlingSpeed.coerceIn(1.25f, 3.60f)
 
+        val launchAngles = FloatArray(safeCount)
         val bodies = MutableList(safeCount) { index ->
             val start = startPositions[index]
-            if (index in effectiveLocked) {
+            if (index in stationaryIndices) {
                 DiceBodyState(x = start.x, y = start.y, rotationDeg = startAngles[index])
             } else {
                 val launchAngle: Float
@@ -385,6 +414,7 @@ object DicePhysicsEngine {
                     }
                     launchSpeed = (1.20f + clampedPower * 2.10f) * (0.85f + nextFloat() * 0.30f)
                 }
+                launchAngles[index] = launchAngle
                 DiceBodyState(
                     x = start.x,
                     y = start.y,
@@ -404,7 +434,7 @@ object DicePhysicsEngine {
 
         for (step in 1..simSteps) {
             for (i in bodies.indices) {
-                if (i in effectiveLocked) continue
+                if (i in stationaryIndices) continue
                 val b = bodies[i]
                 val stepped = b.copy(
                     x = b.x + b.vx * PHYSICS_DT,
@@ -417,7 +447,7 @@ object DicePhysicsEngine {
 
             resolvePairCollisions(
                 bodies = bodies,
-                immovableIndices = effectiveLocked,
+                immovableIndices = stationaryIndices,
                 minSeparation = minSeparation,
                 aspectRatio = safeAspect,
                 restitution = DIE_RESTITUTION,
@@ -426,7 +456,7 @@ object DicePhysicsEngine {
             )
 
             for (i in bodies.indices) {
-                if (i in effectiveLocked) {
+                if (i in stationaryIndices) {
                     trajectories[i].add(startPositions[i])
                 } else {
                     trajectories[i].add(DicePoint(bodies[i].x, bodies[i].y))
@@ -436,7 +466,7 @@ object DicePhysicsEngine {
 
         enforceSeparationAndBounds(
             bodies = bodies,
-            lockedIndices = effectiveLocked,
+            lockedIndices = stationaryIndices,
             wallMarginX = safeMarginX,
             wallMarginY = safeMarginY,
             minSeparation = minSeparation,
@@ -444,7 +474,7 @@ object DicePhysicsEngine {
         )
 
         for (i in bodies.indices) {
-            if (i in effectiveLocked) continue
+            if (i in stationaryIndices) continue
             val traj = trajectories[i]
             val finalPos = DicePoint(bodies[i].x, bodies[i].y)
             val prevLast = traj.last()
@@ -469,28 +499,34 @@ object DicePhysicsEngine {
         val dice = values.mapIndexed { index, value ->
             val startPos = startPositions[index]
             val finalPos = DicePoint(bodies[index].x, bodies[index].y)
+            val prevValue = validExisting?.getOrNull(index)?.value?.coerceIn(1, type.sides) ?: value
             val label = if (type.isCustom) {
                 customFaces.getOrNull(value - 1)?.takeIf { it.isNotBlank() } ?: "$value"
             } else {
                 null
             }
 
-            if (index in effectiveLocked) {
-                val lockedAngle = clampReadableAngle(startAngles[index])
+            if (index in stationaryIndices) {
+                val stationaryAngle = clampReadableAngle(startAngles[index])
                 DiceDieMotion(
                     index = index,
                     value = value,
+                    startValue = value,
                     customLabel = label,
                     startPosition = finalPos,
                     targetSlot = finalPos,
                     spinDegrees = 0f,
-                    restingAngleDeg = lockedAngle,
+                    restingAngleDeg = stationaryAngle,
                     peakLiftFactor = 0f,
                     bounceKeyframes = keyframes,
                     delayFraction = 0f,
                     durationMs = 0,
-                    startAngleDeg = lockedAngle,
-                    locked = true,
+                    startAngleDeg = stationaryAngle,
+                    locked = index in effectiveLocked,
+                    isStationary = true,
+                    spinAxis = DiceVec3.UNIT_Z,
+                    wholeTurns = 0,
+                    spinDirection = 1f,
                     trajectory = emptyList()
                 )
             } else {
@@ -501,10 +537,17 @@ object DicePhysicsEngine {
                 val spinDegrees = spinDirection * wholeTurns * 360f + (restingAngle - startAngle)
                 val delayFraction = if (safeCount == 1) 0f else (index.toFloat() / safeCount) * 0.06f
                 val durationMs = baseDuration + (nextFloat() * 90f).roundToInt()
+                val rollAngle = launchAngles[index]
+                val spinAxis = DiceVec3(
+                    x = sin(rollAngle),
+                    y = cos(rollAngle),
+                    z = (nextFloat() * 2f - 1f) * 0.42f
+                ).normalized()
 
                 DiceDieMotion(
                     index = index,
                     value = value,
+                    startValue = prevValue,
                     customLabel = label,
                     startPosition = startPos,
                     targetSlot = finalPos,
@@ -516,6 +559,10 @@ object DicePhysicsEngine {
                     durationMs = durationMs,
                     startAngleDeg = startAngle,
                     locked = false,
+                    isStationary = false,
+                    spinAxis = spinAxis,
+                    wholeTurns = wholeTurns,
+                    spinDirection = spinDirection,
                     trajectory = trajectories[index]
                 )
             }
@@ -523,7 +570,7 @@ object DicePhysicsEngine {
 
         val total = if (type.isNumeric) values.sum() else 0
         val combo = evaluateCombo(type, values)
-        val maxDurationMs = dice.filter { !it.locked }.maxOfOrNull { it.durationMs } ?: baseDuration
+        val maxDurationMs = dice.filter { !it.isStationary }.maxOfOrNull { it.durationMs } ?: baseDuration
 
         return DiceRollPlan(
             type = type,
@@ -540,7 +587,7 @@ object DicePhysicsEngine {
         type: DiceType,
         globalProgress: Float
     ): DiceFrameState {
-        if (motion.locked) {
+        if (motion.locked || motion.isStationary) {
             return DiceFrameState(
                 x = motion.targetSlot.x,
                 y = motion.targetSlot.y,

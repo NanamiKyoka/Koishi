@@ -164,8 +164,18 @@ sealed interface DecisionMakerUiEvent {
     data class OnSelectDiceCount(val count: Int) : DecisionMakerUiEvent
     data class OnSelectDiceTheme(val theme: DiceTheme) : DecisionMakerUiEvent
     data object OnDiceTapRoll : DecisionMakerUiEvent
-    data object OnDiceShakeRoll : DecisionMakerUiEvent
+    data class OnDiceShakeRoll(
+        val dirX: Float = 0f,
+        val dirY: Float = 0f,
+        val power: Float = 0.78f
+    ) : DecisionMakerUiEvent
     data class OnDiceFlingRoll(
+        val velocityX: Float,
+        val velocityY: Float,
+        val power: Float
+    ) : DecisionMakerUiEvent
+    data class OnDiceSubsetRoll(
+        val rollingIndices: Set<Int>,
         val velocityX: Float,
         val velocityY: Float,
         val power: Float
