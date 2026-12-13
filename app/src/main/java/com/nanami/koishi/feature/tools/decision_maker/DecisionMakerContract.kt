@@ -2,12 +2,33 @@ package com.nanami.koishi.feature.tools.decision_maker
 
 import android.net.Uri
 import androidx.annotation.StringRes
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPowerTier
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPreset
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinSessionStats
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinSide
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionMode
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionOption
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionTopic
 import com.nanami.koishi.feature.tools.decision_maker.engine.FortuneDrawPool
 import com.nanami.koishi.feature.tools.decision_maker.engine.playableOptions
+
+data class CoinUiState(
+    val style: CoinStyle = CoinStyle.GOLD,
+    val presetId: String? = CoinPreset.HEADS_TAILS.id,
+    val customHeadsText: String = "",
+    val customTailsText: String = "",
+    val isCharging: Boolean = false,
+    val chargeProgress: Float = 0f,
+    val chargeTier: CoinPowerTier = CoinPowerTier.LIGHT,
+    val activeTier: CoinPowerTier = CoinPowerTier.MEDIUM,
+    val lastResult: CoinSide? = null,
+    val currentFace: CoinSide = CoinSide.HEADS,
+    val flipToken: Long = 0L,
+    val stats: CoinSessionStats = CoinSessionStats(),
+    val showConfigDialog: Boolean = false
+)
 
 data class DecisionMakerUiState(
     val topics: List<DecisionTopic> = emptyList(),
@@ -26,6 +47,7 @@ data class DecisionMakerUiState(
     val showTopicManager: Boolean = false,
     val showOptionEditor: Boolean = false,
     val showHelpDialog: Boolean = false,
+    val coinState: CoinUiState = CoinUiState(),
     @StringRes val userMessageRes: Int? = null,
     val userMessageArg: String? = null
 ) {
@@ -51,10 +73,14 @@ data class DecisionMakerUiState(
         get() = playableOptionCount >= MIN_PLAYABLE_OPTIONS
 
     val isBusy: Boolean
-        get() = phase == DecisionPhase.SPINNING || phase == DecisionPhase.DRAWING || isAutoShaking
+        get() = phase == DecisionPhase.SPINNING ||
+            phase == DecisionPhase.DRAWING ||
+            phase == DecisionPhase.FLIPPING ||
+            isAutoShaking
 
     val hasResult: Boolean
-        get() = phase == DecisionPhase.RESULT && result != null
+        get() = phase == DecisionPhase.RESULT &&
+            (result != null || (mode == DecisionMode.COIN && coinState.lastResult != null))
 
     companion object {
         const val MIN_PLAYABLE_OPTIONS = 2
@@ -85,5 +111,19 @@ sealed interface DecisionMakerUiEvent {
     data class OnImportFrom(val uri: Uri) : DecisionMakerUiEvent
     data class OnExportTo(val uri: Uri) : DecisionMakerUiEvent
     data class OnHapticsEnabledChange(val enabled: Boolean) : DecisionMakerUiEvent
+    data object OnCoinTapFlip : DecisionMakerUiEvent
+    data object OnCoinShakeFlip : DecisionMakerUiEvent
+    data object OnStartCoinCharge : DecisionMakerUiEvent
+    data object OnReleaseCoinCharge : DecisionMakerUiEvent
+    data object OnCancelCoinCharge : DecisionMakerUiEvent
+    data object OnCoinFlipFinished : DecisionMakerUiEvent
+    data class OnSelectCoinStyle(val style: CoinStyle) : DecisionMakerUiEvent
+    data class OnApplyCoinFaces(
+        val presetId: String?,
+        val headsText: String,
+        val tailsText: String
+    ) : DecisionMakerUiEvent
+    data object OnResetCoinStats : DecisionMakerUiEvent
+    data class OnShowCoinConfigDialog(val show: Boolean) : DecisionMakerUiEvent
     data object OnDismissMessage : DecisionMakerUiEvent
 }

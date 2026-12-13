@@ -6,6 +6,10 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nanami.koishi.R
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinFlipPhysics
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPowerTier
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinTextSanitizer
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionArchiveStore
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionIds
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionMode
@@ -36,6 +40,7 @@ class DecisionMakerViewModel(
 
     private var energyJob: Job? = null
     private var autoShakeJob: Job? = null
+    private var coinChargeJob: Job? = null
     private var animationToken = 0L
 
     init {
@@ -52,7 +57,13 @@ class DecisionMakerViewModel(
                         mode = store.mode,
                         hapticsEnabled = store.hapticsEnabled,
                         noReplacement = store.noReplacement,
-                        drawnOptionIds = clearedDrawn
+                        drawnOptionIds = clearedDrawn,
+                        coinState = state.coinState.copy(
+                            style = store.coinStyle,
+                            presetId = store.coinPresetId.ifBlank { null },
+                            customHeadsText = store.coinHeadsText,
+                            customTailsText = store.coinTailsText
+                        )
                     )
                 }
                 val topics = repository.effectiveTopics(store)
@@ -95,6 +106,24 @@ class DecisionMakerViewModel(
             is DecisionMakerUiEvent.OnImportFrom -> importFrom(event.uri)
             is DecisionMakerUiEvent.OnExportTo -> exportTo(event.uri)
             is DecisionMakerUiEvent.OnHapticsEnabledChange -> setHapticsEnabled(event.enabled)
+            is DecisionMakerUiEvent.OnCoinTapFlip -> launchCoinFlip(CoinPowerTier.MEDIUM)
+            is DecisionMakerUiEvent.OnCoinShakeFlip -> launchCoinFlip(CoinPowerTier.MEDIUM)
+            is DecisionMakerUiEvent.OnStartCoinCharge -> startCoinCharge()
+            is DecisionMakerUiEvent.OnReleaseCoinCharge -> releaseCoinCharge()
+            is DecisionMakerUiEvent.OnCancelCoinCharge -> cancelCoinCharge()
+            is DecisionMakerUiEvent.OnCoinFlipFinished -> finishCoinFlip()
+            is DecisionMakerUiEvent.OnSelectCoinStyle -> selectCoinStyle(event.style)
+            is DecisionMakerUiEvent.OnApplyCoinFaces -> applyCoinFaces(
+                presetId = event.presetId,
+                headsText = event.headsText,
+                tailsText = event.tailsText
+            )
+            is DecisionMakerUiEvent.OnResetCoinStats -> resetCoinStats()
+            is DecisionMakerUiEvent.OnShowCoinConfigDialog -> {
+                _uiState.update {
+                    it.copy(coinState = it.coinState.copy(showConfigDialog = event.show))
+                }
+            }
             is DecisionMakerUiEvent.OnDismissMessage -> {
                 _uiState.update { it.copy(userMessageRes = null, userMessageArg = null) }
             }
@@ -346,7 +375,13 @@ class DecisionMakerViewModel(
                 result = null,
                 resultStickNumber = null,
                 isAutoShaking = false,
-                animationToken = 0L
+                animationToken = 0L,
+                coinState = it.coinState.copy(
+                    isCharging = false,
+                    chargeProgress = 0f,
+                    chargeTier = CoinPowerTier.LIGHT,
+                    lastResult = null
+                )
             )
         }
     }
@@ -435,6 +470,132 @@ class DecisionMakerViewModel(
         viewModelScope.launch { repository.setHapticsEnabled(enabled) }
     }
 
+    private fun startCoinCharge() {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.COIN || state.isBusy) return
+        coinChargeJob?.cancel()
+        _uiState.update {
+            it.copy(
+                phase = DecisionPhase.IDLE,
+                coinState = it.coinState.copy(
+                    isCharging = true,
+                    chargeProgress = 0f,
+                    chargeTier = CoinPowerTier.LIGHT
+                )
+            )
+        }
+        coinChargeJob = viewModelScope.launch {
+            var elapsedMs = 0L
+            while (isActive) {
+                delay(COIN_CHARGE_TICK_MS)
+                elapsedMs += COIN_CHARGE_TICK_MS
+                val progress = (elapsedMs.toFloat() / COIN_CHARGE_FULL_MS).coerceIn(0f, 1f)
+                val tier = CoinPowerTier.fromCharge(progress)
+                _uiState.update { current ->
+                    if (!current.coinState.isCharging) return@update current
+                    current.copy(
+                        coinState = current.coinState.copy(
+                            chargeProgress = progress,
+                            chargeTier = tier
+                        )
+                    )
+                }
+                if (progress >= 1f) break
+            }
+        }
+    }
+
+    private fun releaseCoinCharge() {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.COIN || !state.coinState.isCharging) return
+        val tier = CoinPowerTier.fromCharge(state.coinState.chargeProgress)
+        launchCoinFlip(tier)
+    }
+
+    private fun cancelCoinCharge() {
+        coinChargeJob?.cancel()
+        coinChargeJob = null
+        _uiState.update {
+            it.copy(
+                coinState = it.coinState.copy(
+                    isCharging = false,
+                    chargeProgress = 0f,
+                    chargeTier = CoinPowerTier.LIGHT
+                )
+            )
+        }
+    }
+
+    private fun launchCoinFlip(tier: CoinPowerTier) {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.COIN || state.isBusy) return
+        coinChargeJob?.cancel()
+        coinChargeJob = null
+        val targetSide = CoinFlipPhysics.pickSide()
+        animationToken++
+        _uiState.update {
+            it.copy(
+                phase = DecisionPhase.FLIPPING,
+                animationToken = animationToken,
+                coinState = it.coinState.copy(
+                    isCharging = false,
+                    chargeProgress = 0f,
+                    chargeTier = CoinPowerTier.LIGHT,
+                    activeTier = tier,
+                    lastResult = targetSide,
+                    flipToken = animationToken
+                )
+            )
+        }
+    }
+
+    private fun finishCoinFlip() {
+        _uiState.update { state ->
+            val result = state.coinState.lastResult
+            if (state.phase == DecisionPhase.FLIPPING && result != null) {
+                state.copy(
+                    phase = DecisionPhase.RESULT,
+                    coinState = state.coinState.copy(
+                        currentFace = result,
+                        stats = state.coinState.stats.record(result)
+                    )
+                )
+            } else {
+                state
+            }
+        }
+    }
+
+    private fun selectCoinStyle(style: CoinStyle) {
+        _uiState.update { it.copy(coinState = it.coinState.copy(style = style)) }
+        viewModelScope.launch { repository.setCoinStyle(style) }
+    }
+
+    private fun applyCoinFaces(presetId: String?, headsText: String, tailsText: String) {
+        val sanitizedHeads = CoinTextSanitizer.sanitize(headsText)
+        val sanitizedTails = CoinTextSanitizer.sanitize(tailsText)
+        _uiState.update {
+            it.copy(
+                coinState = it.coinState.copy(
+                    presetId = presetId,
+                    customHeadsText = if (presetId != null) "" else sanitizedHeads,
+                    customTailsText = if (presetId != null) "" else sanitizedTails,
+                    showConfigDialog = false
+                )
+            )
+        }
+        viewModelScope.launch {
+            repository.setCoinFaces(presetId, sanitizedHeads, sanitizedTails)
+        }
+    }
+
+    private fun resetCoinStats() {
+        _uiState.update {
+            it.copy(coinState = it.coinState.copy(stats = it.coinState.stats.reset()))
+        }
+        message(R.string.decision_coin_stats_reset)
+    }
+
     private fun message(@StringRes res: Int, arg: String? = null) {
         _uiState.update { it.copy(userMessageRes = res, userMessageArg = arg) }
     }
@@ -467,6 +628,8 @@ class DecisionMakerViewModel(
         stopEnergyTicker()
         autoShakeJob?.cancel()
         autoShakeJob = null
+        coinChargeJob?.cancel()
+        coinChargeJob = null
     }
 
     override fun onCleared() {
@@ -482,5 +645,7 @@ class DecisionMakerViewModel(
         const val AUTO_SHAKE_START_ENERGY = 0.08f
         const val ENERGY_DECAY_STEP = 0.008f
         const val ENERGY_TICK_MS = 120L
+        const val COIN_CHARGE_TICK_MS = 24L
+        const val COIN_CHARGE_FULL_MS = 1150L
     }
 }

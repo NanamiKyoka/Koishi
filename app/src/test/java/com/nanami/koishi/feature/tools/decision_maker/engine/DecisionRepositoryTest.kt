@@ -1,6 +1,8 @@
 package com.nanami.koishi.feature.tools.decision_maker.engine
 
 import com.nanami.koishi.core.data.storage.FakeToolStorageDao
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPreset
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -107,6 +109,30 @@ class DecisionRepositoryTest {
         assertEquals(DecisionMode.FORTUNE_STICK, stored.mode)
         assertFalse(stored.hapticsEnabled)
         assertTrue(stored.noReplacement)
+    }
+
+    @Test
+    fun `coin mode style and custom faces are persisted`() = runTest {
+        repository.setMode(DecisionMode.COIN)
+        repository.setCoinStyle(CoinStyle.OBSIDIAN)
+        repository.setCoinFaces(presetId = null, headsText = "  冲鸭冲鸭冲鸭冲  ", tailsText = "躺平")
+
+        val stored = storage.currentData()
+        assertEquals(DecisionMode.COIN, stored.mode)
+        assertEquals(CoinStyle.OBSIDIAN, stored.coinStyle)
+        assertEquals("", stored.coinPresetId)
+        assertEquals("冲鸭冲鸭冲鸭", stored.coinHeadsText)
+        assertEquals("躺平", stored.coinTailsText)
+
+        repository.setCoinFaces(
+            presetId = CoinPreset.BUY_SKIP.id,
+            headsText = "买",
+            tailsText = "不买"
+        )
+        val presetStored = storage.currentData()
+        assertEquals(CoinPreset.BUY_SKIP.id, presetStored.coinPresetId)
+        assertEquals("", presetStored.coinHeadsText)
+        assertEquals("", presetStored.coinTailsText)
     }
 
     @Test

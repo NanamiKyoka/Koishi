@@ -1,5 +1,6 @@
 package com.nanami.koishi.feature.tools.decision_maker.engine
 
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -73,6 +74,11 @@ class DecisionRepository(
     suspend fun setHapticsEnabled(enabled: Boolean) = storage.setHapticsEnabled(enabled)
 
     suspend fun setNoReplacement(enabled: Boolean) = storage.setNoReplacement(enabled)
+
+    suspend fun setCoinStyle(style: CoinStyle) = storage.setCoinStyle(style)
+
+    suspend fun setCoinFaces(presetId: String?, headsText: String, tailsText: String) =
+        storage.setCoinFaces(presetId, headsText, tailsText)
 
     suspend fun exportJson(): String = DecisionArchiveCodec.encode(topics.first())
 

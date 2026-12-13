@@ -1,5 +1,7 @@
 package com.nanami.koishi.feature.tools.decision_maker
 
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPowerTier
+import com.nanami.koishi.feature.tools.decision_maker.coin.CoinSide
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionMode
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionOption
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
@@ -107,5 +109,20 @@ class DecisionMakerContractTest {
 
         val wheelMode = exhausted.copy(mode = DecisionMode.WHEEL)
         assertFalse(wheelMode.isPoolExhausted)
+    }
+
+    @Test
+    fun coinMode_tracksFlippingBusyAndResult() {
+        val flipping = DecisionMakerUiState(
+            mode = DecisionMode.COIN,
+            phase = DecisionPhase.FLIPPING,
+            coinState = CoinUiState(lastResult = CoinSide.TAILS, activeTier = CoinPowerTier.MAX_SKY)
+        )
+        assertTrue(flipping.isBusy)
+        assertFalse(flipping.hasResult)
+
+        val settled = flipping.copy(phase = DecisionPhase.RESULT)
+        assertFalse(settled.isBusy)
+        assertTrue(settled.hasResult)
     }
 }
