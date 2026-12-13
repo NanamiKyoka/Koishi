@@ -20,10 +20,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -165,20 +163,7 @@ fun WorthCalculatorScreen(
                             onClick = { onEvent(WorthCalculatorUiEvent.OnToggleFormulaDialog(true)) }
                         )
                     } else {
-                        val record = state.activeDetailRecord
-                        if (record == null) {
-                            KlickIconButton(
-                                icon = Icons.Rounded.BookmarkAdd,
-                                contentDescription = stringResource(R.string.worth_save_record),
-                                backgroundColor = colors.accents.yellow,
-                                onClick = { showSaveDialog = true }
-                            )
-                        } else {
-                            KlickIconButton(
-                                icon = Icons.Rounded.EditNote,
-                                contentDescription = stringResource(R.string.worth_apply_to_form),
-                                onClick = { onEvent(WorthCalculatorUiEvent.OnApplyRecord(record)) }
-                            )
+                        state.activeDetailRecord?.let { record ->
                             KlickIconButton(
                                 icon = Icons.Rounded.DeleteOutline,
                                 contentDescription = stringResource(R.string.worth_delete),
@@ -268,8 +253,7 @@ fun WorthCalculatorScreen(
                             WorthResultView(
                                 state = state,
                                 onSaveClick = { showSaveDialog = true },
-                                onApplyRecord = { onEvent(WorthCalculatorUiEvent.OnApplyRecord(it)) },
-                                onBackToForm = { onEvent(WorthCalculatorUiEvent.OnNavigateBackToForm) }
+                                onApplyRecord = { onEvent(WorthCalculatorUiEvent.OnApplyRecord(it)) }
                             )
                         }
                     }

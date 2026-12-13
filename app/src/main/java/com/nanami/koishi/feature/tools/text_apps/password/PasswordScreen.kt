@@ -100,24 +100,7 @@ fun PasswordRoute(
         topBar = {
             TextToolTopBar(
                 titleRes = R.string.tool_password_generator_name,
-                onBack = onBack,
-                actions = {
-                    KlickIconButton(
-                        icon = Icons.Rounded.ContentCopy,
-                        contentDescription = stringResource(R.string.text_tool_copy),
-                        enabled = password.isNotEmpty(),
-                        onClick = {
-                            copyTextToClipboard(context, password)
-                            showMessage(copied, KlickToastTone.Success)
-                        }
-                    )
-                    KlickIconButton(
-                        icon = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(R.string.text_password_regenerate),
-                        enabled = issue == null,
-                        onClick = { regenerateToken++ }
-                    )
-                }
+                onBack = onBack
             )
         }
     ) { paddingValues ->

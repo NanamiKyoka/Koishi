@@ -429,12 +429,14 @@ fun MiniWebScreen(
                             )
                         }
                     )
-                    Spacer(modifier = Modifier.width(spacing.gutterXs))
-                    KlickIconButton(
-                        icon = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(R.string.mini_apps_web_refresh),
-                        onClick = { webView.reload() }
-                    )
+                    if (!hasError) {
+                        Spacer(modifier = Modifier.width(spacing.gutterXs))
+                        KlickIconButton(
+                            icon = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.mini_apps_web_refresh),
+                            onClick = { webView.reload() }
+                        )
+                    }
                     Spacer(modifier = Modifier.width(spacing.gutterXs))
                     KlickIconButton(
                         icon = Icons.Rounded.CleaningServices,

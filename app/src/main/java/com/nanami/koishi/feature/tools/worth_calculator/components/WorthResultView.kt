@@ -14,13 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Functions
 import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -53,7 +51,6 @@ fun WorthResultView(
     state: WorthCalculatorUiState,
     onSaveClick: () -> Unit,
     onApplyRecord: (WorthRecord) -> Unit,
-    onBackToForm: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = KlickTheme.colors
@@ -222,41 +219,22 @@ fun WorthResultView(
             }
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(spacing.gutterSm)
-        ) {
-            if (record == null) {
-                KlickButton(
-                    text = stringResource(R.string.worth_save_record),
-                    onClick = onSaveClick,
-                    variant = KlickButtonVariant.Primary,
-                    leadingIcon = Icons.Rounded.BookmarkAdd,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                KlickButton(
-                    text = stringResource(R.string.worth_recalculate),
-                    onClick = onBackToForm,
-                    variant = KlickButtonVariant.Surface,
-                    leadingIcon = Icons.Rounded.Tune,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            } else {
-                KlickButton(
-                    text = stringResource(R.string.worth_apply_to_form),
-                    onClick = { onApplyRecord(record) },
-                    variant = KlickButtonVariant.Primary,
-                    leadingIcon = Icons.Rounded.EditNote,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                KlickButton(
-                    text = stringResource(R.string.worth_back_to_form),
-                    onClick = onBackToForm,
-                    variant = KlickButtonVariant.Surface,
-                    leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+        if (record == null) {
+            KlickButton(
+                text = stringResource(R.string.worth_save_record),
+                onClick = onSaveClick,
+                variant = KlickButtonVariant.Primary,
+                leadingIcon = Icons.Rounded.BookmarkAdd,
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else {
+            KlickButton(
+                text = stringResource(R.string.worth_apply_to_form),
+                onClick = { onApplyRecord(record) },
+                variant = KlickButtonVariant.Primary,
+                leadingIcon = Icons.Rounded.EditNote,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Spacer(modifier = Modifier.height(spacing.gutterLg))

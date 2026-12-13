@@ -27,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.MonitorWeight
 import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
@@ -139,16 +138,7 @@ fun BmiCalculatorScreen(
             KlickTopBar(
                 title = stringResource(R.string.bmi_title),
                 onNavigateBack = onBack,
-                navigationDescription = stringResource(R.string.btn_back),
-                actions = {
-                    if (uiState.hasRecords) {
-                        KlickIconButton(
-                            icon = Icons.Rounded.DeleteSweep,
-                            contentDescription = stringResource(R.string.bmi_history_clear),
-                            onClick = { onEvent(BmiCalculatorUiEvent.OnRequestClearAll) }
-                        )
-                    }
-                }
+                navigationDescription = stringResource(R.string.btn_back)
             )
         },
         bottomBar = {

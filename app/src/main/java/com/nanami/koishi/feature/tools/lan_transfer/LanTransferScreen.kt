@@ -254,42 +254,27 @@ fun LanTransferScreen(
                     onNavigateBack = onBack,
                     navigationDescription = stringResource(R.string.btn_back),
                     actions = {
-                        if (state.selectedFiles.isNotEmpty()) {
-                            KlickBadgeBox(
-                                visible = true,
-                                badge = {
-                                    KlickBadge(
-                                        count = state.selectedFiles.size,
-                                        tone = KlickBadgeTone.Primary
+                        if (state.devices.isNotEmpty()) {
+                            if (state.isScanning) {
+                                KlickSurface(
+                                    modifier = Modifier.size(40.dp),
+                                    shape = KlickTheme.shapes.small,
+                                    backgroundColor = colors.surface,
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    KlickLoadingIndicator(
+                                        size = 18.dp,
+                                        strokeWidth = 2.dp,
+                                        accent = KlickAccent.Blue
                                     )
                                 }
-                            ) {
+                            } else {
                                 KlickIconButton(
-                                    icon = Icons.Rounded.FolderOpen,
-                                    contentDescription = stringResource(R.string.lan_transfer_edit_items),
-                                    onClick = { editingItems = true }
+                                    icon = Icons.Rounded.Refresh,
+                                    contentDescription = stringResource(R.string.lan_transfer_refresh),
+                                    onClick = { onEvent(LanTransferUiEvent.OnRefresh) }
                                 )
                             }
-                        }
-                        if (state.isScanning) {
-                            KlickSurface(
-                                modifier = Modifier.size(40.dp),
-                                shape = KlickTheme.shapes.small,
-                                backgroundColor = colors.surface,
-                                contentAlignment = Alignment.Center
-                            ) {
-                                KlickLoadingIndicator(
-                                    size = 18.dp,
-                                    strokeWidth = 2.dp,
-                                    accent = KlickAccent.Blue
-                                )
-                            }
-                        } else {
-                            KlickIconButton(
-                                icon = Icons.Rounded.Refresh,
-                                contentDescription = stringResource(R.string.lan_transfer_refresh),
-                                onClick = { onEvent(LanTransferUiEvent.OnRefresh) }
-                            )
                         }
                         KlickIconButton(
                             icon = Icons.Rounded.Settings,
@@ -372,7 +357,7 @@ fun LanTransferScreen(
                         }
                     }
                     item {
-                        DeviceSectionHeader(isScanning = state.isScanning)
+                        DeviceSectionHeader(isScanning = state.isScanning && state.devices.isNotEmpty())
                     }
                     if (state.devices.isEmpty()) {
                         item {

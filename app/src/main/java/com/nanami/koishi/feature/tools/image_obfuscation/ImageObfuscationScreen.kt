@@ -281,14 +281,16 @@ fun ImageObfuscationScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                if (uiState.images.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                ThumbnailRow(
-                    images = uiState.images,
-                    selectedIndex = uiState.selectedIndex,
-                    onSelectIndex = { onEvent(ImageObfuscationUiEvent.OnSelectImageIndex(it)) },
-                    onAddClick = pickImages
-                )
+                    ThumbnailRow(
+                        images = uiState.images,
+                        selectedIndex = uiState.selectedIndex,
+                        onSelectIndex = { onEvent(ImageObfuscationUiEvent.OnSelectImageIndex(it)) },
+                        onAddClick = pickImages
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 

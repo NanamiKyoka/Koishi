@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Circle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -169,12 +168,6 @@ fun QrToolRoute(
                 onNavigateBack = onBack,
                 navigationDescription = stringResource(R.string.btn_back),
                 actions = {
-                    KlickIconButton(
-                        icon = Icons.Rounded.Download,
-                        contentDescription = stringResource(R.string.qr_btn_save),
-                        backgroundColor = colors.accents.yellow,
-                        onClick = { viewModel.onEvent(QrToolUiEvent.OnSaveToGallery) }
-                    )
                     KlickIconButton(
                         icon = Icons.Rounded.QrCodeScanner,
                         contentDescription = stringResource(R.string.qr_btn_scan),

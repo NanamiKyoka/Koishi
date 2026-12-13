@@ -478,23 +478,25 @@ private fun JsonOutputField(
                 style = KlickTextStyle.TitleMedium,
                 muted = true
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterXs)) {
-                KlickIconButton(
-                    icon = Icons.Rounded.FileDownload,
-                    contentDescription = stringResource(R.string.text_tool_export),
-                    enabled = largeOutputFile != null || value.isNotEmpty(),
-                    size = 34.dp,
-                    iconSize = 18.dp,
-                    onClick = onExport
-                )
-                KlickIconButton(
-                    icon = Icons.Rounded.ContentCopy,
-                    contentDescription = stringResource(R.string.text_tool_copy),
-                    enabled = value.isNotEmpty(),
-                    size = 34.dp,
-                    iconSize = 18.dp,
-                    onClick = onCopy
-                )
+            if (largeOutputFile == null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterXs)) {
+                    KlickIconButton(
+                        icon = Icons.Rounded.FileDownload,
+                        contentDescription = stringResource(R.string.text_tool_export),
+                        enabled = value.isNotEmpty(),
+                        size = 34.dp,
+                        iconSize = 18.dp,
+                        onClick = onExport
+                    )
+                    KlickIconButton(
+                        icon = Icons.Rounded.ContentCopy,
+                        contentDescription = stringResource(R.string.text_tool_copy),
+                        enabled = value.isNotEmpty(),
+                        size = 34.dp,
+                        iconSize = 18.dp,
+                        onClick = onCopy
+                    )
+                }
             }
         }
         if (largeOutputFile != null) {

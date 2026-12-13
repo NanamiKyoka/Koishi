@@ -189,8 +189,7 @@ fun ImageStitchingScreen(
                         SubtitleEditorContent(
                             uiState = uiState,
                             onUpdateSettings = { onEvent(ImageStitchingUiEvent.OnUpdateSubtitleSettings(it)) },
-                            onSave = { onEvent(ImageStitchingUiEvent.OnSaveResult) },
-                            onBackToList = { onEvent(ImageStitchingUiEvent.OnBackToImageList) }
+                            onSave = { onEvent(ImageStitchingUiEvent.OnSaveResult) }
                         )
                     }
                     StitchingPageStage.RESULT_PREVIEW -> {
@@ -749,8 +748,7 @@ private fun StitchingSettingsBottomDrawer(
 fun SubtitleEditorContent(
     uiState: ImageStitchingUiState,
     onUpdateSettings: (SubtitleSettings) -> Unit,
-    onSave: () -> Unit,
-    onBackToList: () -> Unit
+    onSave: () -> Unit
 ) {
     val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
@@ -886,26 +884,14 @@ fun SubtitleEditorContent(
 
                 Spacer(modifier = Modifier.height(spacing.gutterMd))
 
-                Row(
+                KlickButton(
+                    text = stringResource(R.string.stitching_save_to_gallery),
+                    variant = KlickButtonVariant.Accent,
+                    accent = KlickAccent.Coral,
+                    leadingIcon = Icons.Rounded.Save,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    KlickButton(
-                        text = stringResource(R.string.btn_back),
-                        variant = KlickButtonVariant.Surface,
-                        modifier = Modifier.weight(1f),
-                        onClick = onBackToList
-                    )
-
-                    KlickButton(
-                        text = stringResource(R.string.stitching_save_to_gallery),
-                        variant = KlickButtonVariant.Accent,
-                        accent = KlickAccent.Coral,
-                        leadingIcon = Icons.Rounded.Save,
-                        modifier = Modifier.weight(1.6f),
-                        onClick = onSave
-                    )
-                }
+                    onClick = onSave
+                )
             }
         }
     }

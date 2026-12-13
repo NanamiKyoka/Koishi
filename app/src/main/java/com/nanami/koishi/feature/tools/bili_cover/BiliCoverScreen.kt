@@ -410,18 +410,13 @@ private fun ResultSection(
     val colors = KlickTheme.colors
     val spacing = KlickTheme.spacing
     val cardTitle = result.title.ifBlank { stringResource(result.target.type.labelRes) }
-    val primaryCopyAction = result.covers.firstOrNull()?.let { firstCover ->
-        { onCopyLink(firstCover.url) }
-    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(spacing.gutterMd)
     ) {
         KlickResultCard(
-            title = cardTitle,
-            onCopy = primaryCopyAction,
-            onExport = onSaveAll
+            title = cardTitle
         ) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),

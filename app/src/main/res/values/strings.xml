@@ -276,7 +276,6 @@
     <string name="qr_bg_alpha">背景图透明度</string>
     <string name="qr_margin">边框宽度</string>
     <string name="qr_btn_scan">扫一扫</string>
-    <string name="qr_btn_save">保存图片</string>
     <string name="qr_btn_more">更多</string>
     <string name="qr_menu_reset">重置为默认</string>
     <string name="qr_menu_clear_logo">清除 Logo</string>
@@ -442,7 +441,6 @@
     <string name="image_search_need_image">请先选择需要检索的图片</string>
     <string name="image_search_need_engine">请至少选择一个搜索源</string>
     <string name="image_search_key_saved">API Key 已更新</string>
-    <string name="image_search_saucenao_key_configured">SauceNAO Key: 已配置</string>
     <string name="image_search_saucenao_key_not_configured">SauceNAO Key: 未配置</string>
     <string name="image_search_error_rate_limit">请求频率过高，请稍后再试</string>
     <string name="image_search_error_invalid_key">API Key 无效或未激活</string>
@@ -656,7 +654,6 @@
     <string name="history_date_picker_confirm">确定</string>
     <string name="history_previous_day">前一天</string>
     <string name="history_next_day">后一天</string>
-    <string name="history_refresh">刷新</string>
     <string name="history_loading">正在加载…</string>
     <string name="history_retry">重试</string>
     <string name="history_expand">展开详情</string>
@@ -1436,7 +1433,6 @@
     <string name="worth_btn_calculate">计算工作性价比</string>
     <string name="worth_result_title">工作性价比结果</string>
     <string name="worth_error_salary_empty">请先输入有效的税前年薪</string>
-    <string name="worth_recalculate">重新调整参数</string>
     <string name="worth_apply_to_form">载入此记录作为输入</string>
     <string name="worth_apply_success">已将该记录的参数填入表单</string>
     <string name="worth_factors_breakdown">折算系数明细</string>
@@ -1445,7 +1441,6 @@
     <string name="worth_factor_exp">资历期望倍率</string>
     <string name="worth_factor_effective_hours">每日折合工时</string>
     <string name="worth_record_time_format">测算于 %1$s</string>
-    <string name="worth_back_to_form">返回表单</string>
     <string name="lan_transfer_settings">快传设置</string>
     <string name="lan_transfer_settings_saved">设置已保存</string>
     <string name="lan_transfer_busy">已有传输正在进行</string>
@@ -1630,7 +1625,6 @@
     <string name="text_tool_json_placeholder">在此输入或粘贴 JSON</string>
     <string name="text_tool_json_output_placeholder">格式化结果将显示在这里</string>
     <string name="text_tool_indent_spaces">%1$d 空格</string>
-    <string name="text_tool_reverse_direction">切换方向</string>
     <string name="text_encoding_base64">Base64</string>
     <string name="text_encoding_url">URL</string>
     <string name="text_encoding_encode">编码</string>

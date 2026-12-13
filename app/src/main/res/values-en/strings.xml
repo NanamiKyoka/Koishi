@@ -276,7 +276,6 @@
     <string name="qr_bg_alpha">BG Opacity</string>
     <string name="qr_margin">Margin</string>
     <string name="qr_btn_scan">Scan</string>
-    <string name="qr_btn_save">Save Image</string>
     <string name="qr_btn_more">More</string>
     <string name="qr_menu_reset">Reset to Defaults</string>
     <string name="qr_menu_clear_logo">Clear Logo</string>
@@ -441,7 +440,6 @@
     <string name="image_search_need_image">Please select an image to search</string>
     <string name="image_search_need_engine">Please select at least one search engine</string>
     <string name="image_search_key_saved">API Key updated</string>
-    <string name="image_search_saucenao_key_configured">SauceNAO Key: Configured</string>
     <string name="image_search_saucenao_key_not_configured">SauceNAO Key: Not Set</string>
     <string name="image_search_error_rate_limit">Rate limit reached, please try again later</string>
     <string name="image_search_error_invalid_key">API Key is invalid or inactive</string>
@@ -655,7 +653,6 @@
     <string name="history_date_picker_confirm">OK</string>
     <string name="history_previous_day">Previous day</string>
     <string name="history_next_day">Next day</string>
-    <string name="history_refresh">Refresh</string>
     <string name="history_loading">Loading…</string>
     <string name="history_retry">Retry</string>
     <string name="history_expand">Expand details</string>
@@ -1435,7 +1432,6 @@
     <string name="worth_btn_calculate">Calculate Worth Index</string>
     <string name="worth_result_title">Job Worth Result</string>
     <string name="worth_error_salary_empty">Please enter a valid annual salary first</string>
-    <string name="worth_recalculate">Adjust Parameters</string>
     <string name="worth_apply_to_form">Load into Form</string>
     <string name="worth_apply_success">Loaded record into form</string>
     <string name="worth_factors_breakdown">Factor Breakdown</string>
@@ -1444,7 +1440,6 @@
     <string name="worth_factor_exp">Experience Multiplier</string>
     <string name="worth_factor_effective_hours">Effective Hours</string>
     <string name="worth_record_time_format">Calculated on %1$s</string>
-    <string name="worth_back_to_form">Back to Form</string>
     <string name="lan_transfer_settings">Transfer settings</string>
     <string name="lan_transfer_settings_saved">Settings saved</string>
     <string name="lan_transfer_busy">A transfer is already in progress</string>
@@ -1629,7 +1624,6 @@
     <string name="text_tool_json_placeholder">Enter or paste JSON here</string>
     <string name="text_tool_json_output_placeholder">Formatted JSON will appear here</string>
     <string name="text_tool_indent_spaces">%1$d spaces</string>
-    <string name="text_tool_reverse_direction">Reverse direction</string>
     <string name="text_encoding_base64">Base64</string>
     <string name="text_encoding_url">URL</string>
     <string name="text_encoding_encode">Encode</string>

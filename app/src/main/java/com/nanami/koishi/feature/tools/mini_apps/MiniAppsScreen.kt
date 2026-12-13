@@ -164,13 +164,17 @@ fun MiniAppsScreen(
                 }
             )
         },
-        floatingActionButton = {
-            KlickFloatingActionButton(
-                text = stringResource(R.string.mini_apps_add),
-                icon = Icons.Rounded.Add,
-                accent = KlickAccent.Yellow,
-                onClick = { onEvent(MiniAppsUiEvent.OnShowAddDialog(true)) }
-            )
+        floatingActionButton = if (state.hasEntries) {
+            {
+                KlickFloatingActionButton(
+                    text = stringResource(R.string.mini_apps_add),
+                    icon = Icons.Rounded.Add,
+                    accent = KlickAccent.Yellow,
+                    onClick = { onEvent(MiniAppsUiEvent.OnShowAddDialog(true)) }
+                )
+            }
+        } else {
+            null
         }
     ) { innerPadding ->
         AdaptiveContentWidth(

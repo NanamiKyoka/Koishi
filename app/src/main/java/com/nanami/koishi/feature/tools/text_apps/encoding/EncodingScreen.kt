@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -252,20 +251,6 @@ fun EncodingRoute(
                 if (isProcessing) {
                     KlickProgressBar(accent = KlickAccent.Yellow)
                 }
-
-                KlickIconButton(
-                    icon = Icons.Rounded.SwapVert,
-                    contentDescription = stringResource(R.string.text_tool_reverse_direction),
-                    backgroundColor = colors.accents.yellow,
-                    onClick = {
-                        direction = if (direction == EncodingDirection.ENCODE) {
-                            EncodingDirection.DECODE
-                        } else {
-                            EncodingDirection.ENCODE
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),

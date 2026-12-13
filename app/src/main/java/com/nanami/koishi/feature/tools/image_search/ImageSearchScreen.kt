@@ -454,14 +454,10 @@ private fun SearchEnginesCard(
                     color = colors.onSurface
                 )
 
-                if (state.selectedEngines.contains(SearchEngineEnum.SAUCENAO)) {
-                    val hasKey = state.sauceNaoApiKey.isNotBlank()
+                if (state.selectedEngines.contains(SearchEngineEnum.SAUCENAO) && state.sauceNaoApiKey.isBlank()) {
                     KlickChip(
-                        label = stringResource(
-                            if (hasKey) R.string.image_search_saucenao_key_configured
-                            else R.string.image_search_saucenao_key_not_configured
-                        ),
-                        selected = hasKey,
+                        label = stringResource(R.string.image_search_saucenao_key_not_configured),
+                        selected = false,
                         leadingIcon = Icons.Rounded.Key,
                         selectedAccent = KlickAccent.Mint,
                         onClick = onConfigureKey

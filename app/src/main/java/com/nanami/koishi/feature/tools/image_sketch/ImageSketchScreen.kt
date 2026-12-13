@@ -144,12 +144,6 @@ fun ImageSketchScreen(
                 onNavigateBack = onBack,
                 navigationDescription = stringResource(R.string.btn_back),
                 actions = {
-                    KlickIconButton(
-                        icon = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(R.string.image_sketch_reset_params),
-                        enabled = state.hasImage,
-                        onClick = { onEvent(ImageSketchUiEvent.OnResetParams) }
-                    )
                     KlickButton(
                         text = stringResource(R.string.help),
                         variant = KlickButtonVariant.Ghost,

@@ -23,8 +23,6 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Vibration
@@ -176,9 +174,6 @@ fun DecisionMakerScreen(
         onDismiss = { onEvent(DecisionMakerUiEvent.OnShowHelpDialog(false)) }
     )
 
-    val manageLabel = stringResource(R.string.decision_topic_manage)
-    val importLabel = stringResource(R.string.decision_topic_import)
-    val exportLabel = stringResource(R.string.decision_topic_export)
     val hapticsLabel = stringResource(R.string.decision_haptics)
 
     KlickScaffold(
@@ -198,7 +193,7 @@ fun DecisionMakerScreen(
                     Box {
                         KlickIconButton(
                             icon = Icons.Rounded.MoreVert,
-                            contentDescription = manageLabel,
+                            contentDescription = stringResource(R.string.settings_title),
                             onClick = { menuExpanded = true }
                         )
                         KlickPopupMenu(
@@ -206,22 +201,6 @@ fun DecisionMakerScreen(
                             onDismissRequest = { menuExpanded = false },
                             horizontalAlignment = Alignment.End,
                             entries = listOf(
-                                KlickPopupMenuEntry.Item(
-                                    label = manageLabel,
-                                    icon = Icons.Rounded.SwapHoriz,
-                                    onClick = { onEvent(DecisionMakerUiEvent.OnShowTopicManager(true)) }
-                                ),
-                                KlickPopupMenuEntry.Item(
-                                    label = importLabel,
-                                    icon = Icons.Rounded.FileDownload,
-                                    onClick = { importLauncher.launch(arrayOf("*/*")) }
-                                ),
-                                KlickPopupMenuEntry.Item(
-                                    label = exportLabel,
-                                    icon = Icons.Rounded.FileUpload,
-                                    onClick = { exportLauncher.launch(EXPORT_FILE_NAME) }
-                                ),
-                                KlickPopupMenuEntry.Divider,
                                 KlickPopupMenuEntry.Item(
                                     label = hapticsLabel,
                                     icon = if (state.hapticsEnabled) Icons.Rounded.Check else Icons.Rounded.Vibration,

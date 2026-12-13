@@ -195,7 +195,6 @@ fun TodayInHistoryScreen(
                     onPrevious = { onEvent(TodayInHistoryUiEvent.OnPreviousDay) },
                     onNext = { onEvent(TodayInHistoryUiEvent.OnNextDay) },
                     onJumpToToday = { onEvent(TodayInHistoryUiEvent.OnJumpToToday) },
-                    onRefresh = { onEvent(TodayInHistoryUiEvent.OnRefresh) },
                     onLongPressDate = { onEvent(TodayInHistoryUiEvent.OnShowDatePicker(true)) }
                 )
 
@@ -323,7 +322,6 @@ private fun DateNavigator(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onJumpToToday: () -> Unit,
-    onRefresh: () -> Unit,
     onLongPressDate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -401,15 +399,6 @@ private fun DateNavigator(
             backgroundColor = colors.surface,
             onClick = onNext
         )
-
-        KlickIconButton(
-            icon = Icons.Rounded.Refresh,
-            contentDescription = stringResource(R.string.history_refresh),
-            size = 42.dp,
-            shape = CircleShape,
-            backgroundColor = colors.accents.blue,
-            onClick = onRefresh
-        )
     }
 }
 
@@ -453,13 +442,14 @@ private fun SourceBanner(
         KlickBannerTone.Info
     }
 
+    val showConfigAction = !isPrimary
     KlickBanner(
         message = "$text · ${stringResource(R.string.history_events_count, loadState.day.totalCount)}",
         modifier = modifier.padding(horizontal = spacing.pageMargin, vertical = spacing.gutterXs),
         tone = tone,
         icon = icon,
-        actionLabel = if (!state.showApiKeyConfigured) stringResource(R.string.history_api_key_dialog_title) else null,
-        onAction = if (!state.showApiKeyConfigured) onConfigureKey else null
+        actionLabel = if (showConfigAction) stringResource(R.string.history_api_key_dialog_title) else null,
+        onAction = if (showConfigAction) onConfigureKey else null
     )
 }
 

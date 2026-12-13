@@ -250,8 +250,7 @@ fun ImageToPdfPanel(
 
         state.generatedPdf?.let { result ->
             KlickResultCard(
-                title = result.fileName,
-                onShare = { onSharePdf(result.cacheFile) }
+                title = result.fileName
             ) {
                 KlickText(
                     text = stringResource(

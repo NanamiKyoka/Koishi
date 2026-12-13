@@ -254,6 +254,7 @@ fun ColorPickerScreen(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
+                            .then(if (state.bitmap == null) Modifier.navigationBarsPadding() else Modifier)
                             .padding(horizontal = spacing.pageMargin, vertical = spacing.gutterXs),
                         contentAlignment = Alignment.Center
                     ) {
@@ -336,72 +337,74 @@ fun ColorPickerScreen(
                         }
                     }
 
-                    KlickSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
-                        backgroundColor = colors.surface,
-                        borderColor = colors.outline,
-                        shadowEnabled = false,
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(horizontal = spacing.gutterLg, vertical = spacing.gutterSm),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                    if (state.bitmap != null) {
+                        KlickSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 0.dp, bottomEnd = 0.dp),
+                            backgroundColor = colors.surface,
+                            borderColor = colors.outline,
+                            shadowEnabled = false,
+                            contentPadding = PaddingValues(0.dp)
                         ) {
-                            KlickIconButton(
-                                icon = Icons.Rounded.AddPhotoAlternate,
-                                contentDescription = stringResource(R.string.color_picker_change_image),
-                                size = 44.dp,
-                                backgroundColor = colors.canvas,
-                                onClick = launchPhotoPicker
-                            )
-
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(horizontal = spacing.gutterLg, vertical = spacing.gutterSm),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                RepeatingIconButton(
-                                    onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.UP)) },
-                                    enabled = state.bitmap != null
-                                ) {
-                                    KlickIcon(
-                                        imageVector = Icons.Rounded.KeyboardArrowUp,
-                                        contentDescription = stringResource(R.string.color_picker_nudge_up)
-                                    )
-                                }
+                                KlickIconButton(
+                                    icon = Icons.Rounded.AddPhotoAlternate,
+                                    contentDescription = stringResource(R.string.color_picker_change_image),
+                                    size = 44.dp,
+                                    backgroundColor = colors.canvas,
+                                    onClick = launchPhotoPicker
+                                )
 
-                                RepeatingIconButton(
-                                    onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.DOWN)) },
-                                    enabled = state.bitmap != null
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    KlickIcon(
-                                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                                        contentDescription = stringResource(R.string.color_picker_nudge_down)
-                                    )
-                                }
+                                    RepeatingIconButton(
+                                        onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.UP)) },
+                                        enabled = true
+                                    ) {
+                                        KlickIcon(
+                                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                                            contentDescription = stringResource(R.string.color_picker_nudge_up)
+                                        )
+                                    }
 
-                                RepeatingIconButton(
-                                    onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.LEFT)) },
-                                    enabled = state.bitmap != null
-                                ) {
-                                    KlickIcon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                                        contentDescription = stringResource(R.string.color_picker_nudge_left)
-                                    )
-                                }
+                                    RepeatingIconButton(
+                                        onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.DOWN)) },
+                                        enabled = true
+                                    ) {
+                                        KlickIcon(
+                                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                                            contentDescription = stringResource(R.string.color_picker_nudge_down)
+                                        )
+                                    }
 
-                                RepeatingIconButton(
-                                    onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.RIGHT)) },
-                                    enabled = state.bitmap != null
-                                ) {
-                                    KlickIcon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        contentDescription = stringResource(R.string.color_picker_nudge_right)
-                                    )
+                                    RepeatingIconButton(
+                                        onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.LEFT)) },
+                                        enabled = true
+                                    ) {
+                                        KlickIcon(
+                                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                            contentDescription = stringResource(R.string.color_picker_nudge_left)
+                                        )
+                                    }
+
+                                    RepeatingIconButton(
+                                        onClick = { onEvent(ColorPickerUiEvent.OnNudgeCursor(Direction.RIGHT)) },
+                                        enabled = true
+                                    ) {
+                                        KlickIcon(
+                                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                            contentDescription = stringResource(R.string.color_picker_nudge_right)
+                                        )
+                                    }
                                 }
                             }
                         }

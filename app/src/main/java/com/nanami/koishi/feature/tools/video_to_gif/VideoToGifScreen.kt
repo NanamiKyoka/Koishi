@@ -546,12 +546,6 @@ fun VideoToGifScreen(
 
                     KlickResultCard(
                         title = stringResource(R.string.video_to_gif_convert_success),
-                        onShare = shareAction,
-                        onExport = if (!state.isSaving) {
-                            { onEvent(VideoToGifUiEvent.OnSaveToGallery) }
-                        } else {
-                            null
-                        },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
