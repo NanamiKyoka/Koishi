@@ -7,6 +7,11 @@ import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPreset
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinSessionStats
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinSide
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
+import com.nanami.koishi.feature.tools.decision_maker.dice.DicePhysicsEngine
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceRollPlan
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceSessionStats
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceTheme
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceType
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionMode
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionOption
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
@@ -30,6 +35,20 @@ data class CoinUiState(
     val showConfigDialog: Boolean = false
 )
 
+data class DiceUiState(
+    val type: DiceType = DiceType.D6,
+    val count: Int = DicePhysicsEngine.MIN_DICE_COUNT,
+    val theme: DiceTheme = DiceTheme.IVORY,
+    val customFaces: List<String> = emptyList(),
+    val isCharging: Boolean = false,
+    val chargeProgress: Float = 0f,
+    val currentPlan: DiceRollPlan? = null,
+    val rollToken: Long = 0L,
+    val stats: DiceSessionStats = DiceSessionStats(),
+    val showHistorySheet: Boolean = false,
+    val showCustomFacesDialog: Boolean = false
+)
+
 data class DecisionMakerUiState(
     val topics: List<DecisionTopic> = emptyList(),
     val currentTopic: DecisionTopic? = null,
@@ -48,6 +67,7 @@ data class DecisionMakerUiState(
     val showOptionEditor: Boolean = false,
     val showHelpDialog: Boolean = false,
     val coinState: CoinUiState = CoinUiState(),
+    val diceState: DiceUiState = DiceUiState(),
     @StringRes val userMessageRes: Int? = null,
     val userMessageArg: String? = null
 ) {
@@ -76,11 +96,14 @@ data class DecisionMakerUiState(
         get() = phase == DecisionPhase.SPINNING ||
             phase == DecisionPhase.DRAWING ||
             phase == DecisionPhase.FLIPPING ||
+            phase == DecisionPhase.ROLLING ||
             isAutoShaking
 
     val hasResult: Boolean
         get() = phase == DecisionPhase.RESULT &&
-            (result != null || (mode == DecisionMode.COIN && coinState.lastResult != null))
+            (result != null ||
+                (mode == DecisionMode.COIN && coinState.lastResult != null) ||
+                (mode == DecisionMode.DICE && diceState.currentPlan != null))
 
     companion object {
         const val MIN_PLAYABLE_OPTIONS = 2
@@ -125,5 +148,18 @@ sealed interface DecisionMakerUiEvent {
     ) : DecisionMakerUiEvent
     data object OnResetCoinStats : DecisionMakerUiEvent
     data class OnShowCoinConfigDialog(val show: Boolean) : DecisionMakerUiEvent
+    data class OnSelectDiceType(val type: DiceType) : DecisionMakerUiEvent
+    data class OnSelectDiceCount(val count: Int) : DecisionMakerUiEvent
+    data class OnSelectDiceTheme(val theme: DiceTheme) : DecisionMakerUiEvent
+    data object OnDiceTapRoll : DecisionMakerUiEvent
+    data object OnDiceShakeRoll : DecisionMakerUiEvent
+    data object OnStartDiceCharge : DecisionMakerUiEvent
+    data object OnReleaseDiceCharge : DecisionMakerUiEvent
+    data object OnCancelDiceCharge : DecisionMakerUiEvent
+    data object OnDiceRollFinished : DecisionMakerUiEvent
+    data class OnApplyDiceCustomFaces(val faces: List<String>) : DecisionMakerUiEvent
+    data object OnResetDiceHistory : DecisionMakerUiEvent
+    data class OnShowDiceHistorySheet(val show: Boolean) : DecisionMakerUiEvent
+    data class OnShowDiceCustomFacesDialog(val show: Boolean) : DecisionMakerUiEvent
     data object OnDismissMessage : DecisionMakerUiEvent
 }

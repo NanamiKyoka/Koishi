@@ -33,7 +33,8 @@ data class DecisionTopic(
 enum class DecisionMode {
     WHEEL,
     FORTUNE_STICK,
-    COIN
+    COIN,
+    DICE
 }
 
 enum class DecisionPhase {
@@ -42,6 +43,7 @@ enum class DecisionPhase {
     SPINNING,
     DRAWING,
     FLIPPING,
+    ROLLING,
     RESULT
 }
 

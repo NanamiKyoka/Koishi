@@ -74,6 +74,7 @@ import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
 import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPanel
+import com.nanami.koishi.feature.tools.decision_maker.dice.DicePanel
 import com.nanami.koishi.feature.tools.decision_maker.components.DecisionResultPlate
 import com.nanami.koishi.feature.tools.decision_maker.components.DecisionWheel
 import com.nanami.koishi.feature.tools.decision_maker.components.FortuneStickTube
@@ -164,13 +165,14 @@ fun DecisionMakerScreen(
     ShakeSensorEffect(
         enabled = !state.isBusy && (
             (state.mode == DecisionMode.FORTUNE_STICK && state.canPlay) ||
-                (state.mode == DecisionMode.COIN && !state.coinState.isCharging)
+                (state.mode == DecisionMode.COIN && !state.coinState.isCharging) ||
+                (state.mode == DecisionMode.DICE && !state.diceState.isCharging)
             )
     ) {
-        if (state.mode == DecisionMode.COIN) {
-            onEvent(DecisionMakerUiEvent.OnCoinShakeFlip)
-        } else {
-            onEvent(DecisionMakerUiEvent.OnShakeImpulse)
+        when (state.mode) {
+            DecisionMode.COIN -> onEvent(DecisionMakerUiEvent.OnCoinShakeFlip)
+            DecisionMode.DICE -> onEvent(DecisionMakerUiEvent.OnDiceShakeRoll)
+            else -> onEvent(DecisionMakerUiEvent.OnShakeImpulse)
         }
     }
 
@@ -271,7 +273,7 @@ fun DecisionMakerScreen(
                     onSelect = { onEvent(DecisionMakerUiEvent.OnSelectMode(it)) }
                 )
 
-                if (state.mode != DecisionMode.COIN) {
+                if (state.mode != DecisionMode.COIN && state.mode != DecisionMode.DICE) {
                     TopicHeader(
                         topic = currentTopic,
                         onEdit = { onEvent(DecisionMakerUiEvent.OnShowOptionEditor(true)) },
@@ -286,6 +288,12 @@ fun DecisionMakerScreen(
                 ) {
                     when {
                         state.mode == DecisionMode.COIN -> CoinPanel(
+                            state = state,
+                            onEvent = onEvent,
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        state.mode == DecisionMode.DICE -> DicePanel(
                             state = state,
                             onEvent = onEvent,
                             modifier = Modifier.fillMaxSize()
@@ -369,7 +377,9 @@ fun DecisionMakerScreen(
                 }
 
                 if (state.mode == DecisionMode.WHEEL ||
-                    (state.mode != DecisionMode.COIN && (currentTopic == null || currentTopic.playableOptions.isEmpty()))
+                    (state.mode != DecisionMode.COIN &&
+                        state.mode != DecisionMode.DICE &&
+                        (currentTopic == null || currentTopic.playableOptions.isEmpty()))
                 ) {
                     BottomBar(state = state)
                 }
@@ -395,6 +405,7 @@ private fun ModeSelector(mode: DecisionMode, onSelect: (DecisionMode) -> Unit) {
     val wheelLabel = stringResource(R.string.decision_mode_wheel)
     val stickLabel = stringResource(R.string.decision_mode_stick)
     val coinLabel = stringResource(R.string.decision_mode_coin)
+    val diceLabel = stringResource(R.string.decision_mode_dice)
 
     KlickSegmentedControl(
         options = DecisionMode.entries,
@@ -405,6 +416,7 @@ private fun ModeSelector(mode: DecisionMode, onSelect: (DecisionMode) -> Unit) {
                 DecisionMode.WHEEL -> wheelLabel
                 DecisionMode.FORTUNE_STICK -> stickLabel
                 DecisionMode.COIN -> coinLabel
+                DecisionMode.DICE -> diceLabel
             }
         },
         accent = KlickAccent.Yellow,
@@ -761,7 +773,8 @@ private fun DecisionHelpDialog(
                 R.string.decision_help_p2,
                 R.string.decision_help_p3,
                 R.string.decision_help_p4,
-                R.string.decision_help_p5
+                R.string.decision_help_p5,
+                R.string.decision_help_p6
             ).forEach { res ->
                 KlickText(
                     text = stringResource(res),

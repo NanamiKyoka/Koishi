@@ -10,6 +10,11 @@ import com.nanami.koishi.feature.tools.decision_maker.coin.CoinFlipPhysics
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPowerTier
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinTextSanitizer
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceFaceSanitizer
+import com.nanami.koishi.feature.tools.decision_maker.dice.DicePhysicsEngine
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceRollRecord
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceTheme
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceType
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionArchiveStore
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionIds
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionMode
@@ -41,6 +46,7 @@ class DecisionMakerViewModel(
     private var energyJob: Job? = null
     private var autoShakeJob: Job? = null
     private var coinChargeJob: Job? = null
+    private var diceChargeJob: Job? = null
     private var animationToken = 0L
 
     init {
@@ -63,6 +69,12 @@ class DecisionMakerViewModel(
                             presetId = store.coinPresetId.ifBlank { null },
                             customHeadsText = store.coinHeadsText,
                             customTailsText = store.coinTailsText
+                        ),
+                        diceState = state.diceState.copy(
+                            type = store.diceType,
+                            count = DicePhysicsEngine.clampCount(store.diceCount),
+                            theme = store.diceTheme,
+                            customFaces = store.diceCustomFaces
                         )
                     )
                 }
@@ -122,6 +134,27 @@ class DecisionMakerViewModel(
             is DecisionMakerUiEvent.OnShowCoinConfigDialog -> {
                 _uiState.update {
                     it.copy(coinState = it.coinState.copy(showConfigDialog = event.show))
+                }
+            }
+            is DecisionMakerUiEvent.OnSelectDiceType -> selectDiceType(event.type)
+            is DecisionMakerUiEvent.OnSelectDiceCount -> selectDiceCount(event.count)
+            is DecisionMakerUiEvent.OnSelectDiceTheme -> selectDiceTheme(event.theme)
+            is DecisionMakerUiEvent.OnDiceTapRoll -> launchDiceRoll(DICE_DEFAULT_POWER)
+            is DecisionMakerUiEvent.OnDiceShakeRoll -> launchDiceRoll(DICE_SHAKE_POWER)
+            is DecisionMakerUiEvent.OnStartDiceCharge -> startDiceCharge()
+            is DecisionMakerUiEvent.OnReleaseDiceCharge -> releaseDiceCharge()
+            is DecisionMakerUiEvent.OnCancelDiceCharge -> cancelDiceCharge()
+            is DecisionMakerUiEvent.OnDiceRollFinished -> finishDiceRoll()
+            is DecisionMakerUiEvent.OnApplyDiceCustomFaces -> applyDiceCustomFaces(event.faces)
+            is DecisionMakerUiEvent.OnResetDiceHistory -> resetDiceHistory()
+            is DecisionMakerUiEvent.OnShowDiceHistorySheet -> {
+                _uiState.update {
+                    it.copy(diceState = it.diceState.copy(showHistorySheet = event.show))
+                }
+            }
+            is DecisionMakerUiEvent.OnShowDiceCustomFacesDialog -> {
+                _uiState.update {
+                    it.copy(diceState = it.diceState.copy(showCustomFacesDialog = event.show))
                 }
             }
             is DecisionMakerUiEvent.OnDismissMessage -> {
@@ -381,6 +414,11 @@ class DecisionMakerViewModel(
                     chargeProgress = 0f,
                     chargeTier = CoinPowerTier.LIGHT,
                     lastResult = null
+                ),
+                diceState = it.diceState.copy(
+                    isCharging = false,
+                    chargeProgress = 0f,
+                    currentPlan = null
                 )
             )
         }
@@ -596,6 +634,185 @@ class DecisionMakerViewModel(
         message(R.string.decision_coin_stats_reset)
     }
 
+    private fun selectDiceType(type: DiceType) {
+        val state = _uiState.value
+        if (state.isBusy || state.diceState.isCharging) return
+        _uiState.update {
+            it.copy(
+                phase = if (it.mode == DecisionMode.DICE) DecisionPhase.IDLE else it.phase,
+                diceState = it.diceState.copy(
+                    type = type,
+                    currentPlan = if (it.diceState.type != type) null else it.diceState.currentPlan
+                )
+            )
+        }
+        viewModelScope.launch { repository.setDiceType(type) }
+    }
+
+    private fun selectDiceCount(count: Int) {
+        val state = _uiState.value
+        if (state.isBusy || state.diceState.isCharging) return
+        val clamped = DicePhysicsEngine.clampCount(count)
+        _uiState.update {
+            it.copy(
+                phase = if (it.mode == DecisionMode.DICE) DecisionPhase.IDLE else it.phase,
+                diceState = it.diceState.copy(
+                    count = clamped,
+                    currentPlan = if (it.diceState.count != clamped) null else it.diceState.currentPlan
+                )
+            )
+        }
+        viewModelScope.launch { repository.setDiceCount(clamped) }
+    }
+
+    private fun selectDiceTheme(theme: DiceTheme) {
+        _uiState.update { it.copy(diceState = it.diceState.copy(theme = theme)) }
+        viewModelScope.launch { repository.setDiceTheme(theme) }
+    }
+
+    private fun startDiceCharge() {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.DICE || state.isBusy) return
+        diceChargeJob?.cancel()
+        _uiState.update {
+            it.copy(
+                phase = DecisionPhase.IDLE,
+                diceState = it.diceState.copy(
+                    isCharging = true,
+                    chargeProgress = 0f
+                )
+            )
+        }
+        diceChargeJob = viewModelScope.launch {
+            var elapsedMs = 0L
+            while (isActive) {
+                delay(DICE_CHARGE_TICK_MS)
+                elapsedMs += DICE_CHARGE_TICK_MS
+                val progress = (elapsedMs.toFloat() / DICE_CHARGE_FULL_MS).coerceIn(0f, 1f)
+                _uiState.update { current ->
+                    if (!current.diceState.isCharging) return@update current
+                    current.copy(
+                        diceState = current.diceState.copy(chargeProgress = progress)
+                    )
+                }
+                if (progress >= 1f) break
+            }
+        }
+    }
+
+    private fun releaseDiceCharge() {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.DICE || !state.diceState.isCharging) return
+        val power = state.diceState.chargeProgress.coerceIn(0.25f, 1f)
+        launchDiceRoll(power)
+    }
+
+    private fun cancelDiceCharge() {
+        diceChargeJob?.cancel()
+        diceChargeJob = null
+        _uiState.update {
+            it.copy(
+                diceState = it.diceState.copy(
+                    isCharging = false,
+                    chargeProgress = 0f
+                )
+            )
+        }
+    }
+
+    private fun launchDiceRoll(chargePower: Float) {
+        val state = _uiState.value
+        if (state.mode != DecisionMode.DICE || state.isBusy) return
+        diceChargeJob?.cancel()
+        diceChargeJob = null
+        val diceState = state.diceState
+        val resolvedFaces = if (diceState.type.isCustom) {
+            DiceFaceSanitizer.normalizeFaces(diceState.customFaces, defaultDiceCustomFaces())
+        } else {
+            emptyList()
+        }
+        val plan = DicePhysicsEngine.planRoll(
+            type = diceState.type,
+            count = diceState.count,
+            chargePower = chargePower,
+            customFaces = resolvedFaces
+        )
+        animationToken++
+        _uiState.update {
+            it.copy(
+                phase = DecisionPhase.ROLLING,
+                animationToken = animationToken,
+                diceState = it.diceState.copy(
+                    isCharging = false,
+                    chargeProgress = 0f,
+                    currentPlan = plan,
+                    rollToken = animationToken
+                )
+            )
+        }
+    }
+
+    private fun finishDiceRoll() {
+        _uiState.update { state ->
+            val plan = state.diceState.currentPlan
+            if (state.phase == DecisionPhase.ROLLING && plan != null) {
+                val entry = DiceRollRecord(
+                    id = state.diceState.rollToken,
+                    timestampMs = System.currentTimeMillis(),
+                    type = plan.type,
+                    values = plan.dice.map { it.value },
+                    customLabels = plan.dice.mapNotNull { it.customLabel },
+                    total = plan.total,
+                    combo = plan.combo
+                )
+                state.copy(
+                    phase = DecisionPhase.RESULT,
+                    diceState = state.diceState.copy(
+                        stats = state.diceState.stats.record(entry)
+                    )
+                )
+            } else {
+                state
+            }
+        }
+    }
+
+    private fun applyDiceCustomFaces(faces: List<String>) {
+        val normalized = DiceFaceSanitizer.normalizeFaces(faces, defaultDiceCustomFaces())
+        _uiState.update { state ->
+            val resetPlan = state.diceState.type.isCustom && state.phase == DecisionPhase.RESULT
+            state.copy(
+                phase = if (resetPlan) DecisionPhase.IDLE else state.phase,
+                diceState = state.diceState.copy(
+                    customFaces = normalized,
+                    showCustomFacesDialog = false,
+                    currentPlan = if (resetPlan) null else state.diceState.currentPlan
+                )
+            )
+        }
+        viewModelScope.launch { repository.setDiceCustomFaces(normalized) }
+        message(R.string.decision_dice_custom_saved)
+    }
+
+    private fun resetDiceHistory() {
+        _uiState.update {
+            it.copy(diceState = it.diceState.copy(stats = it.diceState.stats.clear()))
+        }
+        message(R.string.decision_dice_history_cleared)
+    }
+
+    private fun defaultDiceCustomFaces(): List<String> {
+        val app = getApplication<Application>()
+        return listOf(
+            app.getString(R.string.decision_dice_custom_default_1),
+            app.getString(R.string.decision_dice_custom_default_2),
+            app.getString(R.string.decision_dice_custom_default_3),
+            app.getString(R.string.decision_dice_custom_default_4),
+            app.getString(R.string.decision_dice_custom_default_5),
+            app.getString(R.string.decision_dice_custom_default_6)
+        )
+    }
+
     private fun message(@StringRes res: Int, arg: String? = null) {
         _uiState.update { it.copy(userMessageRes = res, userMessageArg = arg) }
     }
@@ -630,6 +847,8 @@ class DecisionMakerViewModel(
         autoShakeJob = null
         coinChargeJob?.cancel()
         coinChargeJob = null
+        diceChargeJob?.cancel()
+        diceChargeJob = null
     }
 
     override fun onCleared() {
@@ -647,5 +866,9 @@ class DecisionMakerViewModel(
         const val ENERGY_TICK_MS = 120L
         const val COIN_CHARGE_TICK_MS = 24L
         const val COIN_CHARGE_FULL_MS = 1150L
+        const val DICE_CHARGE_TICK_MS = 24L
+        const val DICE_CHARGE_FULL_MS = 950L
+        const val DICE_DEFAULT_POWER = 0.50f
+        const val DICE_SHAKE_POWER = 0.78f
     }
 }

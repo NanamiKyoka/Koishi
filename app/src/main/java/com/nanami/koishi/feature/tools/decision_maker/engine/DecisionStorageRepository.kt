@@ -5,6 +5,10 @@ import com.nanami.koishi.core.data.storage.ToolStorageDao
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPreset
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinTextSanitizer
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceFaceSanitizer
+import com.nanami.koishi.feature.tools.decision_maker.dice.DicePhysicsEngine
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceTheme
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -18,7 +22,11 @@ data class DecisionMakerStore(
     val coinStyle: CoinStyle = CoinStyle.GOLD,
     val coinPresetId: String = CoinPreset.HEADS_TAILS.id,
     val coinHeadsText: String = "",
-    val coinTailsText: String = ""
+    val coinTailsText: String = "",
+    val diceType: DiceType = DiceType.D6,
+    val diceCount: Int = DicePhysicsEngine.MIN_DICE_COUNT,
+    val diceTheme: DiceTheme = DiceTheme.IVORY,
+    val diceCustomFaces: List<String> = emptyList()
 )
 
 class DecisionStorageRepository(
@@ -57,6 +65,24 @@ class DecisionStorageRepository(
             coinTailsText = if (resolvedPresetId.isNotEmpty()) "" else CoinTextSanitizer.sanitize(tailsText)
         )
     }
+
+    suspend fun setDiceType(type: DiceType): DecisionMakerStore =
+        updateData { it.copy(diceType = type) }
+
+    suspend fun setDiceCount(count: Int): DecisionMakerStore =
+        updateData { it.copy(diceCount = DicePhysicsEngine.clampCount(count)) }
+
+    suspend fun setDiceTheme(theme: DiceTheme): DecisionMakerStore =
+        updateData { it.copy(diceTheme = theme) }
+
+    suspend fun setDiceCustomFaces(faces: List<String>): DecisionMakerStore =
+        updateData {
+            it.copy(
+                diceCustomFaces = faces
+                    .take(DiceFaceSanitizer.CUSTOM_FACE_COUNT)
+                    .map(DiceFaceSanitizer::sanitize)
+            )
+        }
 
     companion object {
         const val TOOL_ID = "decision_maker"

@@ -3,6 +3,8 @@ package com.nanami.koishi.feature.tools.decision_maker.engine
 import com.nanami.koishi.core.data.storage.FakeToolStorageDao
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPreset
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceTheme
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -133,6 +135,22 @@ class DecisionRepositoryTest {
         assertEquals(CoinPreset.BUY_SKIP.id, presetStored.coinPresetId)
         assertEquals("", presetStored.coinHeadsText)
         assertEquals("", presetStored.coinTailsText)
+    }
+
+    @Test
+    fun `dice mode config and custom faces are persisted`() = runTest {
+        repository.setMode(DecisionMode.DICE)
+        repository.setDiceType(DiceType.D20)
+        repository.setDiceCount(9)
+        repository.setDiceTheme(DiceTheme.CRIMSON)
+        repository.setDiceCustomFaces(listOf("  一二三四五六七八九  ", "B", "C", "D", "E", "F", "G"))
+
+        val stored = storage.currentData()
+        assertEquals(DecisionMode.DICE, stored.mode)
+        assertEquals(DiceType.D20, stored.diceType)
+        assertEquals(6, stored.diceCount)
+        assertEquals(DiceTheme.CRIMSON, stored.diceTheme)
+        assertEquals(listOf("一二三四五六七八", "B", "C", "D", "E", "F"), stored.diceCustomFaces)
     }
 
     @Test

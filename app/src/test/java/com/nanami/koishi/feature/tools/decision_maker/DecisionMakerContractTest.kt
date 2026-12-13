@@ -2,6 +2,11 @@ package com.nanami.koishi.feature.tools.decision_maker
 
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinPowerTier
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinSide
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceComboKind
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceDieMotion
+import com.nanami.koishi.feature.tools.decision_maker.dice.DicePoint
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceRollPlan
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceType
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionMode
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionOption
 import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionPhase
@@ -122,6 +127,42 @@ class DecisionMakerContractTest {
         assertFalse(flipping.hasResult)
 
         val settled = flipping.copy(phase = DecisionPhase.RESULT)
+        assertFalse(settled.isBusy)
+        assertTrue(settled.hasResult)
+    }
+
+    @Test
+    fun diceMode_tracksRollingBusyAndResult() {
+        val plan = DiceRollPlan(
+            type = DiceType.D20,
+            dice = listOf(
+                DiceDieMotion(
+                    index = 0,
+                    value = 20,
+                    startPosition = DicePoint(0.5f, 0.9f),
+                    targetSlot = DicePoint(0.5f, 0.5f),
+                    spinDegrees = 720f,
+                    restingAngleDeg = 0f,
+                    peakLiftFactor = 0.8f,
+                    bounceKeyframes = emptyList(),
+                    delayFraction = 0f,
+                    durationMs = 950
+                )
+            ),
+            total = 20,
+            combo = DiceComboKind.NAT_20,
+            chargePower = 0.5f,
+            maxDurationMs = 950
+        )
+        val rolling = DecisionMakerUiState(
+            mode = DecisionMode.DICE,
+            phase = DecisionPhase.ROLLING,
+            diceState = DiceUiState(type = DiceType.D20, currentPlan = plan)
+        )
+        assertTrue(rolling.isBusy)
+        assertFalse(rolling.hasResult)
+
+        val settled = rolling.copy(phase = DecisionPhase.RESULT)
         assertFalse(settled.isBusy)
         assertTrue(settled.hasResult)
     }

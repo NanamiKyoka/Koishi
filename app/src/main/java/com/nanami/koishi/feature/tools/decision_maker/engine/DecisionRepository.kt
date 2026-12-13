@@ -1,6 +1,8 @@
 package com.nanami.koishi.feature.tools.decision_maker.engine
 
 import com.nanami.koishi.feature.tools.decision_maker.coin.CoinStyle
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceTheme
+import com.nanami.koishi.feature.tools.decision_maker.dice.DiceType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -79,6 +81,14 @@ class DecisionRepository(
 
     suspend fun setCoinFaces(presetId: String?, headsText: String, tailsText: String) =
         storage.setCoinFaces(presetId, headsText, tailsText)
+
+    suspend fun setDiceType(type: DiceType) = storage.setDiceType(type)
+
+    suspend fun setDiceCount(count: Int) = storage.setDiceCount(count)
+
+    suspend fun setDiceTheme(theme: DiceTheme) = storage.setDiceTheme(theme)
+
+    suspend fun setDiceCustomFaces(faces: List<String>) = storage.setDiceCustomFaces(faces)
 
     suspend fun exportJson(): String = DecisionArchiveCodec.encode(topics.first())
 
