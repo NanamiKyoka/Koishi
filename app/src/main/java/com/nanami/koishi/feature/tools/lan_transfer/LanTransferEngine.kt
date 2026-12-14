@@ -45,6 +45,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.OutputStream
@@ -53,18 +55,37 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-class LanTransferEngine(
+class LanTransferEngine internal constructor(
     context: Context,
     private val settingsRepository: LanTransferSettingsRepository,
     identityStore: LocalSendIdentityStore,
     private val deviceInfoProvider: LocalDeviceInfoProvider,
     private val client: LocalSendClient,
-    private val discovery: DeviceDiscovery
+    private val discovery: DeviceDiscovery,
+    private val serviceController: LanTransferServiceController
 ) {
+
+    constructor(
+        context: Context,
+        settingsRepository: LanTransferSettingsRepository,
+        identityStore: LocalSendIdentityStore,
+        deviceInfoProvider: LocalDeviceInfoProvider,
+        client: LocalSendClient,
+        discovery: DeviceDiscovery
+    ) : this(
+        context = context,
+        settingsRepository = settingsRepository,
+        identityStore = identityStore,
+        deviceInfoProvider = deviceInfoProvider,
+        client = client,
+        discovery = discovery,
+        serviceController = DefaultLanTransferServiceController
+    )
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val initialized = AtomicBoolean(false)
+    private val receiveStateMutex = Mutex()
 
     private val _uiState = MutableStateFlow(LanTransferUiState())
     val uiState: StateFlow<LanTransferUiState> = _uiState.asStateFlow()
@@ -74,6 +95,7 @@ class LanTransferEngine(
     private val pendingOutputs = ConcurrentHashMap<String, LanTransferFileStore.PendingFile>()
     private val devicesById = ConcurrentHashMap<String, LanDevice>()
     private val retrySends = ConcurrentHashMap<String, RetrySend>()
+    @Volatile
     private var pendingDecision: CompletableDeferred<IncomingUploadDecision>? = null
     private var pendingPinDecision: CompletableDeferred<String?>? = null
     private var server: LocalSendServer? = null
@@ -82,24 +104,28 @@ class LanTransferEngine(
     private var activeSendSession: ActiveSendSession? = null
     private val identity = identityStore.get()
     private val localFingerprint = identity.fingerprint
+    internal val serverCallbacks: LocalSendServerCallbacks = ServerCallbacks()
 
     fun initialize() {
         if (!initialized.compareAndSet(false, true)) return
         scope.launch {
             cleanupTextCache()
-            val settings = settingsRepository.currentData()
-            _uiState.update { state ->
-                state.copy(
-                    alias = settings.alias.ifBlank { defaultAlias() },
-                    receiveEnabled = settings.receiveEnabled,
-                    settings = settings.toUi(),
-                    isLoading = false
-                )
+            val receiveEnabled = receiveStateMutex.withLock {
+                val settings = settingsRepository.currentData()
+                _uiState.update { state ->
+                    state.copy(
+                        alias = settings.alias.ifBlank { defaultAlias() },
+                        receiveEnabled = settings.receiveEnabled,
+                        settings = settings.toUi(),
+                        isLoading = false
+                    )
+                }
+                settings.receiveEnabled
             }
             startServer()
             restartDiscovery()
-            if (settings.receiveEnabled) {
-                LanTransferForegroundService.start(appContext)
+            if (receiveEnabled) {
+                serviceController.start(appContext)
             }
         }
     }
@@ -186,16 +212,31 @@ class LanTransferEngine(
 
     private fun setReceiveEnabled(enabled: Boolean) {
         scope.launch {
+            applyReceiveEnabled(enabled = enabled, restartDiscoveryAfter = true)
+        }
+    }
+
+    internal suspend fun applyReceiveEnabled(
+        enabled: Boolean,
+        restartDiscoveryAfter: Boolean = true
+    ) {
+        val shouldStopService = receiveStateMutex.withLock {
+            if (!enabled) {
+                rejectPendingIncoming()
+            }
             val settings = settingsRepository.updateData { it.copy(receiveEnabled = enabled) }
             _uiState.update { it.copy(receiveEnabled = enabled, settings = settings.toUi()) }
-            if (enabled) {
-                LanTransferForegroundService.start(appContext)
-            } else {
-                LanTransferForegroundService.stop(appContext)
-            }
-            restartDiscovery()
-            message(if (enabled) R.string.lan_transfer_receive_on else R.string.lan_transfer_receive_off)
+            !enabled && _uiState.value.transfers.none { it.status == TransferItemStatus.IN_PROGRESS }
         }
+        if (enabled) {
+            serviceController.start(appContext)
+        } else if (shouldStopService) {
+            serviceController.stop(appContext)
+        }
+        if (restartDiscoveryAfter) {
+            restartDiscovery()
+        }
+        message(if (enabled) R.string.lan_transfer_receive_on else R.string.lan_transfer_receive_off)
     }
 
     private suspend fun startServer() {
@@ -217,12 +258,12 @@ class LanTransferEngine(
             pin = settings.pin.takeIf { settings.pinEnabled && it.isNotBlank() },
             verifyChecksums = settings.verifyChecksums
         )
-        val instance = LocalSendServer(config, identity, ServerCallbacks())
+        val instance = LocalSendServer(config, identity, serverCallbacks)
         try {
             instance.start(port = LocalSendProtocol.DEFAULT_PORT)
             server = instance
         } catch (_: Exception) {
-            val fallback = LocalSendServer(config, identity, ServerCallbacks())
+            val fallback = LocalSendServer(config, identity, serverCallbacks)
             fallback.start(port = 0)
             server = fallback
         }
@@ -692,6 +733,46 @@ class LanTransferEngine(
         _uiState.update { it.copy(incomingRequest = null) }
     }
 
+    private fun rejectPendingIncoming(expectedSessionId: String? = null) {
+        val request = _uiState.value.incomingRequest
+        if (expectedSessionId != null && request != null && request.sessionId != expectedSessionId) {
+            return
+        }
+        val decision = pendingDecision
+        pendingDecision = null
+        decision?.complete(IncomingUploadDecision.Reject)
+        val sessionId = expectedSessionId ?: request?.sessionId
+        if (sessionId != null) {
+            markInProgressCancelled(TransferDirection.RECEIVING, sessionId)
+        }
+        if (request != null) {
+            _uiState.update { state ->
+                if (state.incomingRequest?.sessionId == request.sessionId) {
+                    state.copy(incomingRequest = null)
+                } else {
+                    state
+                }
+            }
+        }
+    }
+
+    private fun clearIncomingRequest(
+        sessionId: String,
+        deferred: CompletableDeferred<IncomingUploadDecision>
+    ) {
+        if (pendingDecision === deferred) {
+            pendingDecision = null
+        }
+        markInProgressCancelled(TransferDirection.RECEIVING, sessionId)
+        _uiState.update { state ->
+            if (state.incomingRequest?.sessionId == sessionId) {
+                state.copy(incomingRequest = null)
+            } else {
+                state
+            }
+        }
+    }
+
     private fun addTransfers(
         files: List<TransferFileDto>,
         direction: TransferDirection,
@@ -813,11 +894,24 @@ class LanTransferEngine(
                         )
                     )
                 }
-                return deferred.await()
+                if (!_uiState.value.receiveEnabled) {
+                    rejectPendingIncoming(request.sessionId)
+                    return IncomingUploadDecision.Reject
+                }
+                return try {
+                    deferred.await()
+                } catch (error: CancellationException) {
+                    clearIncomingRequest(request.sessionId, deferred)
+                    throw error
+                }
             }
 
             addTransfers(request.files.values.toList(), TransferDirection.RECEIVING, request.sessionId)
             val settings = settingsRepository.currentData()
+            if (!_uiState.value.receiveEnabled) {
+                markInProgressCancelled(TransferDirection.RECEIVING, request.sessionId)
+                return IncomingUploadDecision.Reject
+            }
             if (settings.autoAcceptKnownDevices) {
                 return IncomingUploadDecision.Accept(request.files.keys)
             }
@@ -833,7 +927,16 @@ class LanTransferEngine(
                     )
                 )
             }
-            return deferred.await()
+            if (!_uiState.value.receiveEnabled) {
+                rejectPendingIncoming(request.sessionId)
+                return IncomingUploadDecision.Reject
+            }
+            return try {
+                deferred.await()
+            } catch (error: CancellationException) {
+                clearIncomingRequest(request.sessionId, deferred)
+                throw error
+            }
         }
 
         override suspend fun openFileTarget(request: IncomingFileUpload): OutputStream {
@@ -901,4 +1004,14 @@ private fun PickedFile.toMetadata(): FileMetadataDto? {
     val modified = modifiedAt?.let { Instant.ofEpochMilli(it).toString() }
     val accessed = accessedAt?.let { Instant.ofEpochMilli(it).toString() }
     return if (modified == null && accessed == null) null else FileMetadataDto(modified, accessed)
+}
+
+internal interface LanTransferServiceController {
+    fun start(context: Context)
+    fun stop(context: Context)
+}
+
+private object DefaultLanTransferServiceController : LanTransferServiceController {
+    override fun start(context: Context) = LanTransferForegroundService.start(context)
+    override fun stop(context: Context) = LanTransferForegroundService.stop(context)
 }

@@ -1615,9 +1615,12 @@
     <string name="lan_transfer_preview_text">Enter message</string>
     <string name="lan_transfer_settings_advanced">Advanced settings</string>
     <string name="lan_transfer_remove_file">Remove</string>
-    <string name="lan_transfer_notification_incoming">%1$d incoming files</string>
-    <string name="lan_transfer_notification_text">Incoming text message</string>
-    <string name="lan_transfer_notification_progress">Transferring %1$s (%2$d%%)</string>
+    <string name="lan_transfer_notification_incoming">%2$d incoming files from %1$s</string>
+    <string name="lan_transfer_notification_text">Text message from %1$s</string>
+    <string name="lan_transfer_notification_sending">Sending %1$s (%2$d%%)</string>
+    <string name="lan_transfer_notification_sending_multi">Sending %1$s (%2$d%% · %3$d active)</string>
+    <string name="lan_transfer_notification_receiving">Receiving %1$s (%2$d%%)</string>
+    <string name="lan_transfer_notification_receiving_multi">Receiving %1$s (%2$d%% · %3$d active)</string>
     <string name="lan_transfer_notification_permission_denied">Notification permission denied. Transfer progress won\'t be shown while receiving in the background</string>
     <string name="lan_transfer_save_directory">Save subfolder</string>
     <string name="lan_transfer_send_text">Send text</string>
