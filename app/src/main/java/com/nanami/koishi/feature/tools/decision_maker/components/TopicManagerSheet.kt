@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Restore
 import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,10 +34,12 @@ import androidx.compose.ui.unit.dp
 import com.nanami.klickui.components.overlays.KlickBottomDrawer
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
-import com.nanami.klickui.components.controls.KlickIconButton
 import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.foundation.KlickTextStyle
+import com.nanami.klickui.components.lists.KlickSwipeAction
+import com.nanami.klickui.components.lists.KlickSwipeActionItem
+import com.nanami.klickui.components.lists.KlickSwipeActionState
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
@@ -157,25 +160,45 @@ private fun TopicRow(
     onDelete: () -> Unit
 ) {
     val colors = KlickTheme.colors
-    val spacing = KlickTheme.spacing
     val bgColor = if (selected) colors.accents.yellow else colors.canvas
     val fgColor = colors.contentColorFor(bgColor)
+    val swipeState = remember(topic.id) { KlickSwipeActionState() }
+    val editLabel = stringResource(R.string.decision_topic_edit)
+    val deleteLabel = stringResource(R.string.decision_topic_delete)
+    val endActions = remember(topic.id, colors, editLabel, deleteLabel, onEdit, onDelete) {
+        listOf(
+            KlickSwipeAction(
+                label = editLabel,
+                icon = Icons.Rounded.EditNote,
+                containerColor = colors.accents.blue,
+                contentColor = colors.contentColorFor(colors.accents.blue),
+                onClick = onEdit,
+            ),
+            KlickSwipeAction(
+                label = deleteLabel,
+                icon = Icons.Rounded.DeleteOutline,
+                containerColor = colors.accents.coral,
+                contentColor = colors.contentColorFor(colors.accents.coral),
+                onClick = onDelete,
+            ),
+        )
+    }
 
-    KlickSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = KlickTheme.shapes.medium,
-        backgroundColor = bgColor,
-        contentColor = fgColor,
-        borderColor = colors.borderColorFor(bgColor),
-        shadowEnabled = selected,
-        onClick = onSelect,
-        contentPadding = PaddingValues(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)
+    KlickSwipeActionItem(
+        state = swipeState,
+        endActions = endActions,
     ) {
-        Row(
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            shape = KlickTheme.shapes.medium,
+            backgroundColor = bgColor,
+            contentColor = fgColor,
+            borderColor = colors.borderColorFor(bgColor),
+            shadowEnabled = selected,
+            onClick = onSelect,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (selected) {
                         KlickIcon(
@@ -203,26 +226,6 @@ private fun TopicRow(
                     },
                     style = KlickTextStyle.LabelSmall,
                     color = if (selected) fgColor.copy(alpha = 0.8f) else colors.onSurfaceMuted
-                )
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(spacing.gutterXs)) {
-                KlickIconButton(
-                    icon = Icons.Rounded.EditNote,
-                    contentDescription = stringResource(R.string.decision_topic_edit),
-                    size = 34.dp,
-                    iconSize = 18.dp,
-                    backgroundColor = colors.surface,
-                    onClick = onEdit
-                )
-                KlickIconButton(
-                    icon = Icons.Rounded.DeleteOutline,
-                    contentDescription = stringResource(R.string.decision_topic_delete),
-                    size = 34.dp,
-                    iconSize = 18.dp,
-                    backgroundColor = colors.surface,
-                    iconTint = colors.accents.coral,
-                    onClick = onDelete
                 )
             }
         }

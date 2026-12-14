@@ -4,11 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -29,7 +26,9 @@ import com.nanami.klickui.components.overlays.KlickBottomDrawer
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.display.KlickEmptyState
-import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.lists.KlickSwipeAction
+import com.nanami.klickui.components.lists.KlickSwipeActionItem
+import com.nanami.klickui.components.lists.KlickSwipeActionState
 import com.nanami.klickui.components.overlays.KlickDialogActions
 import com.nanami.klickui.components.overlays.KlickModalDialog
 import com.nanami.klickui.components.display.KlickStatusBadge
@@ -195,22 +194,34 @@ private fun HistoryRecordItem(
 
     val dateFormat = remember { SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()) }
     val formattedTime = remember(record.timestamp) { dateFormat.format(Date(record.timestamp)) }
+    val swipeState = remember(record.id) { KlickSwipeActionState() }
+    val deleteLabel = stringResource(R.string.worth_delete)
+    val endActions = remember(record.id, colors, deleteLabel, onDelete) {
+        listOf(
+            KlickSwipeAction(
+                label = deleteLabel,
+                icon = Icons.Rounded.DeleteOutline,
+                containerColor = colors.accents.coral,
+                contentColor = colors.contentColorFor(colors.accents.coral),
+                onClick = onDelete,
+            )
+        )
+    }
 
-    KlickSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = KlickTheme.shapes.medium,
-        backgroundColor = colors.canvas,
-        borderColor = colors.outline,
-        onClick = onClick,
-        contentPadding = PaddingValues(spacing.gutterMd)
+    KlickSwipeActionItem(
+        state = swipeState,
+        endActions = endActions,
     ) {
-        Row(
+        KlickSurface(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            shape = KlickTheme.shapes.medium,
+            backgroundColor = colors.canvas,
+            borderColor = colors.outline,
+            onClick = onClick,
+            contentPadding = PaddingValues(spacing.gutterMd)
         ) {
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
@@ -254,18 +265,6 @@ private fun HistoryRecordItem(
                     muted = true
                 )
             }
-
-            Spacer(modifier = Modifier.width(spacing.gutterSm))
-
-            KlickIconButton(
-                icon = Icons.Rounded.DeleteOutline,
-                contentDescription = stringResource(R.string.worth_delete),
-                size = 34.dp,
-                iconSize = 18.dp,
-                backgroundColor = colors.surface,
-                iconTint = colors.accents.coral,
-                onClick = onDelete
-            )
         }
     }
 }

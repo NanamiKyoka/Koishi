@@ -29,8 +29,10 @@ import com.nanami.klickui.components.overlays.KlickAlertDialog
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.display.KlickEmptyState
-import com.nanami.klickui.components.controls.KlickIconButton
 import com.nanami.klickui.components.lists.KlickListItem
+import com.nanami.klickui.components.lists.KlickSwipeAction
+import com.nanami.klickui.components.lists.KlickSwipeActionItem
+import com.nanami.klickui.components.lists.KlickSwipeActionState
 import com.nanami.klickui.components.overlays.KlickDialogActions
 import com.nanami.klickui.components.overlays.KlickModalDialog
 import com.nanami.klickui.components.navigation.KlickScaffold
@@ -189,38 +191,52 @@ private fun SelectedItemRow(
         file.displayName ?: file.fileName
     }
 
-    KlickListItem(
-        headline = headline,
-        supportingText = formatBytes(file.size),
-        leading = {
-            SendItemThumbnail(
-                file = file,
-                size = 48.dp
-            )
-        },
-        trailing = {
+    val colors = KlickTheme.colors
+    val itemKey = file.uri.toString()
+    val swipeState = remember(itemKey) { KlickSwipeActionState() }
+    val editLabel = stringResource(R.string.lan_transfer_edit_text)
+    val removeLabel = stringResource(R.string.lan_transfer_remove_file)
+    val endActions = remember(itemKey, isText, colors, editLabel, removeLabel, onEdit, onRemove) {
+        buildList {
             if (isText) {
-                KlickIconButton(
-                    icon = Icons.Rounded.Edit,
-                    contentDescription = stringResource(R.string.lan_transfer_edit_text),
-                    size = 36.dp,
-                    iconSize = 18.dp,
-                    backgroundColor = KlickTheme.colors.canvas,
-                    onClick = onEdit
+                add(
+                    KlickSwipeAction(
+                        label = editLabel,
+                        icon = Icons.Rounded.Edit,
+                        containerColor = colors.accents.blue,
+                        contentColor = colors.contentColorFor(colors.accents.blue),
+                        onClick = onEdit,
+                    )
                 )
             }
-            KlickIconButton(
-                icon = Icons.Rounded.Delete,
-                contentDescription = stringResource(R.string.lan_transfer_remove_file),
-                size = 36.dp,
-                iconSize = 18.dp,
-                backgroundColor = KlickTheme.colors.canvas,
-                iconTint = KlickTheme.colors.accents.coral,
-                onClick = onRemove
+            add(
+                KlickSwipeAction(
+                    label = removeLabel,
+                    icon = Icons.Rounded.Delete,
+                    containerColor = colors.accents.coral,
+                    contentColor = colors.contentColorFor(colors.accents.coral),
+                    onClick = onRemove,
+                )
             )
-        },
-        contentPadding = PaddingValues(KlickTheme.spacing.gutterMd)
-    )
+        }
+    }
+
+    KlickSwipeActionItem(
+        state = swipeState,
+        endActions = endActions,
+    ) {
+        KlickListItem(
+            headline = headline,
+            supportingText = formatBytes(file.size),
+            leading = {
+                SendItemThumbnail(
+                    file = file,
+                    size = 48.dp
+                )
+            },
+            contentPadding = PaddingValues(KlickTheme.spacing.gutterMd)
+        )
+    }
 }
 
 @Composable
