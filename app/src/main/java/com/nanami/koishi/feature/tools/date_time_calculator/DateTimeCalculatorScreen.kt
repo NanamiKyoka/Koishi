@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SwapHoriz
 import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +41,7 @@ import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.controls.KlickChip
 import com.nanami.klickui.components.controls.KlickDate
 import com.nanami.klickui.components.controls.KlickDatePickerDialog
-import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.controls.KlickSwapButton
 import com.nanami.klickui.components.controls.KlickSwitch
 import com.nanami.klickui.components.controls.KlickTextField
 import com.nanami.klickui.components.controls.KlickTimePickerDialog
@@ -516,11 +515,10 @@ private fun TimeZoneSection(
                     onClick = { onEvent(DateTimeCalculatorUiEvent.OnOpenTimeZonePicker(TimeZoneTarget.SOURCE)) },
                     modifier = Modifier.weight(1f)
                 )
-                KlickIconButton(
-                    icon = Icons.Rounded.SwapHoriz,
+                KlickSwapButton(
+                    onClick = { onEvent(DateTimeCalculatorUiEvent.OnSwapTimeZones) },
                     contentDescription = stringResource(R.string.date_time_calculator_swap_timezone),
-                    backgroundColor = KlickTheme.colors.accents.yellow,
-                    onClick = { onEvent(DateTimeCalculatorUiEvent.OnSwapTimeZones) }
+                    accent = KlickAccent.Yellow
                 )
                 TimeZoneField(
                     label = stringResource(R.string.date_time_calculator_timezone_target),

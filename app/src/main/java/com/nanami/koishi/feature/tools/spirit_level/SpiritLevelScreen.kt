@@ -2,7 +2,6 @@ package com.nanami.koishi.feature.tools.spirit_level
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,17 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Straighten
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -28,11 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
-import com.nanami.klickui.components.display.KlickIconBadge
+import com.nanami.klickui.components.display.KlickBanner
+import com.nanami.klickui.components.display.KlickBannerTone
 import com.nanami.klickui.components.navigation.KlickScaffold
-import com.nanami.klickui.components.foundation.KlickSurface
-import com.nanami.klickui.components.foundation.KlickText
-import com.nanami.klickui.components.foundation.KlickTextStyle
 import com.nanami.klickui.components.navigation.KlickTopBar
 import com.nanami.klickui.components.display.KlickKeyValueRow
 import com.nanami.klickui.components.display.KlickKeyValueTable
@@ -219,18 +212,17 @@ private fun SpiritLevelStatusCard(
 ) {
     val isIncline = state.mode == LevelMode.INCLINE
     val icon = when {
-        state.errorRes != null -> Icons.Rounded.ErrorOutline
+        state.errorRes != null -> null
         isIncline -> Icons.Rounded.Straighten
-        state.status == LevelStatus.LEVEL -> Icons.Rounded.CheckCircle
         state.status == LevelStatus.NEAR -> Icons.Rounded.Straighten
-        else -> Icons.Rounded.WarningAmber
+        else -> null
     }
-    val accent = when {
-        state.errorRes != null -> KlickAccent.Coral
-        isIncline -> KlickAccent.Purple
-        state.status == LevelStatus.LEVEL -> KlickAccent.Mint
-        state.status == LevelStatus.NEAR -> KlickAccent.Yellow
-        else -> KlickAccent.Coral
+    val tone = when {
+        state.errorRes != null -> KlickBannerTone.Error
+        isIncline -> KlickBannerTone.Info
+        state.status == LevelStatus.LEVEL -> KlickBannerTone.Success
+        state.status == LevelStatus.NEAR -> KlickBannerTone.Warning
+        else -> KlickBannerTone.Error
     }
     val titleRes = when {
         state.errorRes != null -> R.string.spirit_level_status_error
@@ -244,34 +236,11 @@ private fun SpiritLevelStatusCard(
         else -> R.string.spirit_level_status_off_desc
     }
 
-    KlickSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = KlickTheme.shapes.large,
-        backgroundColor = KlickTheme.colors.surface,
-        contentPadding = PaddingValues(KlickTheme.spacing.gutterLg)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(KlickTheme.spacing.gutterMd),
-            verticalAlignment = Alignment.Top
-        ) {
-            KlickIconBadge(
-                icon = icon,
-                accent = accent,
-                size = 38.dp,
-                iconSize = 20.dp
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                KlickText(
-                    text = stringResource(titleRes),
-                    style = KlickTextStyle.TitleMedium
-                )
-                KlickText(
-                    text = stringResource(messageRes),
-                    style = KlickTextStyle.BodyMedium,
-                    muted = true
-                )
-            }
-        }
-    }
+    KlickBanner(
+        title = stringResource(titleRes),
+        message = stringResource(messageRes),
+        tone = tone,
+        icon = icon,
+        modifier = modifier
+    )
 }

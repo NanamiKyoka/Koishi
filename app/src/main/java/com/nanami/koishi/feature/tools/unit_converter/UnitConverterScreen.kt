@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SwapHoriz
 import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.overlays.KlickBottomDrawer
 import com.nanami.klickui.components.controls.KlickChip
 import com.nanami.klickui.components.display.KlickEmptyState
-import com.nanami.klickui.components.controls.KlickIconButton
+import com.nanami.klickui.components.controls.KlickSwapButton
 import com.nanami.klickui.components.lists.KlickListItem
 import com.nanami.klickui.components.navigation.KlickScaffold
 import com.nanami.klickui.components.foundation.KlickSurface
@@ -240,11 +239,10 @@ private fun ConverterCard(
                     onClick = { onEvent(UnitConverterUiEvent.OnOpenPicker(UnitPickerTarget.FROM)) },
                     modifier = Modifier.weight(1f)
                 )
-                KlickIconButton(
-                    icon = Icons.Rounded.SwapHoriz,
+                KlickSwapButton(
+                    onClick = { onEvent(UnitConverterUiEvent.OnSwapUnits) },
                     contentDescription = stringResource(R.string.unit_converter_swap),
-                    backgroundColor = colors.accents.yellow,
-                    onClick = { onEvent(UnitConverterUiEvent.OnSwapUnits) }
+                    accent = KlickAccent.Yellow
                 )
                 UnitSelectorButton(
                     label = stringResource(R.string.unit_converter_to),
