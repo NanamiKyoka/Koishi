@@ -17,6 +17,7 @@ import com.nanami.koishi.feature.tools.decision_maker.engine.DecisionStorageRepo
 import com.nanami.koishi.feature.tools.device_info.engine.DeviceInfoCollector
 import com.nanami.koishi.feature.tools.screen_test.engine.AndroidScreenDisplayInfoProvider
 import com.nanami.koishi.feature.tools.screen_test.engine.ScreenDisplayInfoProvider
+import com.nanami.koishi.feature.tools.image_compress.engine.ImageCompressEngine
 import com.nanami.koishi.feature.tools.image_search.engine.ImageSearchSettingsRepository
 import com.nanami.koishi.feature.tools.lan_transfer.engine.discovery.DeviceDiscovery
 import com.nanami.koishi.feature.tools.lan_transfer.engine.protocol.LocalDeviceInfoProvider
@@ -97,6 +98,7 @@ val featureModule = module {
 
     single { VideoToGifEngine(get()) }
     single { PdfToolEngine(get()) }
+    single { ImageCompressEngine(get()) }
 
     single { LanTransferSettingsRepository(get()) }
     single { LocalSendIdentityStore(get()) }

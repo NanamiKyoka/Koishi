@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Colorize
+import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.DataObject
@@ -166,6 +167,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_color_picker_name,
                 descriptionRes = R.string.tool_color_picker_desc,
                 icon = Icons.Rounded.Colorize,
+                category = ToolCategory.IMAGE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "image_compress",
+                nameRes = R.string.tool_image_compress_name,
+                descriptionRes = R.string.tool_image_compress_desc,
+                icon = Icons.Rounded.Compress,
                 category = ToolCategory.IMAGE_APPS,
                 isFavorite = false,
                 hasDot = true

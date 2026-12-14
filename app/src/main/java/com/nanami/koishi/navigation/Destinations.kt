@@ -140,6 +140,9 @@ data object LanTransferRoute
 data object PdfToolRoute
 
 @Serializable
+data object ImageCompressRoute
+
+@Serializable
 data object JsonFormatterRoute
 
 @Serializable

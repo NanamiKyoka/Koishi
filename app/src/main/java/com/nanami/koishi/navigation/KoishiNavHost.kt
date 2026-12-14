@@ -42,6 +42,8 @@ import com.nanami.koishi.feature.tools.device_info.DeviceInfoRoute
 import com.nanami.koishi.feature.tools.device_info.DeviceInfoViewModel
 import com.nanami.koishi.feature.tools.grid_split.GridSplitRoute
 import com.nanami.koishi.feature.tools.grid_split.GridSplitViewModel
+import com.nanami.koishi.feature.tools.image_compress.ImageCompressRoute
+import com.nanami.koishi.feature.tools.image_compress.ImageCompressViewModel
 import com.nanami.koishi.feature.tools.image_obfuscation.ImageObfuscationRoute
 import com.nanami.koishi.feature.tools.image_obfuscation.ImageObfuscationViewModel
 import com.nanami.koishi.feature.tools.image_sketch.ImageSketchRoute
@@ -186,6 +188,7 @@ fun KoishiNavHost(
                             "qr_code" -> navController.safeNavigate(QrToolRoute)
                             "watermark" -> navController.safeNavigate(WatermarkRoute)
                             "image_sketch" -> navController.safeNavigate(ImageSketchRoute)
+                            "image_compress" -> navController.safeNavigate(ImageCompressRoute)
                             "lan_transfer" -> navController.safeNavigate(LanTransferRoute)
                             "pdf_tool" -> navController.safeNavigate(PdfToolRoute)
                             "today_in_history" -> navController.safeNavigate(TodayInHistoryRoute)
@@ -289,6 +292,14 @@ fun KoishiNavHost(
                 val imageSketchViewModel: ImageSketchViewModel = koinViewModel()
                 ImageSketchRoute(
                     viewModel = imageSketchViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<ImageCompressRoute> { backStackEntry ->
+                val imageCompressViewModel: ImageCompressViewModel = koinViewModel()
+                ImageCompressRoute(
+                    viewModel = imageCompressViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }

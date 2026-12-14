@@ -14,6 +14,7 @@ import com.nanami.koishi.feature.tools.unit_converter.UnitConverterViewModel
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerViewModel
 import com.nanami.koishi.feature.tools.device_info.DeviceInfoViewModel
 import com.nanami.koishi.feature.tools.grid_split.GridSplitViewModel
+import com.nanami.koishi.feature.tools.image_compress.ImageCompressViewModel
 import com.nanami.koishi.feature.tools.image_obfuscation.ImageObfuscationViewModel
 import com.nanami.koishi.feature.tools.image_search.ImageSearchViewModel
 import com.nanami.koishi.feature.tools.image_sketch.ImageSketchViewModel
@@ -51,6 +52,7 @@ val viewModelModule = module {
     viewModel { DateTimeCalculatorViewModel(get(), get()) }
     viewModel { DecisionMakerViewModel(get(), get(), get()) }
     viewModel { GridSplitViewModel(get()) }
+    viewModel { ImageCompressViewModel(get()) }
     viewModel { ImageObfuscationViewModel(get()) }
     viewModel { ImageSearchViewModel(get(), get()) }
     viewModel { ImageSketchViewModel(get()) }

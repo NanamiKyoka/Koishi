@@ -2154,5 +2154,49 @@
     <string name="pdf_tool_export_images_failed">Failed to export images</string>
     <string name="pdf_tool_export_images_done_title">Export Complete</string>
     <string name="pdf_tool_export_images_done_desc">Saved %1$d page images to Gallery</string>
+
+    <!-- Image Compress & Format Converter -->
+    <string name="tool_image_compress_name">Image Compress</string>
+    <string name="tool_image_compress_desc">Batch compress and convert JPEG, PNG, and WebP with target size and EXIF removal</string>
+    <string name="image_compress_reset_params">Reset parameters</string>
+    <string name="image_compress_pick_photos">Pick images from gallery</string>
+    <string name="image_compress_pick_files">Pick images from files</string>
+    <string name="image_compress_selected_count">%1$d images</string>
+    <string name="image_compress_add_more">Add more</string>
+    <string name="image_compress_clear_all">Clear</string>
+    <string name="image_compress_remove_image">Remove</string>
+    <string name="image_compress_estimate_badge">Est. %1$s</string>
+    <string name="image_compress_status_done">Done</string>
+    <string name="image_compress_status_failed">Failed</string>
+    <string name="image_compress_target_unmet_tag">Min reached</string>
+    <string name="image_compress_format_label">Output Format</string>
+    <string name="image_compress_mode_label">Compression Mode</string>
+    <string name="image_compress_mode_quality">By Quality</string>
+    <string name="image_compress_mode_target_size">By Target Size</string>
+    <string name="image_compress_quality_label">Quality</string>
+    <string name="image_compress_png_lossless_hint">PNG is lossless so quality has no effect. Limit dimensions or switch to JPEG / WebP to reduce size.</string>
+    <string name="image_compress_webp_lossless_hint">100% quality uses lossless WebP on Android 11+</string>
+    <string name="image_compress_target_size_label">Target Size Limit</string>
+    <string name="image_compress_custom">Custom</string>
+    <string name="image_compress_target_kb_input_label">Target Size</string>
+    <string name="image_compress_target_kb_placeholder">e.g. 300</string>
+    <string name="image_compress_target_kb_error">Enter an integer between %1$d and %2$d KB</string>
+    <string name="image_compress_dimension_label">Dimension Limit</string>
+    <string name="image_compress_dimension_original">Original</string>
+    <string name="image_compress_dimension_input_label">Max Long Edge</string>
+    <string name="image_compress_dimension_placeholder">e.g. 1920</string>
+    <string name="image_compress_dimension_error">Enter an integer between %1$d and %2$d px</string>
+    <string name="image_compress_strip_exif_title">Remove EXIF Metadata</string>
+    <string name="image_compress_strip_exif_desc">Keeps orientation-corrected pixels without location or device tags</string>
+    <string name="image_compress_processing">Compressing and saving…</string>
+    <string name="image_compress_start_button">Compress &amp; Save</string>
+    <string name="image_compress_result_title">Compression Complete</string>
+    <string name="image_compress_result_count_summary">Saved %1$d images to Gallery</string>
+    <string name="image_compress_result_partial_summary">Saved %1$d, failed %2$d</string>
+    <string name="image_compress_result_size_summary">%1$s → %2$s (%3$s)</string>
+    <string name="image_compress_saved_toast">Saved %1$s images to Gallery</string>
+    <string name="image_compress_partial_toast">Completed %1$s images</string>
+    <string name="image_compress_failed_toast">Compression failed</string>
+    <string name="image_compress_storage_permission_denied">Storage permission is required to save to Gallery</string>
 </resources>
 

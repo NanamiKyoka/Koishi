@@ -158,6 +158,7 @@ class RepositoryCrudTest {
             Triple("bili_cover", ToolCategory.IMAGE_APPS, true),
             Triple("meme_maker", ToolCategory.IMAGE_APPS, true),
             Triple("color_picker", ToolCategory.IMAGE_APPS, true),
+            Triple("image_compress", ToolCategory.IMAGE_APPS, true),
             Triple("lan_transfer", ToolCategory.FILE_APPS, true),
             Triple("pdf_tool", ToolCategory.FILE_APPS, true),
             Triple("json_formatter", ToolCategory.TEXT_APPS, true),
