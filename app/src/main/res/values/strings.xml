@@ -1315,9 +1315,6 @@
     <string name="color_picker_format_argb">ARGB</string>
     <string name="color_picker_format_compose">Compose Color</string>
     <string name="color_picker_format_xml">Android XML</string>
-    <string name="classic_color_picker_hue">色相 (Hue)</string>
-    <string name="classic_color_picker_alpha">透明度 (Alpha)</string>
-    <string name="classic_color_picker_hex_label">十六进制色彩代码</string>
 
     <!-- Postal Code Tool -->
     <string name="tool_postal_code_name">邮编查询</string>

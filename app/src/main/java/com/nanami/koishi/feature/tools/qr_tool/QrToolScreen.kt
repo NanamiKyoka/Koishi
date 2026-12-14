@@ -56,6 +56,7 @@ import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.controls.KlickCheckbox
 import com.nanami.klickui.components.controls.KlickChip
+import com.nanami.klickui.components.controls.KlickColorPickerDialog
 import com.nanami.klickui.components.foundation.KlickDivider
 import com.nanami.klickui.components.controls.KlickIconButton
 import com.nanami.klickui.components.display.KlickLoadingIndicator
@@ -78,7 +79,6 @@ import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.core.image.crop.rememberCropImageLauncher
 import com.nanami.koishi.core.image.preview.ImagePreviewDialog
 import com.nanami.koishi.core.util.AlbumFolders
-import com.nanami.koishi.feature.tools.qr_tool.components.ColorPickerDialog
 import com.nanami.koishi.feature.tools.qr_tool.components.ThemePickerBottomSheet
 import com.nanami.koishi.feature.tools.qr_tool.engine.QrDotStyle
 import com.nanami.koishi.feature.tools.qr_tool.scan.QrScanActivity
@@ -95,6 +95,8 @@ fun QrToolRoute(
     val toastHost = LocalKoishiToastHost.current
     val coroutineScope = rememberCoroutineScope()
     var showPreview by remember { mutableStateOf(false) }
+    var cachedColorTarget by remember { mutableStateOf<ColorPickerTarget?>(null) }
+    if (uiState.activeColorPicker != null) cachedColorTarget = uiState.activeColorPicker
 
     LaunchedEffect(uiState.userMessage) {
         val msg = uiState.userMessage ?: return@LaunchedEffect
@@ -465,25 +467,27 @@ fun QrToolRoute(
                 onThemeSelected = { preset -> viewModel.onEvent(QrToolUiEvent.OnThemeSelected(preset)) }
             )
 
-            uiState.activeColorPicker?.let { target ->
-                val (title, currentColor) = when (target) {
-                    ColorPickerTarget.DARK -> stringResource(R.string.qr_color_dark) to uiState.darkColor
-                    ColorPickerTarget.LIGHT -> stringResource(R.string.qr_color_light) to uiState.lightColor
-                    ColorPickerTarget.BACKGROUND -> stringResource(R.string.qr_color_bg) to uiState.backgroundColor
-                }
-                ColorPickerDialog(
-                    title = title,
-                    initialColor = currentColor,
-                    onDismissRequest = { viewModel.onEvent(QrToolUiEvent.OnDismissColorPicker) },
-                    onColorSelected = { selected ->
-                        when (target) {
-                            ColorPickerTarget.DARK -> viewModel.onEvent(QrToolUiEvent.OnDarkColorChange(selected))
-                            ColorPickerTarget.LIGHT -> viewModel.onEvent(QrToolUiEvent.OnLightColorChange(selected))
-                            ColorPickerTarget.BACKGROUND -> viewModel.onEvent(QrToolUiEvent.OnBackgroundColorChange(selected))
-                        }
-                    }
-                )
+            val activeColorTarget = cachedColorTarget ?: ColorPickerTarget.DARK
+            val (title, currentColor) = when (activeColorTarget) {
+                ColorPickerTarget.DARK -> stringResource(R.string.qr_color_dark) to uiState.darkColor
+                ColorPickerTarget.LIGHT -> stringResource(R.string.qr_color_light) to uiState.lightColor
+                ColorPickerTarget.BACKGROUND -> stringResource(R.string.qr_color_bg) to uiState.backgroundColor
             }
+            KlickColorPickerDialog(
+                visible = uiState.activeColorPicker != null,
+                onDismissRequest = { viewModel.onEvent(QrToolUiEvent.OnDismissColorPicker) },
+                onConfirm = { selected ->
+                    when (activeColorTarget) {
+                        ColorPickerTarget.DARK -> viewModel.onEvent(QrToolUiEvent.OnDarkColorChange(selected))
+                        ColorPickerTarget.LIGHT -> viewModel.onEvent(QrToolUiEvent.OnLightColorChange(selected))
+                        ColorPickerTarget.BACKGROUND -> viewModel.onEvent(QrToolUiEvent.OnBackgroundColorChange(selected))
+                    }
+                },
+                initialColor = currentColor,
+                title = title,
+                showAlpha = true,
+                accent = KlickAccent.Mint
+            )
 
             if (showPreview && uiState.qrBitmap != null) {
                 ImagePreviewDialog(

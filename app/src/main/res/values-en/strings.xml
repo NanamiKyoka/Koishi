@@ -1314,9 +1314,6 @@
     <string name="color_picker_format_argb">ARGB</string>
     <string name="color_picker_format_compose">Compose Color</string>
     <string name="color_picker_format_xml">Android XML</string>
-    <string name="classic_color_picker_hue">Hue</string>
-    <string name="classic_color_picker_alpha">Alpha</string>
-    <string name="classic_color_picker_hex_label">Hex Color Code</string>
 
     <!-- Postal Code Tool -->
     <string name="tool_postal_code_name">Postal Code Lookup</string>

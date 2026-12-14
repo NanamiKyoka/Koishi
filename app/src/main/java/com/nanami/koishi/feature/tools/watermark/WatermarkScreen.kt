@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.controls.KlickChip
+import com.nanami.klickui.components.controls.KlickColorPickerDialog
 import com.nanami.klickui.components.foundation.KlickDivider
 import com.nanami.klickui.components.display.KlickIconBadge
 import com.nanami.klickui.components.controls.KlickIconButton
@@ -76,7 +77,6 @@ import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.AdaptiveContentWidth
-import com.nanami.koishi.core.designsystem.component.ClassicColorPickerDialog
 import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.core.image.crop.rememberCropImageLauncher
 import com.nanami.koishi.core.image.preview.ImagePreviewDialog
@@ -155,16 +155,18 @@ fun WatermarkScreen(
         )
     }
 
-    if (state.showColorPicker) {
-        ClassicColorPickerDialog(
-            title = stringResource(R.string.watermark_color_label),
-            initialColor = Color(state.config.textColor),
-            onDismissRequest = { onEvent(WatermarkUiEvent.OnToggleColorPicker(false)) },
-            onColorSelected = { color ->
-                onEvent(WatermarkUiEvent.OnTextColorChanged(color.toArgb()))
-            }
-        )
-    }
+    KlickColorPickerDialog(
+        visible = state.showColorPicker,
+        onDismissRequest = { onEvent(WatermarkUiEvent.OnToggleColorPicker(false)) },
+        onConfirm = { color ->
+            onEvent(WatermarkUiEvent.OnTextColorChanged(color.toArgb()))
+        },
+        initialColor = Color(state.config.textColor),
+        originalColor = Color(state.config.textColor),
+        title = stringResource(R.string.watermark_color_label),
+        showAlpha = true,
+        accent = KlickAccent.Coral
+    )
 
     val textTabLabel = stringResource(R.string.watermark_tab_text)
     val imageTabLabel = stringResource(R.string.watermark_tab_image)

@@ -35,7 +35,10 @@ import com.nanami.klickui.components.foundation.KlickIcon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -49,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nanami.klickui.components.controls.KlickButton
 import com.nanami.klickui.components.controls.KlickButtonVariant
 import com.nanami.klickui.components.controls.KlickChip
+import com.nanami.klickui.components.controls.KlickColorPickerDialog
 import com.nanami.klickui.components.controls.KlickIconButton
 import com.nanami.klickui.components.overlays.KlickDialogActions
 import com.nanami.klickui.components.overlays.KlickModalDialog
@@ -66,7 +70,6 @@ import com.nanami.klickui.theme.KlickTheme
 import com.nanami.koishi.R
 import com.nanami.koishi.core.designsystem.adaptive.LocalWindowLayoutMode
 import com.nanami.koishi.core.designsystem.adaptive.WindowLayoutMode
-import com.nanami.koishi.core.designsystem.component.ClassicColorPickerDialog
 import com.nanami.koishi.core.designsystem.toast.LocalKoishiToastHost
 import com.nanami.koishi.core.image.preview.ImagePreviewDialog
 import com.nanami.koishi.core.util.AlbumFolders
@@ -257,18 +260,22 @@ fun MemeMakerScreen(
         onDismiss = { onEvent(MemeMakerUiEvent.OnCloseTextEditor) }
     )
 
-    state.colorTarget?.let { target ->
-        ClassicColorPickerDialog(
-            title = stringResource(
-                if (target == MemeColorTarget.TEXT) R.string.meme_text_color else R.string.meme_text_stroke_color
-            ),
-            initialColor = Color(
-                if (target == MemeColorTarget.TEXT) state.editorColor else state.editorStrokeColor
-            ),
-            onDismissRequest = { onEvent(MemeMakerUiEvent.OnCloseColorPicker) },
-            onColorSelected = { onEvent(MemeMakerUiEvent.OnColorPicked(it.toArgb())) }
-        )
-    }
+    var cachedColorTarget by remember { mutableStateOf<MemeColorTarget?>(null) }
+    if (state.colorTarget != null) cachedColorTarget = state.colorTarget
+    val activeColorTarget = cachedColorTarget ?: MemeColorTarget.TEXT
+    KlickColorPickerDialog(
+        visible = state.colorTarget != null,
+        onDismissRequest = { onEvent(MemeMakerUiEvent.OnCloseColorPicker) },
+        onConfirm = { onEvent(MemeMakerUiEvent.OnColorPicked(it.toArgb())) },
+        initialColor = Color(
+            if (activeColorTarget == MemeColorTarget.TEXT) state.editorColor else state.editorStrokeColor
+        ),
+        title = stringResource(
+            if (activeColorTarget == MemeColorTarget.TEXT) R.string.meme_text_color else R.string.meme_text_stroke_color
+        ),
+        showAlpha = true,
+        accent = KlickAccent.Coral
+    )
 
     KlickModalDialog(
         visible = state.showHelpDialog,
