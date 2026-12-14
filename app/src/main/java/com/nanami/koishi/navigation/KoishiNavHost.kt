@@ -124,9 +124,12 @@ fun KoishiNavHost(
         onSelectTab = { tab ->
             homeViewModel.onEvent(com.nanami.koishi.feature.home.HomeUiEvent.OnSelectTab(tab))
             if (!isHomeDestination) {
-                navController.navigate(HomeRoute) {
-                    launchSingleTop = true
-                    popUpTo<HomeRoute> { inclusive = false }
+                val popped = navController.popBackStack<HomeRoute>(inclusive = false)
+                if (!popped && navController.currentBackStackEntry?.destination?.hasRoute<HomeRoute>() != true) {
+                    navController.navigate(HomeRoute) {
+                        launchSingleTop = true
+                        popUpTo<HomeRoute> { inclusive = false }
+                    }
                 }
             }
         },

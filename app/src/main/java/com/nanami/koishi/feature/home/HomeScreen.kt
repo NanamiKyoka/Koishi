@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -140,6 +141,9 @@ fun HomeScreen(
     ) {
         AnimatedContent(
             targetState = uiState.currentTab,
+            modifier = Modifier
+                .fillMaxSize()
+                .clipToBounds(),
             transitionSpec = {
                 val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
                 (slideInHorizontally(

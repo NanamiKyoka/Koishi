@@ -1,6 +1,10 @@
 package com.nanami.koishi.navigation
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,10 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.nanami.klickui.components.foundation.KlickShadowSafeAnimatedVisibility
 import com.nanami.klickui.components.navigation.KlickBottomBarItem
 import com.nanami.klickui.components.navigation.KlickFloatingBottomBar
 import com.nanami.klickui.components.navigation.KlickNavRailItem
@@ -93,12 +100,16 @@ fun KoishiAdaptiveShell(
         ) {
             val tabs = MainTab.entries
             val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
+            val configuration = LocalConfiguration.current
+            val context = LocalContext.current
             if (layoutMode == WindowLayoutMode.COMPACT) {
-                val bottomItems = tabs.map { tab ->
-                    KlickBottomBarItem(
-                        label = stringResource(tab.titleRes),
-                        icon = tab.icon(),
-                    )
+                val bottomItems = remember(tabs, configuration, context) {
+                    tabs.map { tab ->
+                        KlickBottomBarItem(
+                            label = context.getString(tab.titleRes),
+                            icon = tab.icon(),
+                        )
+                    }
                 }
                 val isBottomBarVisible = showBottomNavigation && bottomBarVisibilityController.isVisible
                 val toastBottomPadding by animateDpAsState(
@@ -136,18 +147,27 @@ fun KoishiAdaptiveShell(
                     }
                 }
             } else {
-                val railItems = tabs.map { tab ->
-                    KlickNavRailItem(
-                        label = stringResource(tab.titleRes),
-                        icon = tab.icon(),
-                    )
+                val railItems = remember(tabs, configuration, context) {
+                    tabs.map { tab ->
+                        KlickNavRailItem(
+                            label = context.getString(tab.titleRes),
+                            icon = tab.icon(),
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(KlickTheme.colors.canvas),
                 ) {
-                    if (!isImmersiveFullscreen) {
+                    KlickShadowSafeAnimatedVisibility(
+                        visible = !isImmersiveFullscreen,
+                        enter = fadeIn(animationSpec = KlickMotion.surfaceEnterSpec()) +
+                            expandHorizontally(animationSpec = KlickMotion.navDockSlideSpec()),
+                        exit = fadeOut(animationSpec = KlickMotion.surfaceExitSpec()) +
+                            shrinkHorizontally(animationSpec = KlickMotion.navDockSlideSpec()),
+                        label = "koishiNavigationRailVisibility",
+                    ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxHeight()
@@ -168,7 +188,8 @@ fun KoishiAdaptiveShell(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .clipToBounds(),
                     ) {
                         content(PaddingValues(bottom = if (isImmersiveFullscreen) 0.dp else navBarBottom))
 
