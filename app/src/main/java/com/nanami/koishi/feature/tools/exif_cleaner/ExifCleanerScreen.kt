@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -239,46 +240,32 @@ fun ExifCleanerScreen(
         },
         bottomBar = {
             if (state.items.isNotEmpty()) {
-                AdaptiveContentWidth(maxWidth = 720.dp) {
-                    val cleanButtonText = if (state.items.size > 1) {
-                        stringResource(R.string.exif_cleaner_clean_batch_button, state.items.size)
-                    } else {
-                        stringResource(R.string.exif_cleaner_clean_button)
-                    }
-                    KlickSurface(
+                val cleanButtonText = if (state.items.size > 1) {
+                    stringResource(R.string.exif_cleaner_clean_batch_button, state.items.size)
+                } else {
+                    stringResource(R.string.exif_cleaner_clean_button)
+                }
+                KlickSurface(
+                    modifier = Modifier
+                        .widthIn(max = 720.dp)
+                        .fillMaxWidth()
+                        .padding(end = shadowOffset, bottom = shadowOffset),
+                    shape = KlickTheme.shapes.large,
+                    backgroundColor = colors.surface,
+                    borderColor = colors.outline,
+                    shadowEnabled = true,
+                    contentPadding = PaddingValues(spacing.gutterMd)
+                ) {
+                    KlickButton(
+                        text = cleanButtonText,
+                        variant = KlickButtonVariant.Accent,
+                        accent = KlickAccent.Coral,
+                        leadingIcon = Icons.Rounded.CleaningServices,
+                        enabled = state.canClean,
+                        loading = state.isProcessing,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = KlickTheme.shapes.large,
-                        backgroundColor = colors.surface,
-                        borderColor = colors.outline,
-                        shadowEnabled = true,
-                        contentPadding = PaddingValues(spacing.gutterMd)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(spacing.gutterSm),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (selectedItem != null) {
-                                KlickIconButton(
-                                    icon = Icons.Rounded.ContentCopy,
-                                    contentDescription = stringResource(R.string.exif_cleaner_copy_summary),
-                                    enabled = selectedItem.parsedData.fields.isNotEmpty() && !state.isProcessing,
-                                    backgroundColor = colors.surfaceSubtle,
-                                    onClick = { onCopySummary(selectedItem) }
-                                )
-                            }
-                            KlickButton(
-                                text = cleanButtonText,
-                                variant = KlickButtonVariant.Accent,
-                                accent = KlickAccent.Coral,
-                                leadingIcon = Icons.Rounded.CleaningServices,
-                                enabled = state.canClean,
-                                loading = state.isProcessing,
-                                modifier = Modifier.weight(1f),
-                                onClick = { onEvent(ExifCleanerUiEvent.OnStartClean) }
-                            )
-                        }
-                    }
+                        onClick = { onEvent(ExifCleanerUiEvent.OnStartClean) }
+                    )
                 }
             }
         }
