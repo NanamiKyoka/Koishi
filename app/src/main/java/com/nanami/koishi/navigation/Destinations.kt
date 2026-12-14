@@ -143,6 +143,9 @@ data object PdfToolRoute
 data object ImageCompressRoute
 
 @Serializable
+data object ExifCleanerRoute
+
+@Serializable
 data object JsonFormatterRoute
 
 @Serializable

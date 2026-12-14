@@ -40,6 +40,8 @@ import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerRoute
 import com.nanami.koishi.feature.tools.decision_maker.DecisionMakerViewModel
 import com.nanami.koishi.feature.tools.device_info.DeviceInfoRoute
 import com.nanami.koishi.feature.tools.device_info.DeviceInfoViewModel
+import com.nanami.koishi.feature.tools.exif_cleaner.ExifCleanerRoute
+import com.nanami.koishi.feature.tools.exif_cleaner.ExifCleanerViewModel
 import com.nanami.koishi.feature.tools.grid_split.GridSplitRoute
 import com.nanami.koishi.feature.tools.grid_split.GridSplitViewModel
 import com.nanami.koishi.feature.tools.image_compress.ImageCompressRoute
@@ -189,6 +191,7 @@ fun KoishiNavHost(
                             "watermark" -> navController.safeNavigate(WatermarkRoute)
                             "image_sketch" -> navController.safeNavigate(ImageSketchRoute)
                             "image_compress" -> navController.safeNavigate(ImageCompressRoute)
+                            "exif_cleaner" -> navController.safeNavigate(ExifCleanerRoute)
                             "lan_transfer" -> navController.safeNavigate(LanTransferRoute)
                             "pdf_tool" -> navController.safeNavigate(PdfToolRoute)
                             "today_in_history" -> navController.safeNavigate(TodayInHistoryRoute)
@@ -300,6 +303,14 @@ fun KoishiNavHost(
                 val imageCompressViewModel: ImageCompressViewModel = koinViewModel()
                 ImageCompressRoute(
                     viewModel = imageCompressViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<ExifCleanerRoute> { backStackEntry ->
+                val exifCleanerViewModel: ExifCleanerViewModel = koinViewModel()
+                ExifCleanerRoute(
+                    viewModel = exifCleanerViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }

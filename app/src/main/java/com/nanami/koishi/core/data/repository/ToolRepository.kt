@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.Contrast
@@ -176,6 +177,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_image_compress_name,
                 descriptionRes = R.string.tool_image_compress_desc,
                 icon = Icons.Rounded.Compress,
+                category = ToolCategory.IMAGE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "exif_cleaner",
+                nameRes = R.string.tool_exif_cleaner_name,
+                descriptionRes = R.string.tool_exif_cleaner_desc,
+                icon = Icons.Rounded.CleaningServices,
                 category = ToolCategory.IMAGE_APPS,
                 isFavorite = false,
                 hasDot = true

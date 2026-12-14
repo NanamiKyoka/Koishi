@@ -27,4 +27,5 @@ object AlbumFolders {
     const val MEME_MAKER = "$ROOT/MemeMaker"
     const val TODAY_IN_HISTORY = "$ROOT/TodayInHistory"
     const val IMAGE_COMPRESS = "$ROOT/ImageCompress"
+    const val EXIF_CLEANER = "$ROOT/ExifCleaner"
 }
