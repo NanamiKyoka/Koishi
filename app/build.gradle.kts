@@ -9,6 +9,19 @@ plugins {
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
+val appVersionName = "0.5.0"
+
+fun computeVersionCode(versionName: String): Int {
+    val match = Regex("""^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$""").matchEntire(versionName)
+        ?: error("Invalid appVersionName '$versionName': expected MAJOR.MINOR.PATCH (e.g. 0.5.0)")
+    val major = match.groupValues[1].toInt()
+    val minor = match.groupValues[2].toInt()
+    val patch = match.groupValues[3].toInt()
+    require(minor in 0..99 && patch in 0..99) {
+        "Invalid appVersionName '$versionName': minor and patch must be in 0..99"
+    }
+    return major * 10_000 + minor * 100 + patch
+}
 
 android {
     namespace = "com.nanami.koishi"
@@ -18,8 +31,8 @@ android {
         applicationId = "com.nanami.koishi"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = computeVersionCode(appVersionName)
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
