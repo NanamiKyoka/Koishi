@@ -11,7 +11,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
-import android.media.ExifInterface
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -22,6 +21,8 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.exifinterface.media.ExifInterface
+import com.nanami.koishi.core.data.cache.TempImageStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -326,8 +327,9 @@ class PdfToolEngine(private val context: Context) {
             require(images.isNotEmpty()) { "No images selected" }
             val maxEdge = mapQualityToMaxEdge(qualityPercent)
             val safeFileName = PdfToolMath.sanitizePdfOutputName(outputFileName)
-            val shareDir = File(context.cacheDir, SHARE_CACHE_DIR).apply { mkdirs() }
+            val shareDir = TempImageStore.sharedPdfsDir(context)
             val cacheFile = File(shareDir, safeFileName)
+            TempImageStore.pruneDirectory(shareDir, keepRecentCount = 1, exclude = cacheFile)
             val document = PdfDocument()
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             var renderedPages = 0
@@ -758,7 +760,6 @@ class PdfToolEngine(private val context: Context) {
         const val MAX_THUMBNAIL_PREVIEW_PAGES = 20
         private const val THUMBNAIL_MAX_EDGE_PX = 220
         private const val BUFFER_SIZE = 32 * 1024
-        private const val SHARE_CACHE_DIR = "shared_pdfs"
         private const val DOWNLOAD_RELATIVE_DIR = "Download/Koishi/PDF"
         private const val PICTURES_RELATIVE_DIR = "Pictures/Koishi/PDF"
         private const val MIME_PDF = "application/pdf"

@@ -1,6 +1,5 @@
 package com.nanami.koishi.feature.tools.meme_maker
 
-import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -44,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,7 +61,6 @@ import com.nanami.klickui.components.controls.KlickSwitch
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.controls.KlickTextField
 import com.nanami.klickui.components.foundation.KlickTextStyle
-import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.components.navigation.KlickTopBar
 import com.nanami.klickui.theme.KlickAccent
 import com.nanami.klickui.theme.KlickTheme
@@ -87,16 +84,14 @@ fun MemeMakerRoute(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val toastHost = LocalKoishiToastHost.current
     val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.userMessage) {
         uiState.userMessage?.let { message ->
-            val tone = resolveMemeMakerToastTone(context, message)
             viewModel.onEvent(MemeMakerUiEvent.OnDismissMessage)
             coroutineScope.launch {
-                toastHost?.showToast(message = message, tone = tone)
+                toastHost?.showToast(message = message.text, tone = message.tone)
             }
         }
     }
@@ -643,16 +638,4 @@ private fun ColorButton(
             )
         }
     }
-}
-
-private fun resolveMemeMakerToastTone(context: Context, message: String): KlickToastTone = when {
-    message == context.getString(R.string.meme_saved_image_success) ||
-        message.contains("已下载") -> KlickToastTone.Success
-    message == context.getString(R.string.meme_need_background) ||
-        message == context.getString(R.string.meme_need_content) -> KlickToastTone.Warning
-    message == context.getString(R.string.meme_image_read_failed) ||
-        message == context.getString(R.string.meme_sticker_unavailable) ||
-        message == context.getString(R.string.meme_asset_download_failed) ||
-        message == context.getString(R.string.meme_save_failed) -> KlickToastTone.Error
-    else -> KlickToastTone.Default
 }

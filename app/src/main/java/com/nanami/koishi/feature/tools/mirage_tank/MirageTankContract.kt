@@ -2,6 +2,7 @@ package com.nanami.koishi.feature.tools.mirage_tank
 
 import android.graphics.Bitmap
 import android.net.Uri
+import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.koishi.feature.tools.mirage_tank.engine.MirageTankMode
 import com.nanami.koishi.feature.tools.mirage_tank.engine.MirageTankParams
 
@@ -43,6 +44,11 @@ enum class MirageTankPanel {
     REVEAL
 }
 
+data class MirageTankToastMessage(
+    val text: String,
+    val tone: KlickToastTone = KlickToastTone.Default
+)
+
 /**
  * 幻影坦克 UI 状态
  */
@@ -59,7 +65,7 @@ data class MirageTankUiState(
     val customBackgroundRatio: Float = 0.5f,
     val isProcessing: Boolean = false,
     val isSaving: Boolean = false,
-    val userMessage: String? = null,
+    val userMessage: MirageTankToastMessage? = null,
     val isHelpDialogOpen: Boolean = false
 ) {
     /**

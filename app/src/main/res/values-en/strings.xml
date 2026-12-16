@@ -668,7 +668,7 @@
     <string name="history_source_cached">%1$s · cached today</string>
     <string name="history_source_showapi_name">ShowAPI</string>
     <string name="history_empty_title">No records for this day</string>
-    <string name="history_empty_desc">No events found for this date. Switch to the previous or next day.</string>
+    <string name="history_empty_desc">No events found for %1$d/%2$d. Switch to the previous or next day.</string>
     <string name="history_empty_action">View previous day</string>
     <string name="history_error_title">Unable to load historical events</string>
     <string name="history_error_missing_key">ShowAPI appKey is not configured and the free source is unreachable</string>

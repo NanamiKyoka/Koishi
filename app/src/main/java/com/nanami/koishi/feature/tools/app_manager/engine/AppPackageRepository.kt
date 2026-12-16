@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.graphics.drawable.toBitmap
+import com.nanami.koishi.core.data.cache.TempImageStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -377,11 +378,17 @@ class AppPackageRepository(private val context: Context) {
                 packageName = app.packageName,
                 isSplit = isSplitArchive
             )
-            val shareDir = File(context.cacheDir, SHARE_CACHE_DIR).apply { mkdirs() }
+            val shareDir = TempImageStore.sharedApksDir(context)
             val targetFile = File(shareDir, fileName)
+            TempImageStore.pruneDirectory(shareDir, keepRecentCount = 1, exclude = targetFile)
 
-            FileOutputStream(targetFile).use { out ->
-                writeApkPayload(baseFile, splitFiles, out, onProgress)
+            try {
+                FileOutputStream(targetFile).use { out ->
+                    writeApkPayload(baseFile, splitFiles, out, onProgress)
+                }
+            } catch (t: Throwable) {
+                targetFile.delete()
+                throw t
             }
 
             ApkExportResult.ReadyToShare(
@@ -541,7 +548,6 @@ class AppPackageRepository(private val context: Context) {
         private const val ICON_CACHE_SIZE = 120
         private const val ICON_SIZE_PX = 96
         private const val DOWNLOAD_RELATIVE_DIR = "Download/Koishi/APK"
-        private const val SHARE_CACHE_DIR = "shared_apks"
         private const val MIME_APK = "application/vnd.android.package-archive"
         private const val MIME_ZIP = "application/zip"
     }

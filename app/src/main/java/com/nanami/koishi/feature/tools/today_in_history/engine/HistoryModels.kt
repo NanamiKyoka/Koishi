@@ -12,10 +12,7 @@ data class HistoryEvent(
     val day: Int,
     val content: String = "",
     val imageUrl: String = ""
-) {
-    val dateLabel: String
-        get() = if (year > 0) "${year}年" else ""
-}
+)
 
 data class HistoryDay(
     val month: Int,

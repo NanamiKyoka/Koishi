@@ -1,6 +1,5 @@
 package com.nanami.koishi.feature.tools.mirage_tank
 
-import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -51,7 +50,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,7 +68,6 @@ import com.nanami.klickui.components.foundation.KlickSurface
 import com.nanami.klickui.components.controls.KlickSwitch
 import com.nanami.klickui.components.foundation.KlickText
 import com.nanami.klickui.components.foundation.KlickTextStyle
-import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.klickui.components.navigation.KlickTopBar
 import com.nanami.klickui.components.lists.KlickExpandableCard
 import com.nanami.klickui.components.controls.KlickLabeledSlider
@@ -94,17 +91,15 @@ fun MirageTankRoute(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val toastHost = LocalKoishiToastHost.current
     val coroutineScope = rememberCoroutineScope()
     val userMessage = uiState.userMessage
 
     LaunchedEffect(userMessage) {
         if (userMessage != null) {
-            val tone = resolveMirageTankToastTone(context, userMessage)
             viewModel.onEvent(MirageTankUiEvent.OnDismissMessage)
             coroutineScope.launch {
-                toastHost?.showToast(message = userMessage, tone = tone)
+                toastHost?.showToast(message = userMessage.text, tone = userMessage.tone)
             }
         }
     }
@@ -758,16 +753,4 @@ private fun RevealResultCard(
             }
         }
     }
-}
-
-private fun resolveMirageTankToastTone(context: Context, message: String): KlickToastTone = when {
-    message == context.getString(R.string.mirage_tank_saved_success) -> KlickToastTone.Success
-    message == context.getString(R.string.mirage_tank_no_alpha) ||
-        message == context.getString(R.string.mirage_tank_no_result_to_save) -> KlickToastTone.Warning
-    message == context.getString(R.string.mirage_tank_load_failed) ||
-        message == context.getString(R.string.mirage_tank_process_failed) ||
-        message == context.getString(R.string.mirage_tank_save_failed) ||
-        message.contains("失败") ||
-        message.contains("异常") -> KlickToastTone.Error
-    else -> KlickToastTone.Default
 }

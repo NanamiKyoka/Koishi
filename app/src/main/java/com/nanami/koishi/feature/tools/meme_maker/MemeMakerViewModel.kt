@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.koishi.R
 import com.nanami.koishi.core.util.AlbumFolders
 import com.nanami.koishi.feature.tools.meme_maker.data.MemeLocalSticker
@@ -188,7 +189,10 @@ class MemeMakerViewModel(
             }
             if (bitmap == null) {
                 _uiState.update {
-                    it.copy(isProcessing = false, userMessage = getString(R.string.meme_image_read_failed))
+                    it.copy(
+                        isProcessing = false,
+                        userMessage = toast(R.string.meme_image_read_failed, KlickToastTone.Error)
+                    )
                 }
                 return@launch
             }
@@ -228,7 +232,9 @@ class MemeMakerViewModel(
     private fun addImageSticker(source: StickerSource) {
         viewModelScope.launch {
             if (ensureStickerBitmap(source) == null) {
-                _uiState.update { it.copy(userMessage = getString(R.string.meme_sticker_unavailable)) }
+                _uiState.update {
+                    it.copy(userMessage = toast(R.string.meme_sticker_unavailable, KlickToastTone.Error))
+                }
                 return@launch
             }
             appendSticker(
@@ -246,7 +252,9 @@ class MemeMakerViewModel(
             persistUriPermission(uri)
             val source = StickerSource.Local(uri.toString())
             if (ensureStickerBitmap(source) == null) {
-                _uiState.update { it.copy(userMessage = getString(R.string.meme_sticker_unavailable)) }
+                _uiState.update {
+                    it.copy(userMessage = toast(R.string.meme_sticker_unavailable, KlickToastTone.Error))
+                }
                 return@launch
             }
 
@@ -283,7 +291,9 @@ class MemeMakerViewModel(
         val state = _uiState.value
         val background = state.backgroundBitmap
         if (background == null || background.isRecycled) {
-            _uiState.update { it.copy(userMessage = getString(R.string.meme_need_background)) }
+            _uiState.update {
+                it.copy(userMessage = toast(R.string.meme_need_background, KlickToastTone.Warning))
+            }
             return
         }
 
@@ -546,7 +556,11 @@ class MemeMakerViewModel(
                             assets = assets,
                             downloadingPackId = null,
                             downloadProgress = 0f,
-                            userMessage = getString(R.string.meme_asset_download_success, pack.name)
+                            userMessage = toast(
+                                R.string.meme_asset_download_success,
+                                KlickToastTone.Success,
+                                pack.name
+                            )
                         )
                     }
                 },
@@ -555,7 +569,7 @@ class MemeMakerViewModel(
                         it.copy(
                             downloadingPackId = null,
                             downloadProgress = 0f,
-                            userMessage = getString(R.string.meme_asset_download_failed)
+                            userMessage = toast(R.string.meme_asset_download_failed, KlickToastTone.Error)
                         )
                     }
                 }
@@ -575,7 +589,7 @@ class MemeMakerViewModel(
                     stickers = it.stickers.filterNot { sticker -> sticker.source?.key in removedKeys },
                     selectedStickerId = null,
                     textEditorStickerId = null,
-                    userMessage = getString(R.string.meme_asset_removed)
+                    userMessage = toast(R.string.meme_asset_removed, KlickToastTone.Default)
                 )
             }
             syncStickerBitmaps()
@@ -585,7 +599,9 @@ class MemeMakerViewModel(
     private fun saveResult() {
         val snapshot = _uiState.value
         if (!snapshot.hasContent) {
-            _uiState.update { it.copy(userMessage = getString(R.string.meme_need_content)) }
+            _uiState.update {
+                it.copy(userMessage = toast(R.string.meme_need_content, KlickToastTone.Warning))
+            }
             return
         }
 
@@ -623,9 +639,9 @@ class MemeMakerViewModel(
                     isProcessing = false,
                     progressStage = "",
                     userMessage = if (success) {
-                        getString(R.string.meme_saved_image_success)
+                        toast(R.string.meme_saved_image_success, KlickToastTone.Success)
                     } else {
-                        getString(R.string.meme_save_failed)
+                        toast(R.string.meme_save_failed, KlickToastTone.Error)
                     }
                 )
             }
@@ -635,7 +651,9 @@ class MemeMakerViewModel(
     private fun openPreview() {
         val snapshot = _uiState.value
         if (!snapshot.hasContent) {
-            _uiState.update { it.copy(userMessage = getString(R.string.meme_need_content)) }
+            _uiState.update {
+                it.copy(userMessage = toast(R.string.meme_need_content, KlickToastTone.Warning))
+            }
             return
         }
 
@@ -650,7 +668,11 @@ class MemeMakerViewModel(
                     previewBitmap = bitmap,
                     isProcessing = false,
                     progressStage = "",
-                    userMessage = if (bitmap == null) getString(R.string.meme_save_failed) else null
+                    userMessage = if (bitmap == null) {
+                        toast(R.string.meme_save_failed, KlickToastTone.Error)
+                    } else {
+                        null
+                    }
                 )
             }
         }
@@ -806,6 +828,9 @@ class MemeMakerViewModel(
 
     private fun getString(resId: Int, vararg args: Any): String =
         getApplication<Application>().getString(resId, *args)
+
+    private fun toast(resId: Int, tone: KlickToastTone, vararg args: Any): MemeToastMessage =
+        MemeToastMessage(text = getString(resId, *args), tone = tone)
 
     companion object {
         private const val MAX_BACKGROUND_DIMENSION = 2048

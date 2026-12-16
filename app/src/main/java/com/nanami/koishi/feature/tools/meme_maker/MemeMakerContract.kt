@@ -3,6 +3,7 @@ package com.nanami.koishi.feature.tools.meme_maker
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.koishi.feature.tools.meme_maker.data.MemeLocalSticker
 import com.nanami.koishi.feature.tools.meme_maker.engine.MemeAssetPack
 import com.nanami.koishi.feature.tools.meme_maker.engine.ForegroundMask
@@ -29,6 +30,11 @@ enum class MemeMaskTool {
     ERASE,
     PEN
 }
+
+data class MemeToastMessage(
+    val text: String,
+    val tone: KlickToastTone = KlickToastTone.Default
+)
 
 data class MemeMakerUiState(
     val packs: List<MemeAssetPack> = emptyList(),
@@ -60,7 +66,7 @@ data class MemeMakerUiState(
     val showAssetPanel: Boolean = false,
     val isProcessing: Boolean = false,
     val progressStage: String = "",
-    val userMessage: String? = null,
+    val userMessage: MemeToastMessage? = null,
     val showHelpDialog: Boolean = false
 ) {
     val selectedSticker: PlacedSticker?

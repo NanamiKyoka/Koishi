@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.nanami.klickui.components.overlays.KlickToastTone
 import com.nanami.koishi.R
 import com.nanami.koishi.core.image.io.ImageIoUtil
 import com.nanami.koishi.core.util.AlbumFolders
@@ -55,6 +56,9 @@ class MirageTankViewModel(
     private fun getString(resId: Int, vararg args: Any): String {
         return getApplication<Application>().getString(resId, *args)
     }
+
+    private fun toast(resId: Int, tone: KlickToastTone, vararg args: Any): MirageTankToastMessage =
+        MirageTankToastMessage(text = getString(resId, *args), tone = tone)
 
     fun onEvent(event: MirageTankUiEvent) {
         when (event) {
@@ -141,7 +145,7 @@ class MirageTankViewModel(
                 _uiState.update {
                     it.copy(
                         isProcessing = false,
-                        userMessage = getString(R.string.mirage_tank_load_failed)
+                        userMessage = toast(R.string.mirage_tank_load_failed, KlickToastTone.Error)
                     )
                 }
             }
@@ -167,7 +171,7 @@ class MirageTankViewModel(
                 _uiState.update {
                     it.copy(
                         isProcessing = false,
-                        userMessage = getString(R.string.mirage_tank_load_failed)
+                        userMessage = toast(R.string.mirage_tank_load_failed, KlickToastTone.Error)
                     )
                 }
             }
@@ -250,7 +254,7 @@ class MirageTankViewModel(
                 _uiState.update {
                     it.copy(
                         isProcessing = false,
-                        userMessage = getString(R.string.mirage_tank_process_failed)
+                        userMessage = toast(R.string.mirage_tank_process_failed, KlickToastTone.Error)
                     )
                 }
             }
@@ -267,7 +271,7 @@ class MirageTankViewModel(
                 _uiState.update {
                     it.copy(
                         isProcessing = false,
-                        userMessage = getString(R.string.mirage_tank_load_failed)
+                        userMessage = toast(R.string.mirage_tank_load_failed, KlickToastTone.Error)
                     )
                 }
                 return@launch
@@ -327,7 +331,7 @@ class MirageTankViewModel(
                 _uiState.update {
                     it.copy(
                         isProcessing = false,
-                        userMessage = getString(R.string.mirage_tank_process_failed)
+                        userMessage = toast(R.string.mirage_tank_process_failed, KlickToastTone.Error)
                     )
                 }
                 return@launch
@@ -348,7 +352,11 @@ class MirageTankViewModel(
                     revealedFront = frontBitmap,
                     revealedBack = backBitmap,
                     isProcessing = false,
-                    userMessage = if (result.hasTransparency) null else getString(R.string.mirage_tank_no_alpha)
+                    userMessage = if (result.hasTransparency) {
+                        null
+                    } else {
+                        toast(R.string.mirage_tank_no_alpha, KlickToastTone.Warning)
+                    }
                 )
             }
         }
@@ -364,7 +372,9 @@ class MirageTankViewModel(
     private fun saveRevealed(front: Boolean) {
         val bitmap = if (front) _uiState.value.revealedFront else _uiState.value.revealedBack
         if (bitmap == null) {
-            _uiState.update { it.copy(userMessage = getString(R.string.mirage_tank_no_result_to_save)) }
+            _uiState.update {
+                it.copy(userMessage = toast(R.string.mirage_tank_no_result_to_save, KlickToastTone.Warning))
+            }
             return
         }
 
@@ -381,13 +391,14 @@ class MirageTankViewModel(
             _uiState.update {
                 it.copy(
                     isSaving = false,
-                    userMessage = getString(
-                        if (success) {
-                            if (front) R.string.mirage_tank_front_saved else R.string.mirage_tank_back_saved
-                        } else {
-                            R.string.mirage_tank_save_failed
-                        }
-                    )
+                    userMessage = if (success) {
+                        toast(
+                            if (front) R.string.mirage_tank_front_saved else R.string.mirage_tank_back_saved,
+                            KlickToastTone.Success
+                        )
+                    } else {
+                        toast(R.string.mirage_tank_save_failed, KlickToastTone.Error)
+                    }
                 )
             }
         }
@@ -396,7 +407,9 @@ class MirageTankViewModel(
     private fun saveResultToGallery() {
         val cur = _uiState.value
         val bitmap = cur.resultBitmap ?: run {
-            _uiState.update { it.copy(userMessage = getString(R.string.mirage_tank_no_result_to_save)) }
+            _uiState.update {
+                it.copy(userMessage = toast(R.string.mirage_tank_no_result_to_save, KlickToastTone.Warning))
+            }
             return
         }
 
@@ -414,9 +427,9 @@ class MirageTankViewModel(
                 it.copy(
                     isSaving = false,
                     userMessage = if (success) {
-                        getString(R.string.mirage_tank_saved_success)
+                        toast(R.string.mirage_tank_saved_success, KlickToastTone.Success)
                     } else {
-                        getString(R.string.mirage_tank_save_failed)
+                        toast(R.string.mirage_tank_save_failed, KlickToastTone.Error)
                     }
                 )
             }

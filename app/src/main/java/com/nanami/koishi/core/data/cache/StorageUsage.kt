@@ -21,12 +21,21 @@ object StorageUsage {
     }
 
     suspend fun clearCache(context: Context): Long = withContext(Dispatchers.IO) {
-        val cacheDir = context.cacheDir ?: return@withContext 0L
-        val freed = directorySize(cacheDir)
+        clearCacheIn(context.cacheDir)
+    }
+
+    internal fun clearCacheIn(cacheDir: File?): Long {
+        if (cacheDir == null || !cacheDir.exists()) return 0L
+        var freed = 0L
         cacheDir.listFiles()
             ?.filterNot { it.name == UPDATES_DIR_NAME }
-            ?.forEach { runCatching { it.deleteRecursively() } }
-        freed
+            ?.forEach { entry ->
+                val before = directorySize(entry)
+                runCatching { entry.deleteRecursively() }
+                val after = if (entry.exists()) directorySize(entry) else 0L
+                freed += (before - after).coerceAtLeast(0L)
+            }
+        return freed
     }
 
     private fun directorySize(dir: File?): Long {
