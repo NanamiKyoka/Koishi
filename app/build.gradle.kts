@@ -9,7 +9,7 @@ plugins {
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
-val appVersionName = "0.5.0"
+val appVersionName = "0.6.0"
 
 fun computeVersionCode(versionName: String): Int {
     val match = Regex("""^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$""").matchEntire(versionName)
