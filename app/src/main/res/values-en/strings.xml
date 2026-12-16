@@ -2276,5 +2276,56 @@
     <string name="exif_cleaner_failed_toast">Failed to clean and save</string>
     <string name="exif_cleaner_inspect_failed_toast">Failed to read image EXIF</string>
     <string name="exif_cleaner_storage_permission_denied">Storage permission is required to save to Gallery</string>
+
+    <!-- Web Share Tool -->
+    <string name="tool_web_share_name">Web Share</string>
+    <string name="tool_web_share_desc">Start a local web server to exchange files with any browser on the same network</string>
+    <string name="web_share_title">Web Share</string>
+    <string name="web_share_service_title">Local Web Server</string>
+    <string name="web_share_service_subtitle">Scan QR code or open the URL in a browser on the same network</string>
+    <string name="web_share_status_running">Running</string>
+    <string name="web_share_status_stopped">Stopped</string>
+    <string name="web_share_port_label">Listening on port %1$d</string>
+    <string name="web_share_start_service">Start Server</string>
+    <string name="web_share_stop_service">Stop Server</string>
+    <string name="web_share_qr_desc">LAN access QR code</string>
+    <string name="web_share_address_label">Access URL</string>
+    <string name="web_share_url_copied">URL copied</string>
+    <string name="web_share_passcode_toggle">Access Passcode</string>
+    <string name="web_share_passcode_desc">Require a passcode in the browser before browsing, downloading, or uploading</string>
+    <string name="web_share_passcode_current">Current Passcode</string>
+    <string name="web_share_copy_passcode">Copy passcode</string>
+    <string name="web_share_passcode_copied">Passcode copied</string>
+    <string name="web_share_regenerate_passcode">Regenerate passcode</string>
+    <string name="web_share_allow_upload_toggle">Allow Browser Uploads</string>
+    <string name="web_share_allow_upload_desc">Received files are saved to Download/Koishi/WebShare</string>
+    <string name="web_share_refresh_network">Refresh network</string>
+    <string name="web_share_no_lan_title">No local network detected</string>
+    <string name="web_share_no_lan_desc">Connect to Wi-Fi or enable hotspot, then refresh</string>
+    <string name="web_share_no_lan_error">No available LAN IP address found</string>
+    <string name="web_share_start_failed">Failed to start server, please retry</string>
+    <string name="web_share_started_toast">Web Share server started</string>
+    <string name="web_share_stopped_toast">Web Share server stopped</string>
+    <string name="web_share_shared_section">Shared Files (%1$d)</string>
+    <string name="web_share_pick_files">Pick Files</string>
+    <string name="web_share_pick_media">Pick Media</string>
+    <string name="web_share_clear_all">Clear List</string>
+    <string name="web_share_clear_shared_confirm">Remove all %1$d shared entries? Original files on your device will not be deleted.</string>
+    <string name="web_share_shared_empty_title">No files shared yet</string>
+    <string name="web_share_shared_empty_desc">Add files or media to make them downloadable from the browser</string>
+    <string name="web_share_files_added">Added %1$s file(s)</string>
+    <string name="web_share_remove">Remove</string>
+    <string name="web_share_uploading_section">Receiving</string>
+    <string name="web_share_received_section">Received (%1$d)</string>
+    <string name="web_share_open_folder">Open folder</string>
+    <string name="web_share_clear_received">Clear records</string>
+    <string name="web_share_received_empty">Files uploaded from browsers will appear here</string>
+    <string name="web_share_open_file">Open file</string>
+    <string name="web_share_open_failed">No app available to open this file</string>
+    <string name="web_share_notification_running">URL: %1$s</string>
+    <string name="web_share_notification_starting">Starting local web server…</string>
+    <string name="web_share_notification_uploading">Receiving %1$s (%2$d%%)</string>
+    <string name="web_share_notification_permission_denied">Notification permission denied; the server will keep running without a status notification</string>
+    <string name="web_share_storage_permission_denied">Storage permission is required to receive uploaded files</string>
 </resources>
 

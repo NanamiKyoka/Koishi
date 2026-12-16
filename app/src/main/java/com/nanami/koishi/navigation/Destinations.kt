@@ -137,6 +137,9 @@ data object WorthCalculatorRoute
 data object LanTransferRoute
 
 @Serializable
+data object WebShareRoute
+
+@Serializable
 data object PdfToolRoute
 
 @Serializable

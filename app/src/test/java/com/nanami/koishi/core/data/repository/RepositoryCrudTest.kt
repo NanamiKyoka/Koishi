@@ -161,6 +161,7 @@ class RepositoryCrudTest {
             Triple("image_compress", ToolCategory.IMAGE_APPS, true),
             Triple("exif_cleaner", ToolCategory.IMAGE_APPS, true),
             Triple("lan_transfer", ToolCategory.FILE_APPS, true),
+            Triple("web_share", ToolCategory.FILE_APPS, true),
             Triple("pdf_tool", ToolCategory.FILE_APPS, true),
             Triple("json_formatter", ToolCategory.TEXT_APPS, true),
             Triple("text_encoding", ToolCategory.TEXT_APPS, true),

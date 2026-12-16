@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.FolderShared
 import androidx.compose.material.icons.rounded.HistoryEdu
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.ImageSearch
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LocalPostOffice
 import androidx.compose.material.icons.rounded.Monitor
 import androidx.compose.material.icons.rounded.MonitorWeight
@@ -195,6 +196,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_lan_transfer_name,
                 descriptionRes = R.string.tool_lan_transfer_desc,
                 icon = Icons.Rounded.FolderShared,
+                category = ToolCategory.FILE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "web_share",
+                nameRes = R.string.tool_web_share_name,
+                descriptionRes = R.string.tool_web_share_desc,
+                icon = Icons.Rounded.Language,
                 category = ToolCategory.FILE_APPS,
                 isFavorite = false,
                 hasDot = true

@@ -84,6 +84,8 @@ import com.nanami.koishi.feature.tools.unit_converter.UnitConverterRoute
 import com.nanami.koishi.feature.tools.unit_converter.UnitConverterViewModel
 import com.nanami.koishi.feature.tools.watermark.WatermarkRoute
 import com.nanami.koishi.feature.tools.watermark.WatermarkViewModel
+import com.nanami.koishi.feature.tools.web_share.WebShareRoute
+import com.nanami.koishi.feature.tools.web_share.WebShareViewModel
 
 @Composable
 fun KoishiNavHost(
@@ -196,6 +198,7 @@ fun KoishiNavHost(
                             "image_compress" -> navController.safeNavigate(ImageCompressRoute)
                             "exif_cleaner" -> navController.safeNavigate(ExifCleanerRoute)
                             "lan_transfer" -> navController.safeNavigate(LanTransferRoute)
+                            "web_share" -> navController.safeNavigate(WebShareRoute)
                             "pdf_tool" -> navController.safeNavigate(PdfToolRoute)
                             "today_in_history" -> navController.safeNavigate(TodayInHistoryRoute)
                             "decision_maker" -> navController.safeNavigate(DecisionMakerRoute)
@@ -322,6 +325,14 @@ fun KoishiNavHost(
                 val lanTransferViewModel: LanTransferViewModel = koinViewModel()
                 LanTransferRoute(
                     viewModel = lanTransferViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<WebShareRoute> { backStackEntry ->
+                val webShareViewModel: WebShareViewModel = koinViewModel()
+                WebShareRoute(
+                    viewModel = webShareViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }

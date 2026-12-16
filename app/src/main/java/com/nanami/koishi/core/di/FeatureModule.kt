@@ -45,6 +45,7 @@ import com.nanami.koishi.feature.tools.today_in_history.engine.HistoryCache
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistoryRepository
 import com.nanami.koishi.feature.tools.today_in_history.engine.HistorySettingsRepository
 import com.nanami.koishi.feature.tools.video_to_gif.engine.VideoToGifEngine
+import com.nanami.koishi.feature.tools.web_share.WebShareEngine
 import com.nanami.koishi.feature.tools.worth_calculator.engine.WorthRepository
 import org.koin.dsl.module
 
@@ -109,4 +110,5 @@ val featureModule = module {
     single<LocalSendRegisterClient> { get<LocalSendClient>() }
     single { DeviceDiscovery(get(), get(), get()) }
     single { LanTransferEngine(get(), get(), get(), get(), get(), get()) }
+    single { WebShareEngine(get()) }
 }
