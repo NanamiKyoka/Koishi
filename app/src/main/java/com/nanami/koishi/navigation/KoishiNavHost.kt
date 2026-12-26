@@ -42,6 +42,8 @@ import com.nanami.koishi.feature.tools.device_info.DeviceInfoRoute
 import com.nanami.koishi.feature.tools.device_info.DeviceInfoViewModel
 import com.nanami.koishi.feature.tools.exif_cleaner.ExifCleanerRoute
 import com.nanami.koishi.feature.tools.exif_cleaner.ExifCleanerViewModel
+import com.nanami.koishi.feature.tools.fake_detail.FakeDetailRoute as FakeDetailToolRoute
+import com.nanami.koishi.feature.tools.fake_detail.FakeDetailViewModel
 import com.nanami.koishi.feature.tools.grid_split.GridSplitRoute
 import com.nanami.koishi.feature.tools.grid_split.GridSplitViewModel
 import com.nanami.koishi.feature.tools.image_compress.ImageCompressRoute
@@ -197,6 +199,7 @@ fun KoishiNavHost(
                             "image_sketch" -> navController.safeNavigate(ImageSketchRoute)
                             "image_compress" -> navController.safeNavigate(ImageCompressRoute)
                             "exif_cleaner" -> navController.safeNavigate(ExifCleanerRoute)
+                            "fake_detail" -> navController.safeNavigate(FakeDetailRoute)
                             "lan_transfer" -> navController.safeNavigate(LanTransferRoute)
                             "web_share" -> navController.safeNavigate(WebShareRoute)
                             "pdf_tool" -> navController.safeNavigate(PdfToolRoute)
@@ -553,6 +556,14 @@ fun KoishiNavHost(
                 val appManagerViewModel: AppManagerViewModel = koinViewModel()
                 AppManagerRoute(
                     viewModel = appManagerViewModel,
+                    onBack = { navController.safePopBackStack(backStackEntry) }
+                )
+            }
+
+            composable<FakeDetailRoute> { backStackEntry ->
+                val fakeDetailViewModel: FakeDetailViewModel = koinViewModel()
+                FakeDetailToolRoute(
+                    viewModel = fakeDetailViewModel,
                     onBack = { navController.safePopBackStack(backStackEntry) }
                 )
             }

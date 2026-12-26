@@ -160,6 +160,7 @@ class RepositoryCrudTest {
             Triple("color_picker", ToolCategory.IMAGE_APPS, true),
             Triple("image_compress", ToolCategory.IMAGE_APPS, true),
             Triple("exif_cleaner", ToolCategory.IMAGE_APPS, true),
+            Triple("fake_detail", ToolCategory.IMAGE_APPS, true),
             Triple("lan_transfer", ToolCategory.FILE_APPS, true),
             Triple("web_share", ToolCategory.FILE_APPS, true),
             Triple("pdf_tool", ToolCategory.FILE_APPS, true),

@@ -198,3 +198,6 @@ data object MetalDetectorRoute
 
 @Serializable
 data object AppManagerRoute
+
+@Serializable
+data object FakeDetailRoute

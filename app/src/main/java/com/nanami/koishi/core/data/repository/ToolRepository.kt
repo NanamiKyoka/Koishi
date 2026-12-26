@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FindReplace
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Flare
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Gif
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.GridView
@@ -187,6 +188,15 @@ class InMemoryToolRepository : ToolRepository {
                 nameRes = R.string.tool_exif_cleaner_name,
                 descriptionRes = R.string.tool_exif_cleaner_desc,
                 icon = Icons.Rounded.CleaningServices,
+                category = ToolCategory.IMAGE_APPS,
+                isFavorite = false,
+                hasDot = true
+            ),
+            ToolItem(
+                id = "fake_detail",
+                nameRes = R.string.tool_fake_detail_name,
+                descriptionRes = R.string.tool_fake_detail_desc,
+                icon = Icons.Rounded.Forum,
                 category = ToolCategory.IMAGE_APPS,
                 isFavorite = false,
                 hasDot = true
