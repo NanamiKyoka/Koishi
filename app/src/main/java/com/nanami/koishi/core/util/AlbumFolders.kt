@@ -28,4 +28,5 @@ object AlbumFolders {
     const val TODAY_IN_HISTORY = "$ROOT/TodayInHistory"
     const val IMAGE_COMPRESS = "$ROOT/ImageCompress"
     const val EXIF_CLEANER = "$ROOT/ExifCleaner"
+    const val FAKE_DETAIL = "$ROOT/FakeDetail"
 }
