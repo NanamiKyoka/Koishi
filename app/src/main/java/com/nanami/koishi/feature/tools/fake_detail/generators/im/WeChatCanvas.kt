@@ -30,14 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -48,6 +43,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailIcon
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailUiIcon
 import com.nanami.koishi.feature.tools.fake_detail.canvas.UniversalStatusBar
 import com.nanami.koishi.feature.tools.fake_detail.canvas.VirtualKeyboardOverlay
 import com.nanami.koishi.feature.tools.fake_detail.canvas.resolveCanvasFontFamily
@@ -588,7 +585,7 @@ private fun WeChatGroupMessageRow(
                                     .border(1.5.dp, Color.White, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                BasicText("▶", style = TextStyle(color = Color.White, fontSize = 15.sp))
+                                FakeDetailIcon(FakeDetailUiIcon.PLAY, Color.White, 16.dp)
                             }
                             if (msg.videoDuration.isNotBlank()) {
                                 BasicText(
@@ -878,7 +875,11 @@ private fun WeChatGroupInfoBody(
                                         .border(1.dp, palette.topLine, RoundedCornerShape(4.dp)),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    BasicText(label, style = TextStyle(color = palette.cardSub, fontSize = 22.sp))
+                                    FakeDetailIcon(
+                                        icon = if (label == "+") FakeDetailUiIcon.PLUS else FakeDetailUiIcon.MINUS,
+                                        tint = palette.cardSub,
+                                        size = 20.dp,
+                                    )
                                 }
                             }
                         }
@@ -945,7 +946,8 @@ private fun WeChatInfoCell(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            BasicText(" ›", style = TextStyle(color = palette.cardSub, fontSize = 16.sp))
+            Spacer(modifier = Modifier.width(4.dp))
+            FakeDetailIcon(FakeDetailUiIcon.CHEVRON_RIGHT, palette.cardSub, 15.dp)
         }
         if (showDivider) {
             Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(0.5.dp).background(palette.topLine))
@@ -1004,14 +1006,12 @@ private fun WeChatTopHeader(
                 .height(42.dp)
                 .padding(horizontal = 14.dp),
         ) {
-            Canvas(modifier = Modifier.align(Alignment.CenterStart).size(width = 10.dp, height = 16.dp)) {
-                val p = Path().apply {
-                    moveTo(size.width * 0.85f, size.height * 0.08f)
-                    lineTo(size.width * 0.15f, size.height * 0.5f)
-                    lineTo(size.width * 0.85f, size.height * 0.92f)
-                }
-                drawPath(p, color = palette.ink, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
-            }
+            FakeDetailIcon(
+                icon = FakeDetailUiIcon.CHEVRON_LEFT,
+                tint = palette.ink,
+                size = 20.dp,
+                modifier = Modifier.align(Alignment.CenterStart),
+            )
             BasicText(
                 text = title,
                 style = TextStyle(
@@ -1025,12 +1025,12 @@ private fun WeChatTopHeader(
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 36.dp),
             )
             if (showMore) {
-                Canvas(modifier = Modifier.align(Alignment.CenterEnd).size(width = 18.dp, height = 4.dp)) {
-                    val r = 1.8.dp.toPx()
-                    drawCircle(palette.ink, r, Offset(r, size.height / 2f))
-                    drawCircle(palette.ink, r, Offset(size.width / 2f, size.height / 2f))
-                    drawCircle(palette.ink, r, Offset(size.width - r, size.height / 2f))
-                }
+                FakeDetailIcon(
+                    icon = FakeDetailUiIcon.MORE_HORIZ,
+                    tint = palette.ink,
+                    size = 20.dp,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
             }
         }
         Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(palette.topLine))
@@ -1059,7 +1059,9 @@ private fun WeChatBottomBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        WeChatCircleIcon(palette.ink) { WeChatVoiceWaves(tint = palette.ink, mirror = false) }
+        WeChatCircleIcon(palette.ink) {
+            FakeDetailIcon(FakeDetailUiIcon.VOICE_WAVE, palette.ink, 14.dp)
+        }
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -1083,27 +1085,8 @@ private fun WeChatBottomBar(
                 }
             }
         }
-        WeChatCircleIcon(palette.ink) {
-            Canvas(modifier = Modifier.size(16.dp)) {
-                drawCircle(palette.ink, 1.3.dp.toPx(), Offset(size.width * 0.32f, size.height * 0.36f))
-                drawCircle(palette.ink, 1.3.dp.toPx(), Offset(size.width * 0.68f, size.height * 0.36f))
-                drawArc(
-                    color = palette.ink,
-                    startAngle = 15f,
-                    sweepAngle = 150f,
-                    useCenter = false,
-                    topLeft = Offset(size.width * 0.22f, size.height * 0.26f),
-                    size = Size(size.width * 0.56f, size.height * 0.48f),
-                    style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-        }
-        WeChatCircleIcon(palette.ink) {
-            Canvas(modifier = Modifier.size(14.dp)) {
-                drawLine(palette.ink, Offset(size.width / 2f, 2f), Offset(size.width / 2f, size.height - 2f), 1.4.dp.toPx(), StrokeCap.Round)
-                drawLine(palette.ink, Offset(2f, size.height / 2f), Offset(size.width - 2f, size.height / 2f), 1.4.dp.toPx(), StrokeCap.Round)
-            }
-        }
+        FakeDetailIcon(FakeDetailUiIcon.SMILE, palette.ink, 26.dp)
+        FakeDetailIcon(FakeDetailUiIcon.CIRCLE_PLUS, palette.ink, 26.dp)
     }
 }
 

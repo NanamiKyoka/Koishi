@@ -2,6 +2,7 @@ package com.nanami.koishi.feature.tools.fake_detail
 
 import com.nanami.koishi.core.data.storage.ToolStorageJson
 import com.nanami.koishi.feature.tools.fake_detail.canvas.AndroidBrandSpecs
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailUiIcon
 import com.nanami.koishi.feature.tools.fake_detail.core.model.AndroidBrand
 import com.nanami.koishi.feature.tools.fake_detail.core.model.BrandId
 import com.nanami.koishi.feature.tools.fake_detail.core.model.DisplaySettings
@@ -27,6 +28,15 @@ class FakeDetailEngineTest {
         assertEquals(10, FakeDetailRegistry.generators.size)
         assertEquals(BrandId.entries.size, FakeDetailRegistry.brands.map { it.id }.toSet().size)
         assertEquals(GeneratorId.entries.size, FakeDetailRegistry.generators.map { it.id }.toSet().size)
+        assertEquals(
+            BrandId.entries.size,
+            FakeDetailRegistry.brands.map { it.brandIconRes }.filter { it != 0 }.toSet().size,
+        )
+        assertTrue(FakeDetailRegistry.brandOf(BrandId.CHATGPT).tintBrandIcon)
+        assertEquals(
+            FakeDetailUiIcon.entries.size,
+            FakeDetailUiIcon.entries.map { it.resId }.filter { it != 0 }.toSet().size,
+        )
 
         FakeDetailRegistry.generators.forEach { spec ->
             assertTrue(spec.defaultViewport in spec.supportedViewports)

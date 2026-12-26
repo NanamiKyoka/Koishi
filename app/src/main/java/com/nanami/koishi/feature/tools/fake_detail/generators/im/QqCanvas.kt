@@ -1,7 +1,6 @@
 package com.nanami.koishi.feature.tools.fake_detail.generators.im
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,10 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -48,6 +44,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailIcon
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailUiIcon
 import com.nanami.koishi.feature.tools.fake_detail.canvas.UniversalStatusBar
 import com.nanami.koishi.feature.tools.fake_detail.canvas.resolveCanvasFontFamily
 import com.nanami.koishi.feature.tools.fake_detail.core.model.DisplaySettings
@@ -295,7 +293,7 @@ private fun QqSingleMessageRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        BasicText("📞", style = TextStyle(fontSize = 14.sp))
+                        FakeDetailIcon(FakeDetailUiIcon.PHONE, if (missed) palette.red else bubbleInk, 15.dp)
                         BasicText(
                             text = callText,
                             style = TextStyle(color = if (missed) palette.red else bubbleInk, fontSize = 15.sp, fontFamily = fontFamily),
@@ -412,7 +410,7 @@ fun QqGroupChatCanvas(
                             .border(0.5.dp, palette.line, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        BasicText("⌄", style = TextStyle(color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                        FakeDetailIcon(FakeDetailUiIcon.CHEVRON_DOWN, palette.text, 18.dp)
                     }
                 }
             }
@@ -507,7 +505,7 @@ private fun QqGroupMessageRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (member.isBot) {
-                    BasicText("🤖", style = TextStyle(fontSize = 11.sp))
+                    FakeDetailIcon(FakeDetailUiIcon.BOT, palette.grey, 13.dp)
                 }
             }
 
@@ -520,7 +518,7 @@ private fun QqGroupMessageRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    BasicText("📞", style = TextStyle(fontSize = 14.sp))
+                    FakeDetailIcon(FakeDetailUiIcon.PHONE, bubbleInk, 15.dp)
                     BasicText(
                         text = if (isChinese) "发起了语音通话" else "Started a voice call",
                         style = TextStyle(color = bubbleInk, fontSize = 14.5.sp, fontFamily = fontFamily),
@@ -668,13 +666,21 @@ private fun QqVoteCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    BasicText(
-                        text = (if (selected) "✓ " else "") + opt.label,
-                        style = TextStyle(color = if (selected) palette.link else palette.text, fontSize = 12.5.sp, fontFamily = fontFamily),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
                         modifier = Modifier.weight(1f),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (selected) {
+                            FakeDetailIcon(FakeDetailUiIcon.CHECK, palette.link, 12.dp)
+                        }
+                        BasicText(
+                            text = opt.label,
+                            style = TextStyle(color = if (selected) palette.link else palette.text, fontSize = 12.5.sp, fontFamily = fontFamily),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     BasicText(
                         text = if (isChinese) "${opt.votes}票 $pct%" else "${opt.votes} · $pct%",
                         style = TextStyle(color = palette.grey, fontSize = 11.sp, fontFamily = fontFamily),
@@ -731,12 +737,17 @@ private fun QqPkCard(
                     .padding(vertical = 6.dp, horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(
-                    text = (if (myVote == 1) "✓ " else "") + msg.pkSide1.ifBlank { "A" },
-                    style = TextStyle(color = Color(0xFFFF4D6A), fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (myVote == 1) {
+                        FakeDetailIcon(FakeDetailUiIcon.CHECK, Color(0xFFFF4D6A), 12.dp)
+                    }
+                    BasicText(
+                        text = msg.pkSide1.ifBlank { "A" },
+                        style = TextStyle(color = Color(0xFFFF4D6A), fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Box(
                 modifier = Modifier
@@ -746,12 +757,17 @@ private fun QqPkCard(
                     .padding(vertical = 6.dp, horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(
-                    text = (if (myVote == 2) "✓ " else "") + msg.pkSide2.ifBlank { "B" },
-                    style = TextStyle(color = Color(0xFF0099FF), fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (myVote == 2) {
+                        FakeDetailIcon(FakeDetailUiIcon.CHECK, Color(0xFF0099FF), 12.dp)
+                    }
+                    BasicText(
+                        text = msg.pkSide2.ifBlank { "B" },
+                        style = TextStyle(color = Color(0xFF0099FF), fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -818,7 +834,11 @@ private fun QqVoiceBubble(
             modifier = Modifier.size(22.dp).clip(CircleShape).background(ink.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center,
         ) {
-            BasicText(if (playing) "❚❚" else "▶", style = TextStyle(color = ink, fontSize = 9.sp))
+            FakeDetailIcon(
+                icon = if (playing) FakeDetailUiIcon.PAUSE else FakeDetailUiIcon.PLAY,
+                tint = ink,
+                size = 10.dp,
+            )
         }
         WaveformBarsRow(tint = ink.copy(alpha = 0.85f), barCount = 14, maxHeightDp = 13.dp)
         BasicText("${secs}\"", style = TextStyle(color = ink, fontSize = 13.5.sp, fontFamily = fontFamily))
@@ -917,11 +937,17 @@ private fun QqLinkCard(
         }
         if (source.isNotBlank()) {
             Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(palette.line))
-            BasicText(
-                text = "🔗 $source",
-                style = TextStyle(color = palette.grey, fontSize = 11.sp, fontFamily = fontFamily),
+            Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                FakeDetailIcon(FakeDetailUiIcon.LINK, palette.grey, 12.dp)
+                BasicText(
+                    text = source,
+                    style = TextStyle(color = palette.grey, fontSize = 11.sp, fontFamily = fontFamily),
+                )
+            }
         }
     }
 }
@@ -979,14 +1005,7 @@ private fun QqChatHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Canvas(modifier = Modifier.size(width = 10.dp, height = 16.dp)) {
-                val p = Path().apply {
-                    moveTo(size.width * 0.85f, size.height * 0.1f)
-                    lineTo(size.width * 0.15f, size.height * 0.5f)
-                    lineTo(size.width * 0.85f, size.height * 0.9f)
-                }
-                drawPath(p, color = palette.text, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
-            }
+            FakeDetailIcon(FakeDetailUiIcon.CHEVRON_LEFT, palette.text, 20.dp)
             if (unreadCount.isNotBlank()) {
                 Box(
                     modifier = Modifier
@@ -1006,7 +1025,7 @@ private fun QqChatHeader(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (earMode) {
-                        BasicText("👂", style = TextStyle(fontSize = 12.sp))
+                        FakeDetailIcon(FakeDetailUiIcon.EAR, palette.grey, 13.dp)
                     }
                 }
                 if (subtitle.isNotBlank()) {
@@ -1023,7 +1042,7 @@ private fun QqChatHeader(
                     }
                 }
             }
-            BasicText("☰", style = TextStyle(color = palette.text, fontSize = 18.sp))
+            FakeDetailIcon(FakeDetailUiIcon.MENU, palette.text, 20.dp)
         }
         Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(palette.line))
     }
@@ -1075,24 +1094,24 @@ private fun QqBottomComposer(
             }
         }
         val icons = buildList {
-            add("🎤")
-            add("🖼️")
-            add("📷")
+            add(FakeDetailUiIcon.MIC)
+            add(FakeDetailUiIcon.IMAGE)
+            add(FakeDetailUiIcon.CAMERA)
             when (slot) {
-                QqComposerSlot.MASK -> add("🎭")
-                QqComposerSlot.PACKET -> add("🧧")
+                QqComposerSlot.MASK -> add(FakeDetailUiIcon.SPARKLES)
+                QqComposerSlot.PACKET -> add(FakeDetailUiIcon.GIFT)
                 QqComposerSlot.NONE -> Unit
             }
-            add("😊")
-            add("⊕")
+            add(FakeDetailUiIcon.SMILE)
+            add(FakeDetailUiIcon.CIRCLE_PLUS)
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            icons.forEach { glyph ->
-                BasicText(glyph, style = TextStyle(color = palette.text, fontSize = 18.sp))
+            icons.forEach { icon ->
+                FakeDetailIcon(icon, palette.text, 21.dp)
             }
         }
     }

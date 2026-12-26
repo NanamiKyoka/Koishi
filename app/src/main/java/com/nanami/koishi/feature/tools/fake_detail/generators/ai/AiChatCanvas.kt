@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nanami.koishi.feature.tools.fake_detail.canvas.BrandLogoGlyph
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailIcon
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailUiIcon
 import com.nanami.koishi.feature.tools.fake_detail.canvas.UniversalStatusBar
 import com.nanami.koishi.feature.tools.fake_detail.canvas.VirtualKeyboardOverlay
 import com.nanami.koishi.feature.tools.fake_detail.canvas.resolveCanvasFontFamily
@@ -484,7 +486,8 @@ private fun CodexDesktopWindowBar(
             Box(modifier = Modifier.size(11.dp).clip(CircleShape).background(Color(0xFFFEBC2E)))
             Box(modifier = Modifier.size(11.dp).clip(CircleShape).background(Color(0xFF28C840)))
             Spacer(modifier = Modifier.width(12.dp))
-            BasicText("‹  ›", style = TextStyle(color = skin.text3, fontSize = 15.sp))
+            FakeDetailIcon(FakeDetailUiIcon.CHEVRON_LEFT, skin.text3, 15.dp)
+            FakeDetailIcon(FakeDetailUiIcon.CHEVRON_RIGHT, skin.text3, 15.dp)
         }
         if (title.isNotBlank()) {
             BasicText(
@@ -495,7 +498,12 @@ private fun CodexDesktopWindowBar(
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 120.dp),
             )
         }
-        BasicText("+", style = TextStyle(color = skin.text2, fontSize = 18.sp), modifier = Modifier.align(Alignment.CenterEnd))
+        FakeDetailIcon(
+            icon = FakeDetailUiIcon.PLUS,
+            tint = skin.text2,
+            size = 17.dp,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
     }
 }
 
@@ -516,8 +524,13 @@ private fun CodexIconRail(skin: AiSkinColors) {
         ) {
             BrandLogoGlyph(BrandId.CODEX, skin.text, 18.dp)
         }
-        listOf("◎", "◷", "▤", "⋯").forEach { glyph ->
-            BasicText(glyph, style = TextStyle(color = skin.text2, fontSize = 15.sp))
+        listOf(
+            FakeDetailUiIcon.CHAT,
+            FakeDetailUiIcon.CLOCK,
+            FakeDetailUiIcon.SIDEBAR,
+            FakeDetailUiIcon.MORE_HORIZ,
+        ).forEach { icon ->
+            FakeDetailIcon(icon, skin.text2, 17.dp)
         }
     }
 }
@@ -547,29 +560,33 @@ private fun AiDesktopSidebar(
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        val logoTint = if (skin.brandId == BrandId.CHATGPT) skin.text else skin.accent
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            BrandLogoGlyph(skin.brandId, skin.accent, 20.dp)
+            BrandLogoGlyph(skin.brandId, logoTint, 20.dp)
             BasicText(
                 text = skin.brandTitle,
                 style = TextStyle(color = skin.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, fontFamily = uiFont),
                 modifier = Modifier.weight(1f),
             )
-            BasicText("⌕", style = TextStyle(color = skin.text3, fontSize = 15.sp))
+            FakeDetailIcon(FakeDetailUiIcon.SEARCH, skin.text3, 15.dp)
         }
 
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .background(if (payload.screen == AiScreenMode.NEW) skin.activeRowBg else Color.Transparent)
                 .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
+            FakeDetailIcon(FakeDetailUiIcon.NEW_CHAT, skin.text, 15.dp)
             BasicText(
-                text = if (isChinese) "✎ 新建对话" else "✎ New chat",
+                text = if (isChinese) "新建对话" else "New chat",
                 style = TextStyle(color = skin.text, fontSize = 13.5.sp, fontFamily = uiFont),
             )
         }
@@ -602,13 +619,20 @@ private fun AiDesktopSidebar(
                     modifier = Modifier.padding(top = 6.dp, start = 8.dp),
                 )
                 payload.sidebarProjects.take(5).forEach { proj ->
-                    BasicText(
-                        text = "📁 $proj",
-                        style = TextStyle(color = skin.text2, fontSize = 13.sp, fontFamily = uiFont),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        FakeDetailIcon(FakeDetailUiIcon.FOLDER, skin.text2, 14.dp)
+                        BasicText(
+                            text = proj,
+                            style = TextStyle(color = skin.text2, fontSize = 13.sp, fontFamily = uiFont),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
 
@@ -663,11 +687,19 @@ private fun AiDesktopSidebar(
                     modifier = Modifier.padding(top = 6.dp, start = 8.dp),
                 )
                 payload.sidebarProjects.take(5).forEach { proj ->
-                    BasicText(
-                        text = "📁 $proj",
-                        style = TextStyle(color = skin.text2, fontSize = 13.sp, fontFamily = uiFont),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        FakeDetailIcon(FakeDetailUiIcon.FOLDER, skin.text2, 14.dp)
+                        BasicText(
+                            text = proj,
+                            style = TextStyle(color = skin.text2, fontSize = 13.sp, fontFamily = uiFont),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -754,34 +786,57 @@ private fun AiMainHeader(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (!isDesktop || !showSidebar) {
-            BasicText("☰", style = TextStyle(color = skin.text2, fontSize = 17.sp))
+            val menuIcon = when {
+                isDesktop -> FakeDetailUiIcon.SIDEBAR
+                generatorId == GeneratorId.CHATGPT_CHAT || generatorId == GeneratorId.CODEX_CHAT -> FakeDetailUiIcon.TWO_BAR_MENU
+                else -> FakeDetailUiIcon.MENU
+            }
+            FakeDetailIcon(menuIcon, skin.text2, 18.dp)
         }
         val titleText = when {
             generatorId == GeneratorId.GEMINI_CHAT -> {
                 val model = payload.modelName.trim()
-                if (model.isNotEmpty()) "Gemini  $model ⌄" else "Gemini"
+                if (model.isNotEmpty()) "Gemini  $model" else "Gemini"
             }
             payload.screen == AiScreenMode.NEW -> ""
-            else -> payload.title.ifBlank { skin.brandTitle } + " ⌄"
+            else -> payload.title.ifBlank { skin.brandTitle }
         }
-        BasicText(
-            text = titleText,
-            style = TextStyle(color = skin.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, fontFamily = uiFont),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        val showTitleChevron = when {
+            generatorId == GeneratorId.GEMINI_CHAT -> payload.modelName.isNotBlank()
+            else -> payload.screen != AiScreenMode.NEW
+        }
+        Row(
             modifier = Modifier.weight(1f),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (titleText.isNotEmpty()) {
+                BasicText(
+                    text = titleText,
+                    style = TextStyle(color = skin.text, fontSize = 15.sp, fontWeight = FontWeight.Medium, fontFamily = uiFont),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            if (showTitleChevron) {
+                FakeDetailIcon(FakeDetailUiIcon.CHEVRON_DOWN, skin.text2, 14.dp)
+            }
+        }
         if (generatorId == GeneratorId.CLAUDE_CHAT && payload.screen == AiScreenMode.CHAT) {
-            Box(
+            Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .border(0.8.dp, skin.line, RoundedCornerShape(8.dp))
                     .padding(horizontal = 9.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
+                FakeDetailIcon(FakeDetailUiIcon.SHARE, skin.text, 13.dp)
                 BasicText("Share", style = TextStyle(color = skin.text, fontSize = 12.5.sp, fontFamily = uiFont))
             }
         } else {
-            BasicText("✎", style = TextStyle(color = skin.text2, fontSize = 16.sp))
+            FakeDetailIcon(FakeDetailUiIcon.NEW_CHAT, skin.text2, 17.dp)
         }
     }
     if (generatorId == GeneratorId.CLAUDE_CHAT && payload.screen == AiScreenMode.CHAT) {
@@ -833,10 +888,17 @@ private fun AiNewScreenBody(
                 ),
             )
             if (generatorId == GeneratorId.CODEX_CHAT && payload.projectName.isNotBlank()) {
-                BasicText(
-                    text = "📁 ${payload.projectName} ⌄",
-                    style = TextStyle(color = skin.text3, fontSize = 13.5.sp, fontFamily = uiFont),
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    FakeDetailIcon(FakeDetailUiIcon.FOLDER, skin.text3, 14.dp)
+                    BasicText(
+                        text = payload.projectName,
+                        style = TextStyle(color = skin.text3, fontSize = 13.5.sp, fontFamily = uiFont),
+                    )
+                    FakeDetailIcon(FakeDetailUiIcon.CHEVRON_DOWN, skin.text3, 13.dp)
+                }
             }
             if (generatorId == GeneratorId.CLAUDE_CHAT && payload.showQuickChips) {
                 val chips = if (isChinese) listOf("写作", "学习", "编程", "职场规划", "随机灵感") else listOf("Write", "Learn", "Code", "Career chat", "Claude’s choice")
@@ -871,7 +933,7 @@ private fun AiNewScreenBody(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            BasicText("✦", style = TextStyle(color = skin.accent, fontSize = 13.sp))
+                            FakeDetailIcon(FakeDetailUiIcon.SPARKLES, skin.accent, 15.dp)
                             BasicText(
                                 text = suggestion,
                                 style = TextStyle(color = skin.text2, fontSize = 13.5.sp, fontFamily = uiFont),
@@ -954,11 +1016,12 @@ private fun AiMessagesBody(
             }
 
             if (payload.answering) {
+                val logoTint = if (skin.brandId == BrandId.CHATGPT) skin.text else skin.accent
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    BrandLogoGlyph(skin.brandId, skin.accent, 20.dp)
+                    BrandLogoGlyph(skin.brandId, logoTint, 20.dp)
                     if (generatorId == GeneratorId.CODEX_CHAT) {
                         BasicText(if (isChinese) "思考中…" else "Thinking", style = TextStyle(color = skin.text3, fontSize = 13.5.sp, fontFamily = uiFont))
                     }
@@ -979,7 +1042,8 @@ private fun AiMessagesBody(
                         text = if (isChinese) "目前为止这次对话有帮助吗？" else "Is this conversation helpful so far?",
                         style = TextStyle(color = skin.text2, fontSize = 13.sp, fontFamily = uiFont),
                     )
-                    BasicText("👍   👎", style = TextStyle(fontSize = 13.sp))
+                    FakeDetailIcon(FakeDetailUiIcon.THUMB_UP, skin.text2, 14.dp)
+                    FakeDetailIcon(FakeDetailUiIcon.THUMB_DOWN, skin.text2, 14.dp)
                 }
             }
 
@@ -1025,7 +1089,7 @@ private fun AiUserMessageRow(
                 if (bmp != null) {
                     Image(bmp.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 } else {
-                    BasicText("🖼️", style = TextStyle(fontSize = 26.sp))
+                    FakeDetailIcon(FakeDetailUiIcon.IMAGE, skin.text3, 28.dp)
                 }
             }
         } else if (msg.kind == AiMessageKind.FILE) {
@@ -1084,7 +1148,8 @@ private fun AiUserMessageRow(
                     BasicText(msg.timeText, style = TextStyle(color = skin.text3, fontSize = 11.sp, fontFamily = uiFont))
                 }
                 if (showPromptActions) {
-                    BasicText("❐   ✎", style = TextStyle(color = skin.text3, fontSize = 12.sp))
+                    FakeDetailIcon(FakeDetailUiIcon.COPY, skin.text3, 13.dp)
+                    FakeDetailIcon(FakeDetailUiIcon.EDIT, skin.text3, 13.dp)
                 }
             }
         }
@@ -1116,7 +1181,11 @@ private fun AiAssistantMessageRow(
                     text = msg.note,
                     style = TextStyle(color = skin.text2, fontSize = 13.5.sp, fontWeight = FontWeight.Medium, fontFamily = uiFont),
                 )
-                BasicText(if (generatorId == GeneratorId.GEMINI_CHAT) "⌄" else "›", style = TextStyle(color = skin.text3, fontSize = 14.sp))
+                FakeDetailIcon(
+                    icon = if (generatorId == GeneratorId.GEMINI_CHAT) FakeDetailUiIcon.CHEVRON_DOWN else FakeDetailUiIcon.CHEVRON_RIGHT,
+                    tint = skin.text3,
+                    size = 14.dp,
+                )
             }
         }
 
@@ -1136,7 +1205,7 @@ private fun AiAssistantMessageRow(
                         modifier = Modifier.size(34.dp).clip(RoundedCornerShape(7.dp)).background(skin.activeRowBg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        BasicText("❖", style = TextStyle(color = skin.text2, fontSize = 16.sp))
+                        FakeDetailIcon(FakeDetailUiIcon.FILE, skin.text2, 17.dp)
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         BasicText(
@@ -1150,7 +1219,7 @@ private fun AiAssistantMessageRow(
                             style = TextStyle(color = skin.text2, fontSize = 12.5.sp, fontFamily = uiFont),
                         )
                     }
-                    BasicText("↗", style = TextStyle(color = skin.text2, fontSize = 15.sp))
+                    FakeDetailIcon(FakeDetailUiIcon.ARROW_UP_RIGHT, skin.text2, 16.dp)
                 }
             }
 
@@ -1174,7 +1243,10 @@ private fun AiAssistantMessageRow(
                             BasicText("+$totalAdd", style = TextStyle(color = Color(0xFF1F8F3A), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace))
                             BasicText("-$totalDel", style = TextStyle(color = Color(0xFFE02E2A), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace))
                         }
-                        BasicText(if (isChinese) "查看变更 ↗" else "Review ↗", style = TextStyle(color = skin.text2, fontSize = 12.5.sp, fontFamily = uiFont))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            BasicText(if (isChinese) "查看变更" else "Review", style = TextStyle(color = skin.text2, fontSize = 12.5.sp, fontFamily = uiFont))
+                            FakeDetailIcon(FakeDetailUiIcon.ARROW_UP_RIGHT, skin.text2, 13.dp)
+                        }
                     }
                     files.forEach { file ->
                         Row(
@@ -1211,13 +1283,17 @@ private fun AiAssistantMessageRow(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        BasicText(
-                            text = if (isChinese) "允许 Codex 继续执行？" else "Allow Codex to continue?",
-                            style = TextStyle(color = skin.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = uiFont),
-                        )
-                        BasicText(
-                            text = if (msg.approved) "✓" else "⚠",
-                            style = TextStyle(color = if (msg.approved) Color(0xFF1F8F3A) else Color(0xFFE08A00), fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FakeDetailIcon(FakeDetailUiIcon.TERMINAL, skin.text2, 14.dp)
+                            BasicText(
+                                text = if (isChinese) "允许 Codex 继续执行？" else "Allow Codex to continue?",
+                                style = TextStyle(color = skin.text, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = uiFont),
+                            )
+                        }
+                        FakeDetailIcon(
+                            icon = if (msg.approved) FakeDetailUiIcon.CHECK else FakeDetailUiIcon.TRIANGLE_ALERT,
+                            tint = if (msg.approved) Color(0xFF1F8F3A) else Color(0xFFE08A00),
+                            size = 15.dp,
                         )
                     }
                     if (msg.text.isNotBlank()) {
@@ -1256,7 +1332,10 @@ private fun AiAssistantMessageRow(
 
         if (showActions && msg.kind != AiMessageKind.APPROVAL) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText("❐   👍   👎   ↻", style = TextStyle(color = skin.text3, fontSize = 12.5.sp))
+                FakeDetailIcon(FakeDetailUiIcon.COPY, skin.text3, 14.dp)
+                FakeDetailIcon(FakeDetailUiIcon.THUMB_UP, skin.text3, 14.dp)
+                FakeDetailIcon(FakeDetailUiIcon.THUMB_DOWN, skin.text3, 14.dp)
+                FakeDetailIcon(FakeDetailUiIcon.REFRESH, skin.text3, 14.dp)
                 if (generatorId == GeneratorId.CLAUDE_CHAT && msg.timeText.isNotBlank()) {
                     BasicText(msg.timeText, style = TextStyle(color = skin.text3, fontSize = 11.sp, fontFamily = uiFont))
                 }
@@ -1282,11 +1361,11 @@ private fun AiComposerFooter(
         GeneratorId.CODEX_CHAT -> if (isChinese) "输入任意任务…" else "Do anything. @ to use plugins"
         else -> if (isChinese) "向 ChatGPT 提问" else "Ask ChatGPT"
     }
-    val goSymbol = when {
-        payload.answering && payload.screen == AiScreenMode.CHAT -> "■"
-        payload.draft.isNotBlank() -> "↑"
-        generatorId == GeneratorId.CHATGPT_CHAT -> "ılı"
-        else -> "↑"
+    val goIcon = when {
+        payload.answering && payload.screen == AiScreenMode.CHAT -> FakeDetailUiIcon.STOP
+        payload.draft.isNotBlank() -> FakeDetailUiIcon.SEND_UP
+        generatorId == GeneratorId.CHATGPT_CHAT -> FakeDetailUiIcon.VOICE_WAVE
+        else -> FakeDetailUiIcon.SEND_UP
     }
 
     Box(
@@ -1301,10 +1380,10 @@ private fun AiComposerFooter(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (generatorId == GeneratorId.CODEX_CHAT && isDesktop && payload.screen == AiScreenMode.NEW) {
-                val tray = listOfNotNull(
-                    payload.projectName.takeIf { it.isNotBlank() }?.let { "📁 $it ⌄" },
-                    payload.deviceName.takeIf { it.isNotBlank() }?.let { "💻 $it ⌄" },
-                )
+                val tray = buildList {
+                    payload.projectName.takeIf { it.isNotBlank() }?.let { add(FakeDetailUiIcon.FOLDER to it) }
+                    payload.deviceName.takeIf { it.isNotBlank() }?.let { add(FakeDetailUiIcon.LAPTOP to it) }
+                }
                 if (tray.isNotEmpty()) {
                     Row(
                         modifier = Modifier
@@ -1314,7 +1393,13 @@ private fun AiComposerFooter(
                             .padding(horizontal = 14.dp, vertical = 7.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        tray.forEach { BasicText(it, style = TextStyle(color = skin.text2, fontSize = 12.5.sp, fontFamily = uiFont)) }
+                        tray.forEach { (icon, label) ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                FakeDetailIcon(icon, skin.text2, 13.dp)
+                                BasicText(label, style = TextStyle(color = skin.text2, fontSize = 12.5.sp, fontFamily = uiFont))
+                                FakeDetailIcon(FakeDetailUiIcon.CHEVRON_DOWN, skin.text2, 12.dp)
+                            }
+                        }
                     }
                 }
             }
@@ -1343,30 +1428,39 @@ private fun AiComposerFooter(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    BasicText("+", style = TextStyle(color = skin.text2, fontSize = 18.sp))
+                    FakeDetailIcon(FakeDetailUiIcon.PLUS, skin.text2, 18.dp)
                     if (generatorId == GeneratorId.CHATGPT_CHAT && payload.showThinkPill && isDesktop) {
-                        Box(
+                        Row(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(skin.activeRowBg)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
+                            FakeDetailIcon(FakeDetailUiIcon.THINK, skin.text2, 13.dp)
                             BasicText(
-                                text = if (isChinese) "💡 思考" else "💡 Think",
+                                text = if (isChinese) "思考" else "Think",
                                 style = TextStyle(color = skin.text2, fontSize = 12.sp, fontFamily = uiFont),
                             )
                         }
                     }
                     if (generatorId == GeneratorId.CODEX_CHAT && payload.modelName.isNotBlank()) {
                         val effort = payload.effortLevel.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-                        BasicText(
-                            text = "${payload.modelName}$effort ⌄",
-                            style = TextStyle(color = skin.text2, fontSize = 12.sp, fontFamily = uiFont),
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            BasicText(
+                                text = "${payload.modelName}$effort",
+                                style = TextStyle(color = skin.text2, fontSize = 12.sp, fontFamily = uiFont),
+                            )
+                            FakeDetailIcon(FakeDetailUiIcon.CHEVRON_DOWN, skin.text2, 12.dp)
+                        }
                     }
                     Spacer(modifier = Modifier.weight(1f))
                     if (generatorId == GeneratorId.GEMINI_CHAT && payload.modelName.isNotBlank() && isDesktop) {
-                        BasicText("${payload.modelName} ⌄", style = TextStyle(color = skin.text2, fontSize = 12.5.sp, fontFamily = uiFont))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            BasicText(payload.modelName, style = TextStyle(color = skin.text2, fontSize = 12.5.sp, fontFamily = uiFont))
+                            FakeDetailIcon(FakeDetailUiIcon.CHEVRON_DOWN, skin.text2, 12.dp)
+                        }
                     }
                     if (generatorId == GeneratorId.CLAUDE_CHAT && payload.modelName.isNotBlank()) {
                         val tag = payload.modelTag.takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
@@ -1379,7 +1473,11 @@ private fun AiComposerFooter(
                             .background(skin.goButtonBg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        BasicText(goSymbol, style = TextStyle(color = skin.goButtonInk, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                        FakeDetailIcon(
+                            icon = goIcon,
+                            tint = skin.goButtonInk,
+                            size = if (goIcon == FakeDetailUiIcon.STOP) 12.dp else 15.dp,
+                        )
                     }
                 }
             }

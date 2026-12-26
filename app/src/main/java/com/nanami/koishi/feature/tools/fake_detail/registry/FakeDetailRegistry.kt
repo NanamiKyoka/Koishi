@@ -1,6 +1,8 @@
 package com.nanami.koishi.feature.tools.fake_detail.registry
 
+import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
+import com.nanami.koishi.R
 import com.nanami.koishi.feature.tools.fake_detail.core.model.AiChatPayload
 import com.nanami.koishi.feature.tools.fake_detail.core.model.AiFileKind
 import com.nanami.koishi.feature.tools.fake_detail.core.model.AiMessage
@@ -55,6 +57,8 @@ data class BrandSpec(
     val category: FakeDetailCategory,
     val accentColor: Color,
     val tintColor: Color,
+    @DrawableRes val brandIconRes: Int,
+    val tintBrandIcon: Boolean = false,
 ) {
     fun displayName(isChinese: Boolean): String = if (isChinese) nameZh else nameEn
 }
@@ -89,6 +93,7 @@ object FakeDetailRegistry {
             category = FakeDetailCategory.MESSAGING,
             accentColor = Color(0xFF07C160),
             tintColor = Color(0xFFE6F8EE),
+            brandIconRes = R.drawable.ic_fake_detail_brand_wechat,
         ),
         BrandSpec(
             id = BrandId.QQ,
@@ -97,6 +102,7 @@ object FakeDetailRegistry {
             category = FakeDetailCategory.MESSAGING,
             accentColor = Color(0xFF0099FF),
             tintColor = Color(0xFFE5F4FF),
+            brandIconRes = R.drawable.ic_fake_detail_brand_qq,
         ),
         BrandSpec(
             id = BrandId.IMESSAGE,
@@ -105,6 +111,7 @@ object FakeDetailRegistry {
             category = FakeDetailCategory.MESSAGING,
             accentColor = Color(0xFF34C759),
             tintColor = Color(0xFFE9F9ED),
+            brandIconRes = R.drawable.ic_fake_detail_brand_imessage,
         ),
         BrandSpec(
             id = BrandId.CHATGPT,
@@ -113,6 +120,8 @@ object FakeDetailRegistry {
             category = FakeDetailCategory.AI_TOOLS,
             accentColor = Color(0xFF10A37F),
             tintColor = Color(0xFFE6F5F1),
+            brandIconRes = R.drawable.ic_fake_detail_brand_chatgpt,
+            tintBrandIcon = true,
         ),
         BrandSpec(
             id = BrandId.CLAUDE,
@@ -121,6 +130,7 @@ object FakeDetailRegistry {
             category = FakeDetailCategory.AI_TOOLS,
             accentColor = Color(0xFFD97757),
             tintColor = Color(0xFFFBF0EC),
+            brandIconRes = R.drawable.ic_fake_detail_brand_claude,
         ),
         BrandSpec(
             id = BrandId.GEMINI,
@@ -129,6 +139,7 @@ object FakeDetailRegistry {
             category = FakeDetailCategory.AI_TOOLS,
             accentColor = Color(0xFF1A73E8),
             tintColor = Color(0xFFE8F0FE),
+            brandIconRes = R.drawable.ic_fake_detail_brand_gemini,
         ),
         BrandSpec(
             id = BrandId.CODEX,
@@ -137,6 +148,7 @@ object FakeDetailRegistry {
             category = FakeDetailCategory.AI_TOOLS,
             accentColor = Color(0xFF1F2328),
             tintColor = Color(0xFFECEEF1),
+            brandIconRes = R.drawable.ic_fake_detail_brand_codex,
         ),
     )
 

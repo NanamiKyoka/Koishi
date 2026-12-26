@@ -26,7 +26,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -365,19 +364,29 @@ private fun IosBatteryGlyph(
                 )
             }
             if (showPercent) {
-                BasicText(
-                    text = if (charging && percent < 100) "$percent⚡" else "$percent",
-                    style = TextStyle(
-                        color = if (charging || percent <= 20) Color.White else inverseColor,
-                        fontSize = 8.5.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
+                val fg = if (charging || percent <= 20) Color.White else inverseColor
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(1.dp),
                     modifier = Modifier.padding(end = 2.dp),
-                )
+                ) {
+                    BasicText(
+                        text = "$percent",
+                        style = TextStyle(
+                            color = fg,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                    if (charging && percent < 100) {
+                        FakeDetailIcon(FakeDetailUiIcon.ZAP, fg, 7.5.dp)
+                    }
+                }
             } else if (charging) {
-                BasicText(
-                    text = "⚡",
-                    style = TextStyle(color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold),
+                FakeDetailIcon(
+                    icon = FakeDetailUiIcon.ZAP,
+                    tint = Color.White,
+                    size = 8.dp,
                     modifier = Modifier.padding(end = 2.dp),
                 )
             }
@@ -476,15 +485,24 @@ private fun AndroidBatteryGlyph(
                     )
                 }
                 if (showPercent) {
-                    BasicText(
-                        text = if (charging) "$percent⚡" else "$percent",
-                        style = TextStyle(
-                            color = if (charging || percent <= 20) Color.White else inverseColor,
-                            fontSize = spec.batteryTextSp.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
+                    val fg = if (charging || percent <= 20) Color.White else inverseColor
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(1.dp),
                         modifier = Modifier.padding(end = 1.5.dp),
-                    )
+                    ) {
+                        BasicText(
+                            text = "$percent",
+                            style = TextStyle(
+                                color = fg,
+                                fontSize = spec.batteryTextSp.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                        )
+                        if (charging) {
+                            FakeDetailIcon(FakeDetailUiIcon.ZAP, fg, 7.5.dp)
+                        }
+                    }
                 }
             }
         }
@@ -563,10 +581,7 @@ private fun AndroidBatteryGlyph(
                     )
                 }
                 if (charging) {
-                    BasicText(
-                        text = "⚡",
-                        style = TextStyle(color = fillColor, fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                    )
+                    FakeDetailIcon(FakeDetailUiIcon.ZAP, fillColor, 10.dp)
                 }
             }
         }
@@ -575,80 +590,38 @@ private fun AndroidBatteryGlyph(
 
 @Composable
 private fun WifiIcon(tint: Color, arcs: Boolean, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val cx = size.width / 2f
-        val cy = size.height * 0.85f
-        val stroke = Stroke(width = if (arcs) size.width * 0.11f else size.width * 0.13f, cap = StrokeCap.Round)
-        drawCircle(color = tint, radius = size.width * 0.08f, center = Offset(cx, cy))
-        val radii = floatArrayOf(size.width * 0.27f, size.width * 0.46f, size.width * 0.65f)
-        radii.forEach { r ->
-            drawArc(
-                color = tint,
-                startAngle = -135f,
-                sweepAngle = 90f,
-                useCenter = false,
-                topLeft = Offset(cx - r, cy - r),
-                size = Size(r * 2f, r * 2f),
-                style = stroke,
-            )
-        }
-    }
+    FakeDetailVectorIcon(
+        resId = FakeDetailUiIcon.WIFI.resId,
+        tint = if (arcs) tint else tint.copy(alpha = 0.95f),
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun LocationArrowIcon(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val path = Path().apply {
-            moveTo(size.width * 0.9f, size.height * 0.1f)
-            lineTo(size.width * 0.1f, size.height * 0.48f)
-            lineTo(size.width * 0.48f, size.height * 0.54f)
-            lineTo(size.width * 0.55f, size.height * 0.92f)
-            close()
-        }
-        drawPath(path, color = tint)
-    }
+    FakeDetailVectorIcon(
+        resId = FakeDetailUiIcon.NAVIGATION.resId,
+        tint = tint,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun SilentBellIcon(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        drawCircle(color = tint, radius = size.width * 0.26f, center = Offset(size.width * 0.5f, size.height * 0.48f))
-        drawLine(
-            color = tint,
-            start = Offset(size.width * 0.15f, size.height * 0.15f),
-            end = Offset(size.width * 0.85f, size.height * 0.85f),
-            strokeWidth = 1.4.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-    }
+    FakeDetailVectorIcon(
+        resId = FakeDetailUiIcon.BELL_OFF.resId,
+        tint = tint,
+        modifier = modifier,
+    )
 }
 
 @Composable
 private fun AirplaneIcon(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val path = Path().apply {
-            moveTo(w * 0.95f, h * 0.5f)
-            lineTo(w * 0.62f, h * 0.42f)
-            lineTo(w * 0.38f, h * 0.08f)
-            lineTo(w * 0.28f, h * 0.08f)
-            lineTo(w * 0.42f, h * 0.42f)
-            lineTo(w * 0.18f, h * 0.44f)
-            lineTo(w * 0.08f, h * 0.28f)
-            lineTo(w * 0.02f, h * 0.28f)
-            lineTo(w * 0.08f, h * 0.5f)
-            lineTo(w * 0.02f, h * 0.72f)
-            lineTo(w * 0.08f, h * 0.72f)
-            lineTo(w * 0.18f, h * 0.56f)
-            lineTo(w * 0.42f, h * 0.58f)
-            lineTo(w * 0.28f, h * 0.92f)
-            lineTo(w * 0.38f, h * 0.92f)
-            lineTo(w * 0.62f, h * 0.58f)
-            close()
-        }
-        drawPath(path, color = tint)
-    }
+    FakeDetailVectorIcon(
+        resId = FakeDetailUiIcon.PLANE.resId,
+        tint = tint,
+        modifier = modifier,
+    )
 }
 
 private fun networkLabel(type: NetworkType, androidStyle: Boolean): String = when (type) {
@@ -700,10 +673,14 @@ fun VirtualKeyboardOverlay(
                             .background(if (isSpecial) specialKeyBg else keyBg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        BasicText(
-                            text = label,
-                            style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Normal),
-                        )
+                        when (label) {
+                            "⇧" -> FakeDetailIcon(FakeDetailUiIcon.ARROW_BIG_UP, ink, 16.dp)
+                            "⌫" -> FakeDetailIcon(FakeDetailUiIcon.DELETE, ink, 16.dp)
+                            else -> BasicText(
+                                text = label,
+                                style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Normal),
+                            )
+                        }
                     }
                 }
             }

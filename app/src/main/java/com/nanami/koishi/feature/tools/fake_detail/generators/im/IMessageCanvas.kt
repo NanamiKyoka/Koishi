@@ -1,7 +1,6 @@
 package com.nanami.koishi.feature.tools.fake_detail.generators.im
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,10 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -44,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailIcon
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailUiIcon
 import com.nanami.koishi.feature.tools.fake_detail.canvas.IosBackgroundLayer
 import com.nanami.koishi.feature.tools.fake_detail.canvas.IosBackgroundPresets
 import com.nanami.koishi.feature.tools.fake_detail.canvas.UniversalStatusBar
@@ -214,9 +212,9 @@ private fun IMessageSingleHeader(
                 Row(
                     modifier = Modifier.align(Alignment.CenterStart),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    BasicText("‹", style = TextStyle(color = Color(0xFF007AFF), fontSize = 28.sp, fontWeight = FontWeight.Light))
+                    FakeDetailIcon(FakeDetailUiIcon.CHEVRON_LEFT, Color(0xFF007AFF), 22.dp)
                     if (payload.unreadCount > 0) {
                         Box(
                             modifier = Modifier.clip(CircleShape).background(Color(0xFF007AFF)).padding(horizontal = 6.dp, vertical = 1.dp),
@@ -231,16 +229,21 @@ private fun IMessageSingleHeader(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     CanvasAvatar(payload.peerAvatar, payload.peerName, bitmaps, 44.dp, CircleShape, isDark)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         BasicText(
                             text = payload.peerName.ifBlank { "Contact" },
                             style = TextStyle(color = palette.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily),
                         )
-                        BasicText(" ›", style = TextStyle(color = palette.subInk, fontSize = 12.sp))
+                        FakeDetailIcon(FakeDetailUiIcon.CHEVRON_RIGHT, palette.subInk, 11.dp)
                     }
                 }
                 if (!payload.hideVideoIcon) {
-                    BasicText("📹", style = TextStyle(color = Color(0xFF007AFF), fontSize = 18.sp), modifier = Modifier.align(Alignment.CenterEnd))
+                    FakeDetailIcon(
+                        icon = FakeDetailUiIcon.VIDEO,
+                        tint = Color(0xFF007AFF),
+                        size = 20.dp,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
                 }
             }
         } else {
@@ -249,7 +252,7 @@ private fun IMessageSingleHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                BasicText("←", style = TextStyle(color = palette.ink, fontSize = 20.sp))
+                FakeDetailIcon(FakeDetailUiIcon.ARROW_LEFT, palette.ink, 20.dp)
                 CanvasAvatar(payload.peerAvatar, payload.peerName, bitmaps, 34.dp, CircleShape, isDark)
                 BasicText(
                     text = payload.peerName.ifBlank { "Contact" },
@@ -258,9 +261,9 @@ private fun IMessageSingleHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!payload.hideVideoIcon) BasicText("📹", style = TextStyle(fontSize = 17.sp))
-                if (!payload.hideCallIcon) BasicText("📞", style = TextStyle(fontSize = 16.sp))
-                BasicText("⋮", style = TextStyle(color = palette.ink, fontSize = 18.sp))
+                if (!payload.hideVideoIcon) FakeDetailIcon(FakeDetailUiIcon.VIDEO, palette.ink, 19.dp)
+                if (!payload.hideCallIcon) FakeDetailIcon(FakeDetailUiIcon.PHONE, palette.ink, 18.dp)
+                FakeDetailIcon(FakeDetailUiIcon.MORE_VERT, palette.ink, 18.dp)
             }
         }
         Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(palette.border))
@@ -281,18 +284,25 @@ private fun IMessageSingleRow(
     val clickMod = if (onClick != null) Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = onClick) else Modifier
 
     if (msg.kind == IMessageMessageKind.DATE || msg.kind == IMessageMessageKind.NOTIFICATION) {
+        val showLock = msg.kind == IMessageMessageKind.NOTIFICATION && payload.encrypted && msg.service != IMessageService.SMS
         val label = if (msg.kind == IMessageMessageKind.DATE) {
             msg.dateText
         } else {
-            val base = when (msg.service) {
+            when (msg.service) {
                 IMessageService.IMESSAGE -> "iMessage"
                 IMessageService.RCS -> "Text Message • RCS"
                 IMessageService.SMS -> "Text Message • SMS"
             }
-            if (payload.encrypted && msg.service != IMessageService.SMS) "$base  🔒" else base
         }
-        Box(modifier = Modifier.fillMaxWidth().then(clickMod).padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier.fillMaxWidth().then(clickMod).padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             BasicText(label, style = TextStyle(color = palette.subInk, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily))
+            if (showLock) {
+                FakeDetailIcon(FakeDetailUiIcon.LOCK, palette.subInk, 11.dp)
+            }
         }
         return
     }
@@ -349,7 +359,7 @@ private fun IMessageSingleRow(
                                 Box(
                                     modifier = Modifier.align(Alignment.Center).size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)),
                                     contentAlignment = Alignment.Center,
-                                ) { BasicText("▶", style = TextStyle(color = Color.White, fontSize = 14.sp)) }
+                                ) { FakeDetailIcon(FakeDetailUiIcon.PLAY, Color.White, 15.dp) }
                                 if (msg.videoDuration.isNotBlank()) {
                                     Box(
                                         modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 6.dp, vertical = 2.dp),
@@ -380,7 +390,7 @@ private fun IMessageSingleRow(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Box(modifier = Modifier.size(22.dp).clip(CircleShape).background(bubbleInk.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-                                    BasicText("▶", style = TextStyle(color = bubbleInk, fontSize = 9.sp))
+                                    FakeDetailIcon(FakeDetailUiIcon.PLAY, bubbleInk, 10.dp)
                                 }
                                 WaveformBarsRow(tint = bubbleInk, barCount = 16, maxHeightDp = 14.dp)
                                 BasicText(msg.audioDuration, style = TextStyle(color = bubbleInk, fontSize = 12.sp, fontFamily = fontFamily))
@@ -427,12 +437,7 @@ private fun IMessageSingleRow(
             }
 
             if (msg.isSent && msg.status == IMessageDeliveryStatus.NOT_DELIVERED) {
-                Box(
-                    modifier = Modifier.size(20.dp).clip(CircleShape).background(Color(0xFFFF3B30)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText("!", style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold))
-                }
+                FakeDetailIcon(FakeDetailUiIcon.CIRCLE_ALERT, Color(0xFFFF3B30), 20.dp)
             }
         }
 
@@ -588,7 +593,12 @@ private fun IMessageGroupHeader(
     val clickMod = if (onClick != null) Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = onClick) else Modifier
     Column(modifier = Modifier.fillMaxWidth().background(palette.headerBg).then(clickMod)) {
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-            BasicText("‹", style = TextStyle(color = Color(0xFF007AFF), fontSize = 28.sp), modifier = Modifier.align(Alignment.CenterStart))
+            FakeDetailIcon(
+                icon = FakeDetailUiIcon.CHEVRON_LEFT,
+                tint = Color(0xFF007AFF),
+                size = 22.dp,
+                modifier = Modifier.align(Alignment.CenterStart),
+            )
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -615,12 +625,20 @@ private fun IMessageGroupHeader(
                 val title = payload.groupName.ifBlank {
                     if (isChinese) "${payload.members.size + 1} 人" else "${payload.members.size + 1} People"
                 }
-                BasicText(
-                    text = "$title ›",
-                    style = TextStyle(color = palette.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    BasicText(
+                        text = title,
+                        style = TextStyle(color = palette.ink, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily),
+                    )
+                    FakeDetailIcon(FakeDetailUiIcon.CHEVRON_RIGHT, palette.subInk, 11.dp)
+                }
             }
-            BasicText("📹", style = TextStyle(color = Color(0xFF007AFF), fontSize = 18.sp), modifier = Modifier.align(Alignment.CenterEnd))
+            FakeDetailIcon(
+                icon = FakeDetailUiIcon.VIDEO,
+                tint = Color(0xFF007AFF),
+                size = 20.dp,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
         }
         Box(modifier = Modifier.fillMaxWidth().height(0.5.dp).background(palette.border))
     }
@@ -719,7 +737,7 @@ private fun IMessageGroupRow(
                             }
                             if (msg.kind == IMessageGroupKind.VIDEO) {
                                 Box(modifier = Modifier.align(Alignment.Center).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
-                                    BasicText("▶", style = TextStyle(color = Color.White, fontSize = 13.sp))
+                                    FakeDetailIcon(FakeDetailUiIcon.PLAY, Color.White, 14.dp)
                                 }
                             }
                         }
@@ -732,7 +750,7 @@ private fun IMessageGroupRow(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        BasicText("▶", style = TextStyle(color = bubbleInk, fontSize = 11.sp))
+                        FakeDetailIcon(FakeDetailUiIcon.PLAY, bubbleInk, 11.dp)
                         WaveformBarsRow(tint = bubbleInk, barCount = 14, maxHeightDp = 13.dp)
                         BasicText(msg.duration, style = TextStyle(color = bubbleInk, fontSize = 12.sp, fontFamily = fontFamily))
                     }
@@ -776,7 +794,7 @@ private fun IMessageGroupRow(
                     ) {
                         CanvasAvatar(AvatarSpec(), msg.contactName, bitmaps, 32.dp, CircleShape, isDark, twoLetters = true)
                         BasicText(msg.contactName.ifBlank { if (isChinese) "联系人" else "Contact" }, style = TextStyle(color = palette.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, fontFamily = fontFamily), modifier = Modifier.weight(1f))
-                        BasicText("›", style = TextStyle(color = palette.subInk, fontSize = 16.sp))
+                        FakeDetailIcon(FakeDetailUiIcon.CHEVRON_RIGHT, palette.subInk, 15.dp)
                     }
 
                     IMessageGroupKind.POLL -> Column(
@@ -842,9 +860,7 @@ private fun IMessageGroupRow(
             }
 
             if (isMe && msg.failed) {
-                Box(modifier = Modifier.size(18.dp).clip(CircleShape).background(Color(0xFFFF3B30)), contentAlignment = Alignment.Center) {
-                    BasicText("!", style = TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-                }
+                FakeDetailIcon(FakeDetailUiIcon.CIRCLE_ALERT, Color(0xFFFF3B30), 19.dp)
             }
         }
 
@@ -890,7 +906,7 @@ private fun IMessageMusicCard(
             Image(bmp.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
         } else {
             Box(modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFFFA2D48)), contentAlignment = Alignment.Center) {
-                BasicText("♫", style = TextStyle(color = Color.White, fontSize = 22.sp))
+                FakeDetailIcon(FakeDetailUiIcon.MUSIC, Color.White, 22.dp)
             }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -964,7 +980,7 @@ private fun IMessageComposerBar(
             modifier = Modifier.size(30.dp).clip(CircleShape).background(palette.cardBg),
             contentAlignment = Alignment.Center,
         ) {
-            BasicText("+", style = TextStyle(color = palette.subInk, fontSize = 18.sp))
+            FakeDetailIcon(FakeDetailUiIcon.PLUS, palette.subInk, 17.dp)
         }
         Row(
             modifier = Modifier
@@ -993,10 +1009,10 @@ private fun IMessageComposerBar(
                     modifier = Modifier.size(24.dp).clip(CircleShape).background(if (service == IMessageService.IMESSAGE) palette.blueBubble else palette.greenBubble),
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText("↑", style = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold))
+                    FakeDetailIcon(FakeDetailUiIcon.SEND_UP, Color.White, 14.dp)
                 }
             } else {
-                BasicText("🎙️", style = TextStyle(fontSize = 13.sp))
+                FakeDetailIcon(FakeDetailUiIcon.MIC, palette.subInk, 16.dp)
             }
         }
     }

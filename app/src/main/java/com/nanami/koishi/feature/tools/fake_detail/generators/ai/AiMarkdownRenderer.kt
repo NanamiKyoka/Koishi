@@ -29,6 +29,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailIcon
+import com.nanami.koishi.feature.tools.fake_detail.canvas.FakeDetailUiIcon
 
 data class AiMarkdownStyle(
     val textColor: Color,
@@ -244,10 +246,16 @@ fun AiMarkdownContent(
                                 text = block.language.ifBlank { "code" },
                                 style = TextStyle(color = style.mutedColor, fontSize = 11.5.sp, fontWeight = FontWeight.Medium),
                             )
-                            BasicText(
-                                text = "Copy",
-                                style = TextStyle(color = style.mutedColor, fontSize = 11.sp),
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                FakeDetailIcon(FakeDetailUiIcon.COPY, style.mutedColor, 12.dp)
+                                BasicText(
+                                    text = "Copy",
+                                    style = TextStyle(color = style.mutedColor, fontSize = 11.sp),
+                                )
+                            }
                         }
                         BasicText(
                             text = block.code,
