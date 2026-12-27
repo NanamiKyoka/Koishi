@@ -1,18 +1,16 @@
 package com.nanami.koishi.feature.tools.web_share.engine
 
-import android.app.DownloadManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import com.nanami.koishi.core.util.FolderOpener
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -32,13 +30,7 @@ class WebShareFileStore(private val context: Context) {
         }
     }
 
-    fun folderUri(): String {
-        val documentId = "primary:${Environment.DIRECTORY_DOWNLOADS}/$SUB_DIRECTORY"
-        return DocumentsContract.buildDocumentUri(
-            EXTERNAL_STORAGE_AUTHORITY,
-            documentId
-        ).toString()
-    }
+    fun folderUri(): String = FolderOpener.buildDownloadFolderUri(SUB_DIRECTORY)
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun openWithMediaStore(desiredName: String, mimeType: String): WebSharePendingUpload {
@@ -173,7 +165,6 @@ class WebShareFileStore(private val context: Context) {
     companion object {
         const val SUB_DIRECTORY = "Koishi/WebShare"
         const val DISPLAY_PATH = "Download/Koishi/WebShare"
-        private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
 
         fun openReceivedFile(context: Context, entry: ReceivedFileEntry): Boolean {
             val contentUri = entry.contentUri?.let { runCatching { it.toUri() }.getOrNull() }
@@ -202,29 +193,7 @@ class WebShareFileStore(private val context: Context) {
             return openFolder(context, entry.folderUri)
         }
 
-        fun openFolder(context: Context, folderUriString: String): Boolean {
-            val folderUri: Uri = runCatching { folderUriString.toUri() }.getOrNull()
-                ?: return runCatching {
-                    context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
-                    true
-                }.getOrDefault(false)
-            val intents = listOf(
-                Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(folderUri, DocumentsContract.Document.MIME_TYPE_DIR)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                },
-                Intent(Intent.ACTION_VIEW).apply {
-                    data = folderUri
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                },
-                Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
-            )
-            return intents.any { intent ->
-                runCatching {
-                    context.startActivity(intent)
-                    true
-                }.getOrDefault(false)
-            }
-        }
+        fun openFolder(context: Context, folderUriString: String): Boolean =
+            FolderOpener.open(context, folderUriString)
     }
 }

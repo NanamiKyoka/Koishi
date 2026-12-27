@@ -5,9 +5,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.os.Build
 import android.os.Environment
-import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
+import com.nanami.koishi.core.util.FolderOpener
 import com.nanami.koishi.feature.tools.lan_transfer.engine.protocol.TransferFileDto
 import java.io.File
 import java.io.FileOutputStream
@@ -129,15 +129,10 @@ class LanTransferFileStore(private val context: Context) {
         return candidate
     }
 
-    private fun downloadFolderLocation(directoryName: String): ReceivedFileLocation {
-        val documentId = "primary:${Environment.DIRECTORY_DOWNLOADS}/$directoryName"
-        return ReceivedFileLocation(
-            folderUri = DocumentsContract.buildDocumentUri(
-                EXTERNAL_STORAGE_AUTHORITY,
-                documentId
-            ).toString()
+    private fun downloadFolderLocation(directoryName: String): ReceivedFileLocation =
+        ReceivedFileLocation(
+            folderUri = FolderOpener.buildDownloadFolderUri(directoryName)
         )
-    }
 
     private fun sanitizeDirectory(name: String): String = name
         .replace('/', '_')
@@ -162,6 +157,5 @@ class LanTransferFileStore(private val context: Context) {
 
     companion object {
         const val DIRECTORY_NAME = "Koishi"
-        private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
     }
 }
